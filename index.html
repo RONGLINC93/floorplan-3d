@@ -1885,8 +1885,8 @@
       display: block
     }
 
-    /* 3D 移动轴线 Y 拖拽标高气泡（跟随轴线锚点） */
-    #axTip {
+    /* 3D 拖动气泡：Y 轴标高（绿）/ 门窗底标高（蓝），跟随箭头锚点 */
+    #axTip, #sillTip {
       position: fixed;
       z-index: 60;
       display: none;
@@ -1902,7 +1902,11 @@
       box-shadow: 0 4px 14px rgba(40, 30, 20, .3)
     }
 
-    #axTip.open {
+    #sillTip {
+      background: #2f6fb5
+    }
+
+    #axTip.open, #sillTip.open {
       display: block
     }
 
@@ -3251,8 +3255,8 @@
               data-en-title="Click to edit; Ctrl+click adds / removes from selection; single or marquee selection supports duplicate / copy to floor / move to floor / delete in the right panel (Ctrl+D duplicates, Delete removes); drag on empty space or inside a room to marquee-select furniture, stairs, columns, custom walls and original walls / openings, Alt+drag starts anywhere"
               data-en="Select"><i data-lucide="mouse-pointer-2"></i>选择</button>
             <button class="btn chip" data-dt="move"
-              title="移动：按住家具 / 墙 / 门窗 / 构件等拖动位置，Ctrl+点选可加选 / 减选，多选后按住其中任一对象可整组移动；轻点仍可选中"
-              data-en-title="Move: drag furniture / walls / openings / structures to reposition; Ctrl+click adds / removes from selection; drag any selected item to move the whole group"
+              title="移动：按住家具 / 墙 / 门窗 / 构件拖动位置，Ctrl+点选可加选 / 减选，多选后按住其中任一对象可整组移动，轻点仍可选中；选中家具 / 墙 / 柱等显示 X / Y / Z 三轴箭头（X / Z 平移、Y 改底标高），选中门窗显示沿墙橙箭头（沿墙滑动）+ 竖直蓝箭头（改底标高：窗台高 / 门槛高）；Shift 锁水平 / 垂直"
+              data-en-title="Move: drag furniture / walls / openings / structures to reposition; Ctrl+click adds / removes from selection; drag any selected item to move the group. Furniture / walls / columns show X/Y/Z arrows (X/Z translate, Y changes base level); doors / windows show an orange along-wall arrow and a blue vertical arrow (base level: window sill / door threshold)"
               data-en="Move"><i data-lucide="move"></i>移动</button>
             <button class="btn chip" data-dt="rotate"
               title="旋转：点选对象后显示交叉双环，按住左键拖水平环转向 / 竖直环俯仰（对象支持时才显示）；Ctrl+点选可多选，点空白处取消 / 换选"
@@ -3683,11 +3687,11 @@
               data-en-title="Manifold: click to place, 3D header with multiple branch valves; edit branches / diameter / base level in the panel"
               data-en="Manifold"><i data-lucide="network"></i>分水器</button>
             <button class="btn chip" data-dt="venthole"
-              title="过墙排风口：点击墙上的位置开一个贯穿圆孔（默认直径 160mm），用于油烟机 / 排风扇风道穿墙；3D 带穿墙套管，直径 / 孔底标高可在右侧改"
+              title="过墙排风口：点击墙上的位置开一个贯穿圆孔（默认直径 160mm），用于油烟机 / 排风扇风道穿墙；3D 带穿墙套管，直径 / 底标高可在右侧改"
               data-en-title="Wall vent: click a wall to core a through-hole (diameter 160 mm by default) for a range hood or exhaust fan duct; 3D adds a sleeve; edit diameter / sill height in the panel"
               data-en="Wall vent"><i data-lucide="circle-dot"></i>过墙排风口</button>
             <button class="btn chip" data-dt="sqventhole"
-              title="方形过墙排风口：点击墙上的位置开一个贯穿矩形孔（默认宽 × 高 160×160mm，长宽可分设），用于方形风道 / 油烟机穿墙；3D 带穿墙方管与套管，孔宽 / 孔高 / 孔底标高 / 套管材质与伸出量可在右侧改"
+              title="方形过墙排风口：点击墙上的位置开一个贯穿矩形孔（默认宽 × 高 160×160mm，长宽可分设），用于方形风道 / 油烟机穿墙；3D 带穿墙方管与套管，孔宽 / 孔高 / 底标高 / 套管材质与伸出量可在右侧改"
               data-en-title="Square wall vent: click a wall to core a through rectangular hole (160x160 mm by default, width and height editable separately) for a square duct or range hood; 3D adds a configurable sleeve; edit width / height / bottom level / sleeve material and projection in the panel"
               data-en="Square wall vent"><i data-lucide="square"></i>方形过墙排风口</button>
             <button class="btn chip" data-dt="well2"
@@ -12460,8 +12464,8 @@
     ${o.kind === 'bay' ? `<div class="form"><label class="chk full"><input type="checkbox" id="oBayCurve" ${o.bayCurve ? 'checked' : ''}> ${tr('弧形正面（正面玻璃沿圆弧外凸，窗扇数不生效）', 'Curved front: arc glazing; sashes ignored')}</label></div>` : ''}
     <div class="actions"><button class="btn" id="oBayFlip" title="${tr('凸窗换到墙的另一侧', 'Flip the bay to the other side of the wall')}">${tr('换到墙另一侧', 'Flip side')}</button></div>` : ''}
     ${o.kind === 'cwin' ? `<div class="form"><label title="${tr('圆窗直径 = 宽度，窗台为圆心以下的高度', 'Diameter = width; sill is measured below the circle')}">${tr('窗台高（圆底离地）', 'Sill height')} (mm)<input type="number" id="oSill" value="${sillDef}" min="0" max="2200" step="50"></label></div>` : ''}
-    ${o.kind === 'venthole' ? `<div class="form"><label title="${tr('圆孔底边离地高度；3D 中圆孔与套管按此贯穿墙体；自由输入，可为负（孔底沉到地面以下）', 'Height of the round hole bottom above floor; the hole and sleeve pass through the wall at this level; free input, negative values sink below floor')}">${tr('孔底标高', 'Hole bottom level')} (mm)<input type="number" id="oSill" value="${Math.round((o.sill ?? 2400) - (o.w ?? 160) / 2)}" step="10"></label></div>` : ''}
-    ${o.kind === 'sqventhole' ? `<div class="form"><label title="${tr('沿墙方向的孔宽即上方“孔宽”，这里设置垂直方向的孔高；两者可分设为矩形', 'Width along the wall is set above; here set the vertical hole height; both can differ to form a rectangle')}">${tr('孔高', 'Hole height')} (mm)<input type="number" id="oVh" value="${Math.round(o.wh ?? 160)}" min="60" max="${Math.max(60, wallH - 100)}" step="10"></label><label title="${tr('过墙孔底边离地高度；3D 中孔与方管套管按此贯穿墙体；自由输入，可为负（孔底沉到地面以下）', 'Height of the hole bottom above floor; the hole and square sleeve pass through the wall at this level; free input, negative values sink below floor')}">${tr('孔底标高', 'Hole bottom level')} (mm)<input type="number" id="oSill" value="${Math.round((o.sill ?? 2400) - (o.wh ?? 160) / 2)}" step="10"></label></div>` : ''}
+    ${o.kind === 'venthole' ? `<div class="form"><label title="${tr('孔底边离地高度（底标高）；3D 中圆孔与套管按此贯穿墙体；自由输入，可为负（孔底沉到地面以下）', 'Height of the round hole bottom above floor; the hole and sleeve pass through the wall at this level; free input, negative values sink below floor')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="oSill" value="${Math.round((o.sill ?? 2400) - (o.w ?? 160) / 2)}" step="10"></label></div>` : ''}
+    ${o.kind === 'sqventhole' ? `<div class="form"><label title="${tr('沿墙方向的孔宽即上方“孔宽”，这里设置垂直方向的孔高；两者可分设为矩形', 'Width along the wall is set above; here set the vertical hole height; both can differ to form a rectangle')}">${tr('孔高', 'Hole height')} (mm)<input type="number" id="oVh" value="${Math.round(o.wh ?? 160)}" min="60" max="${Math.max(60, wallH - 100)}" step="10"></label><label title="${tr('孔底边离地高度（底标高）；3D 中孔与方管套管按此贯穿墙体；自由输入，可为负（孔底沉到地面以下）', 'Height of the hole bottom above floor; the hole and square sleeve pass through the wall at this level; free input, negative values sink below floor')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="oSill" value="${Math.round((o.sill ?? 2400) - (o.wh ?? 160) / 2)}" step="10"></label></div>` : ''}
     ${['venthole', 'sqventhole'].includes(o.kind) ? `<div class="form">
       <label>${tr('套管材质', 'Sleeve material')}<select id="oSlvMat">${[['pvc', tr('PVC 套管', 'PVC sleeve')], ['steel', tr('钢套管', 'Steel sleeve')], ['flex', tr('柔性防水套管', 'Flexible waterproof')], ['fire', tr('防火套管', 'Fire-rated sleeve')]].map(([v, t]) => `<option value="${v}" ${(o.sleeveMat || 'pvc') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label title="${tr('套管伸出墙两侧的长度，默认两端各 25mm', 'How far the sleeve projects beyond each wall face, 25 mm by default')}">${tr('两端伸出', 'Projection')} (mm)<input type="number" id="oSlvExt" value="${Math.round(o.sleeveExt ?? 25)}" min="0" max="300" step="5"></label>
@@ -12471,7 +12475,7 @@
     ${['window', 'hwin', 'swin'].includes(o.kind) ? `<div class="form"><label title="${tr('推拉窗扇数（1–4）：相邻扇在墙厚两侧轨道上交错滑动，3D 里点哪扇开哪扇', 'Sliding sash count (1–4): adjacent sashes ride offset tracks; click any sash in 3D to slide it open')}">${tr('窗扇数', 'Sashes')}<input type="number" id="oPanes" value="${Math.max(1, Math.min(4, Math.round(o.panes ?? 2)))}" min="1" max="4" step="1"></label></div>` : ''}
     ${['window', 'hwin', 'dwin'].includes(o.kind) ? `<div class="form"><label class="chk full"><input type="checkbox" id="oGrille" ${openGrille(o) ? 'checked' : ''}>${tr('窗花（窗上亮子：横向带框玻璃带）', 'Transom: framed glass band above the window')}</label></div>` : ''}
     ${['window', 'hwin', 'dwin'].includes(o.kind) && openGrille(o) ? `<div class="form"><label title="${tr('窗花高度不能超过窗户高度', 'Transom height cannot exceed the window height')}">${tr('窗花高度', 'Transom height')} (mm · ≤ ${Math.round(o.wh ?? Math.max(300, 2400 - Math.round(o.sill ?? (o.kind === 'hwin' ? 1400 : 900))))})<input type="number" id="oTh" value="${Math.round(o.th ?? 500)}" min="150" max="${Math.round(o.wh ?? Math.max(300, 2400 - Math.round(o.sill ?? (o.kind === 'hwin' ? 1400 : 900))))}" step="50"></label></div>` : ''}
-    ${['door', 'dble', 'zimu', 'yak', 'dwin', 'slid', 'sd', 'fold', 'elev', 'roller', 'auto', 'revolve'].includes(o.kind) ? `<div class="form"><label title="${tr(`墙高 ${wallH} − 门槛 ${sillMM} = 最大 ${maxDh} mm`, `Wall ${wallH} − threshold ${sillMM} = max ${maxDh} mm`)}">${tr('门高', 'Door height')} (mm · ≤ ${maxDh})<input type="number" id="oDh" value="${dhMM}" min="300" max="${maxDh}" step="50"></label><label>${tr('门槛高（门洞下沿离地）', 'Threshold height')} (mm)<input type="number" id="oBase" value="${sillMM}" min="0" max="${Math.max(0, wallH - dhMM)}" step="10"></label></div>` : ''}
+    ${['door', 'dble', 'zimu', 'yak', 'dwin', 'slid', 'sd', 'fold', 'elev', 'roller', 'auto', 'revolve'].includes(o.kind) ? `<div class="form"><label title="${tr(`墙高 ${wallH} − 门槛 ${sillMM} = 最大 ${maxDh} mm`, `Wall ${wallH} − threshold ${sillMM} = max ${maxDh} mm`)}">${tr('门高', 'Door height')} (mm · ≤ ${maxDh})<input type="number" id="oDh" value="${dhMM}" min="300" max="${maxDh}" step="50"></label><label>${tr('底标高（门槛高，门洞下沿离地）', 'Base level (threshold)')} (mm)<input type="number" id="oBase" value="${sillMM}" min="0" max="${Math.max(0, wallH - dhMM)}" step="10"></label></div>` : ''}
     <div class="muted" style="margin-top:8px">${tr('在 2D 里拖动门窗可沿墙滑动。', 'Drag the opening in 2D to slide it along its wall.')}${(o.kind === 'window' || o.kind === 'hwin') ? tr(' 窗扇数在右侧设置（1–4 扇，相邻扇交错滑轨）；3D 里点哪扇开哪扇。', ' Sash count is editable on the right (1–4 sashes on offset tracks); click any sash in 3D to slide it open.') : o.kind === 'auto' ? tr(' 自动感应门为双扇平移玻璃门，3D 带门机箱与感应器，漫游走近两扇自动滑开、离开关上；平时可直接穿行。', ' Automatic sliding glass door with header and sensor; in 3D walk mode the leaves slide open as you approach and close after you leave; always walk-through.') : o.kind === 'revolve' ? tr(' 旋转门为圆筒玻璃加三翼旋翼，3D 中旋翼持续匀速旋转、可直接穿行。', ' Revolving door: cylindrical glass with three wings that rotate continuously in 3D; walk-through.') : o.kind === 'strip' ? tr(' 带形窗通长连续采光，3D 按约 1200mm 分格加竖梃。', ' Strip window with mullions every ~1200mm in 3D.') : o.kind === 'louver' ? tr(' 百叶窗为固定叶片，3D 中不可开启。', ' Louver blades are fixed (not openable in 3D).') : o.kind === 'cwin' ? tr(' 圆窗直径跟随宽度，高度不可单独设置。', ' The circle diameter follows the width.') : o.kind === 'venthole' ? tr(' 过墙排风口为贯穿圆孔（孔径即宽度），3D 中带穿墙套管，用于油烟机 / 排风扇风道；孔太小不能穿行。', ' Wall vent is a through-hole (diameter = width) with a sleeve in 3D for range hood / exhaust fan ducts; too small to walk through.') : o.kind === 'sqventhole' ? tr(' 方形过墙排风口为贯穿矩形孔，孔宽（沿墙）与孔高（垂直）可分设为矩形，3D 中带穿墙方管套管，用于方形风道 / 油烟机穿墙；孔太小不能穿行。', ' Square wall vent is a through rectangular hole; width (along wall) and height (vertical) are editable separately, with a sleeve in 3D for square ducts / range hoods; too small to walk through.') : o.kind === 'bay' ? tr(' 飘窗向外凸出，进深与朝向可改；3D 中为固定窗不可开启。', ' The bay protrudes outward; depth and side are editable. Fixed glass (not openable) in 3D.') : o.kind === 'lbay' ? tr(' 转角飘窗跨两面墙，点任一段都选中同一个对象；窗台 / 窗高 / 进深两段共用。', ' The Corner bay spans two walls and stays one object.') : o.kind === 'sd' ? tr(' 3D 里点门扇可沿墙推开；右侧可设置换到墙另一侧、滑动方向。', ' Click the door in 3D to slide it open; flip side and slide direction are editable on the right.') : o.kind === 'fold' ? tr(' 3D 里点门扇可折起 / 展开；折起后中间可直接通行。', ' Click the door in 3D to fold / unfold it.') : ''}</div>
     ${o.kind === 'elev' ? `<div class="form"><label>${tr('呼叫按钮位置', 'Call button side')}<select id="oBtn"><option value="r" ${(o.btn || 'r') === 'r' ? 'selected' : ''}>${tr('门右侧', 'Right of door')}</option><option value="l" ${o.btn === 'l' ? 'selected' : ''}>${tr('门左侧', 'Left of door')}</option></select></label><label>${tr('联动电梯', 'Linked elevator')}<select id="oLift"><option value="" ${!o.liftId ? 'selected' : ''}>${tr('未联动', 'Not linked')}</option>${(state.lifts || []).map(x => `<option value="${x.id}" ${String(o.liftId) === String(x.id) ? 'selected' : ''}>${esc(liftName(x))} · ${x.floors?.length || 1} ${tr('层', 'floors')}</option>`).join('')}</select></label>${linkLift ? `<label title="${tr('本电梯门位于第几层，呼叫按钮会把电梯送到这一层', 'Which floor this door is on; the call button sends the lift here')}">${tr('所在楼层', 'Floor of this door')}<select id="oLiftFloor">${linkFloors.map((v, i) => `<option value="${i}" ${i === doorFloor ? 'selected' : ''}>${tr('第', 'F')}${i + 1}${tr('层', '')} · ${Math.round(v)} mm</option>`).join('')}</select></label>` : ''}</div>` : ''}
     ${(o.kind === 'door' || o.kind === 'dwin') ? `<div class="form"><label>${tr('门扇材质', 'Leaf material')}<select id="oMat"><option value="wood" ${(o.mat || 'wood') === 'wood' ? 'selected' : ''}>${tr('木制', 'Wood')}</option><option value="steel" ${o.mat === 'steel' ? 'selected' : ''}>${tr('不锈钢', 'Stainless steel')}</option><option value="glass" ${o.mat === 'glass' ? 'selected' : ''}>${tr('玻璃', 'Glass')}</option></select></label></div>` : ''}
@@ -12533,7 +12537,7 @@
         mutate(() => setDoorDir(o.id, st));
         toast(tr('开启方式：', 'Swing: ') + doorDirLabel(o.id));
       };
-      const os = $('#oSill');                                        // 窗台高 / 过墙排风口孔底标高（存储仍是孔中心 sill，UI 按底边换算，兼容旧方案）
+      const os = $('#oSill');                                        // 底标高：窗台高 / 门底标高 / 过墙排风口底标高（排风口存储仍是孔中心 sill，UI 按底边换算，兼容旧方案）
       if (os) os.onchange = e => {
         const v = parseFloat(e.target.value); if (isNaN(v)) return;
         mutate(() => {
@@ -12652,7 +12656,7 @@
         const maxBase = Math.max(0, wallHMM(cur.wall) - Math.round(cur.dh ?? 2100));
         const want = Math.round(v / 10) * 10;
         mutate(() => { const g = state.openings.find(x => x.id === o.id); if (g) g.sill = Math.max(0, Math.min(maxBase, want)); });
-        if (want > maxBase) toast(tr(`门槛高受墙高限制：最多 ${maxBase} mm`, `Threshold limited by wall: max ${maxBase} mm`));
+        if (want > maxBase) toast(tr(`底标高（门槛高）受墙高限制：最多 ${maxBase} mm`, `Base level (threshold) limited by wall: max ${maxBase} mm`));
       };
       const obn = $('#oBtn');                                        // 电梯呼叫按钮：装在门左 / 右
       if (obn) obn.onchange = e => {
@@ -13301,13 +13305,14 @@
       if (t === 'd') { const dd = DOORS[i]; if (dd?.dh) n.dh = dd.dh; }
       return n;
     }
-    function objBBox(it) {                                          // 单个对象的轴对齐包围盒 [x0,y0,x1,y1]（世界坐标）
+    function objBBox(it) {                                          // 单个对象的轴对齐包围盒 [x0,y0,x1,y1]（世界坐标）；全楼层模式下按对象楼层取数据
+      const st = floored(it.floor);
       if (it.kind === 'furn') {
-        const f = getF(it.id); if (!f) return null;
+        const f = getF(it.id, it.floor); if (!f) return null;
         const { hw, hh } = aabb(f); return [f.cx - hw, f.cy - hh, f.cx + hw, f.cy + hh];
       }
       if (it.kind === 'stair') {
-        const s = getS(it.id); if (!s) return null;
+        const s = getS(it.id, it.floor); if (!s) return null;
         const bb = stairBBox(stairLayout(s)), a = s.dir * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
         let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
         [[bb.x0, bb.z0], [bb.x1, bb.z0], [bb.x0, bb.z1], [bb.x1, bb.z1]].forEach(([lx, lz]) => {
@@ -13319,9 +13324,9 @@
       if (it.kind === 'wall') {
         if (isBuiltinWall(it.id)) {                                 // 原始墙：矩形即轮廓
           const r = wallRectOf(+String(it.id).slice(1));
-          return (r && !state.deletedWalls.includes(it.id)) ? [r[0], r[1], r[2], r[3]] : null;
+          return (r && !st.deletedWalls.includes(it.id)) ? [r[0], r[1], r[2], r[3]] : null;
         }
-        const w = getW(it.id); if (!w) return null;
+        const w = getW(it.id, it.floor); if (!w) return null;
         const t = cwT(w) / 2;
         return [Math.min(w.a[0], w.b[0]) - t, Math.min(w.a[1], w.b[1]) - t, Math.max(w.a[0], w.b[0]) + t, Math.max(w.a[1], w.b[1]) + t];
       }
@@ -13334,7 +13339,7 @@
         return bbox(r.poly);
       }
       if (it.kind === 'open') {                                      // 门窗（含 转角飘窗，按各段所在墙取包围盒）
-        const o = state.openings.find(x => x.id === it.id); if (!o) return null;
+        const o = st.openings.find(x => x.id === it.id); if (!o) return null;
         const segs = o.kind === 'lbay' && o.legs ? o.legs.map(l => ({ wall: l.wall, c: l.c - l.w / 2, w: l.w })) : [{ wall: o.wall, c: o.c, w: o.w }];
         let bx = null;
         for (const s of segs) {
@@ -13346,40 +13351,40 @@
         }
         return bx;
       }
-      if (it.kind === 'note') { const n = (state.notes || []).find(x => x.id === it.id); return n ? noteBBox(n) : null; }
+      if (it.kind === 'note') { const n = (st.notes || []).find(x => x.id === it.id); return n ? noteBBox(n) : null; }
       if (it.kind === 'dim') {
-        const d = (state.dims || []).find(x => x.id === it.id); if (!d) return null;
+        const d = (st.dims || []).find(x => x.id === it.id); if (!d) return null;
         const p = 500;
         return [Math.min(d.a[0], d.b[0]) - p, Math.min(d.a[1], d.b[1]) - p, Math.max(d.a[0], d.b[0]) + p, Math.max(d.a[1], d.b[1]) + p];
       }
       if (it.kind === 'level' || it.kind === 'axgrid') {
-        const o = (state[it.kind === 'level' ? 'levels' : 'axes'] || []).find(x => x.id === it.id); if (!o) return null;
+        const o = (st[it.kind === 'level' ? 'levels' : 'axes'] || []).find(x => x.id === it.id); if (!o) return null;
         const r = it.kind === 'level' ? 600 : Math.max(+o.w || 0, 600) / 2 + 600;
         return [o.x - r, o.y - r, o.x + r, o.y + r];
       }
       if (['rail', 'beam', 'parapet', 'canopy', 'gate'].includes(it.kind)) {   // 线状构件：按线段包围盒 + 余量
         const key = { rail: 'rails', beam: 'beams', parapet: 'parapets', canopy: 'canopies', gate: 'gates' }[it.kind];
-        const o = (state[key] || []).find(x => x.id === it.id); if (!o) return null;
+        const o = (st[key] || []).find(x => x.id === it.id); if (!o) return null;
         const p = it.kind === 'canopy' ? 900 : 400;
         return [Math.min(o.a[0], o.b[0]) - p, Math.min(o.a[1], o.b[1]) - p, Math.max(o.a[0], o.b[0]) + p, Math.max(o.a[1], o.b[1]) + p];
       }
       if (it.kind === 'arcwall') {
-        const w = (state.arcWalls || []).find(x => x.id === it.id); if (!w) return null;
+        const w = (st.arcWalls || []).find(x => x.id === it.id); if (!w) return null;
         const p = Math.abs(+w.bulge || 0) + Math.max(200, +w.t || 240);
         return [Math.min(w.a[0], w.b[0]) - p, Math.min(w.a[1], w.b[1]) - p, Math.max(w.a[0], w.b[0]) + p, Math.max(w.a[1], w.b[1]) + p];
       }
       if (it.kind === 'lamp') {                                     // 灯具 / 灯开关：点对象，包围盒取符号大小（照亮范围圈不参与框选）
-        const l = (state.lamps || []).find(x => x.id === it.id); if (!l) return null;
+        const l = (st.lamps || []).find(x => x.id === it.id); if (!l) return null;
         const r = 300; return [l.x - r, l.y - r, l.x + r, l.y + r];
       }
       if (['slab', 'balcony', 'planter', 'flue', 'lift', 'pbox', 'wbox'].includes(it.kind)) {  // 矩形构件：中心 + 宽深
         const key = BOX_ARR[it.kind] || { slab: 'slabs', balcony: 'balconies', planter: 'planters', flue: 'flues', lift: 'lifts' }[it.kind];
-        const o = (state[key] || []).find(x => x.id === it.id); if (!o) return null;
+        const o = (st[key] || []).find(x => x.id === it.id); if (!o) return null;
         const hw = (o.dir === 90 ? o.d : o.w) / 2, hd = (o.dir === 90 ? o.w : o.d) / 2;   // 电箱竖墙安装时宽深互换
         return [o.x - hw, o.y - hd, o.x + hw, o.y + hd];
       }
       if (it.kind === 'extra') {                                    // 扩展构件：线性 / 点 / 矩形
-        const e = (state.extras || []).find(x => x.id === it.id); if (!e) return null;
+        const e = (st.extras || []).find(x => x.id === it.id); if (!e) return null;
         if (isExtraLin(e.type)) {
           const p = isRoadType(e.type) ? Math.max(400, (+e.w || 600) / 2 + 200) : 400;   // 宽路面按实际半宽参与框选，避免只选中中心线附近
           const ps = roadPts(e), xs = ps.map(q => q[0]), ys = ps.map(q => q[1]);
@@ -13392,11 +13397,11 @@
         return extraBBox(e);
       }
       if (['roof', 'pergola', 'deck', 'pool'].includes(it.kind)) {
-        const o = outArr(it.kind).find(x => x.id === it.id); if (!o) return null;
+        const o = outArr(it.kind, st).find(x => x.id === it.id); if (!o) return null;
         const p = it.kind === 'roof' ? Math.max(0, +o.overhang || 0) : 0;
         return [o.x - o.w / 2 - p, o.y - o.d / 2 - p, o.x + o.w / 2 + p, o.y + o.d / 2 + p];
       }
-      const c0 = getP(it.id); if (!c0) return null;
+      const c0 = getP(it.id, it.floor); if (!c0) return null;
       const r = c0.w / 2; return [c0.x - r, c0.y - r, c0.x + r, c0.y + r];
     }
     function objectsInRect(mq) {                                    // 框选命中：家具 / 楼梯 / 柱子 / 自画墙 + 原始墙 / 门窗（相交即选）+ 房间区域（整间框住才选）
@@ -13993,8 +13998,8 @@
           : tr('「选择」点选（Ctrl+点选加选 / 减选）或框选（Ctrl+D 复制 · Delete 删除）· 画墙点两点 · 门窗点墙 · 直角/自由切换方向 · Esc 取消', 'Select: click (Ctrl+click adds / removes) or marquee (Ctrl+D duplicate · Delete remove) · walls: two points · doors/windows: tap a wall · ortho/free toggle · Esc cancels')
       };
       const moveHint = COARSE
-        ? tr('移动：按住对象拖到新位置 · Ctrl+点选加选 / 减选 · 多选后按住其中任一对象整组移动 · Shift 直角移动', 'Move: drag an object to reposition · Ctrl+click adds / removes selection · drag any selected item to move the group · Shift locks axis')
-        : tr('移动：按住家具 / 墙 / 门窗 / 构件拖动改位置 · Ctrl+点选加选 / 减选 · 多选后按住其中任一对象整组移动 · Shift 锁定水平 / 垂直 · 右击回到选择', 'Move: drag furniture / walls / openings / structures to reposition · Ctrl+click adds / removes selection · drag any selected item to move the group · Shift locks axis · right-click back to Select');
+        ? tr('移动：按住对象拖到新位置 · 选中家具 / 墙显示三轴箭头、门窗显示沿墙 + 底标高箭头 · Ctrl+点选加选 / 减选 · 多选整组移动', 'Move: drag an object to reposition · furniture / walls show XYZ arrows, doors / windows show along-wall + base-level arrows · Ctrl+click adds / removes · drag any selected item to move the group')
+        : tr('移动：按住对象拖到新位置 · 选中家具 / 墙 / 柱显示 X / Y / Z 三轴箭头，门窗显示沿墙橙箭头 + 底标高蓝箭头 · Ctrl+点选加选 / 减选 · 多选整组移动 · Shift 锁水平 / 垂直 · 右击回到选择', 'Move: drag an object to reposition · furniture / walls / columns show XYZ arrows, doors / windows show orange along-wall + blue base-level arrows · Ctrl+click adds / removes · drag any selected item to move the group · Shift locks axis · right-click back to Select');
       const hint = ui.tool === 'draw' && ui.drawTool === 'rotate' ? rotHint : (ui.tool === 'draw' && ui.drawTool === 'move' ? moveHint : hints[ui.tool]);
       h.textContent = hint || '';
       clearTimeout(hintTimer);
@@ -14761,7 +14766,7 @@
                                               : kind === 'venthole'
                                                 ? tr(`已开过墙排风口 ⌀${Math.round(w)} mm（贯穿圆孔，孔中心高默认 2400，直径 / 标高在右侧改）`, `Wall vent hole ⌀${Math.round(w)} mm cored (through-hole, center 2400 by default; edit diameter / height in the panel)`)
                                                 : kind === 'sqventhole'
-                                                  ? tr(`已开方形过墙排风口 ${Math.round(w)}×160 mm（贯穿矩形孔，孔底标高默认 2320，孔宽 / 孔高 / 底标高在右侧改）`, `Square wall vent ${Math.round(w)}x160 mm cored (through-hole, bottom level 2320 by default; edit width / height / level in the panel)`)
+                                                  ? tr(`已开方形过墙排风口 ${Math.round(w)}×160 mm（贯穿矩形孔，底标高默认 2320，孔宽 / 孔高 / 底标高在右侧改）`, `Square wall vent ${Math.round(w)}x160 mm cored (through-hole, base level 2320 by default; edit width / height / level in the panel)`)
                                                   : kind === 'cwin'
                                                     ? tr(`已放圆窗 ${Math.round(w)} mm（直径 = 宽度，窗台默认 900）`, `Round window ${Math.round(w)} mm added (diameter = width, sill 900)`)
                                                     : kind === 'bay'
@@ -17285,8 +17290,8 @@
       if (DP_FIT_TYPES.includes(dt)) toast(tr('管件点击墙边放置，强制吸附距墙 30mm，支管 / 出水口朝墙外；直径（默认 110）/ 高度在右侧改；3D 设计模式下选中后按住 Shift 拖动可绕竖直轴旋转', 'Fitting: click beside a wall to place — always snaps 30 mm off the wall, branch / outlet facing away from the wall; diameter (⌀110 default) / height editable; in 3D Design mode, hold Shift and drag the selected fitting to rotate it around the vertical axis'));
       if (dt === 'dpRoute') toast(tr('连续画管：点起点后逐点拐弯，双击 / Enter 结束；自动按管径生成管路与转角接头，右侧可改管径 / 底标高 / 坡度', 'Pipe run: click the start, then each corner, double-click / Enter to finish; joints are generated automatically; edit diameter / base level / slope in the panel'));
       if (dt === 'waterRiser' || DP_POINT_TYPES.includes(dt)) toast(tr(`${extraName({ type: dt })}：点击放置；尺寸 / 底标高在右侧改，工程量自动计入右侧「管道工程量」表`, `${extraName({ type: dt })}: click to place; edit size / base level in the panel, quantities are listed under Pipe quantities`));
-      if (dt === 'venthole') toast(tr('过墙排风口：点击墙上开贯穿圆孔（默认 ⌀160）；孔径 / 孔底标高在右侧改，还可设套管材质、两端伸出量、同孔管数与防火封堵', 'Wall vent: click a wall to core a through-hole (⌀160 default); edit diameter / bottom level plus sleeve material, projection, pipe count and firestop in the panel'));
-      if (dt === 'sqventhole') toast(tr('方形过墙排风口：点击墙上开贯穿矩形孔（默认 160×160）；孔宽 / 孔高 / 孔底标高可分设，还可设套管材质、两端伸出量、同孔管数与防火封堵', 'Square wall vent: click a wall to core a rectangular hole (160×160 default); edit width / height / bottom level plus sleeve material, projection, pipe count and firestop in the panel'));
+      if (dt === 'venthole') toast(tr('过墙排风口：点击墙上开贯穿圆孔（默认 ⌀160）；孔径 / 底标高在右侧改，还可设套管材质、两端伸出量、同孔管数与防火封堵', 'Wall vent: click a wall to core a through-hole (⌀160 default); edit diameter / base level plus sleeve material, projection, pipe count and firestop in the panel'));
+      if (dt === 'sqventhole') toast(tr('方形过墙排风口：点击墙上开贯穿矩形孔（默认 160×160）；孔宽 / 孔高 / 底标高可分设，还可设套管材质、两端伸出量、同孔管数与防火封堵', 'Square wall vent: click a wall to core a rectangular hole (160×160 default); edit width / height / base level plus sleeve material, projection, pipe count and firestop in the panel'));
       if (dt === 'barrier') toast(tr('路障：点击放置；右侧切换锥桶 / 水马 / 铁马 / 石墩，改尺寸与朝向', 'Barrier: click to place; switch cone / water / steel horse / concrete block and edit size / angle in the panel'));
       if (isSecurity(dt)) toast(tr(`${EXTRA_NAME[dt][0]}：点击放置；${isNVR(dt) ? '右侧勾选要添加的摄像机与要连接的显示器，3D 屏幕将实时显示这些摄像机的画面' : isMonitor(dt) ? '3D 屏幕真实显示所连录像机的摄像机实时画面（分屏 + 通道 / 时间），可改宽高 / 标高 / 朝向' : '安装高度 / 朝向 / 视场角在右侧改，加入录像机后 3D 可实时取景'}`, `${EXTRA_NAME[dt][1]}: click to place; ${isNVR(dt) ? 'check cameras to add and monitors to connect in the panel; 3D screens show their live feeds' : isMonitor(dt) ? '3D screen shows live feeds from the connected NVR (split-screen + channel / time); edit size / height / angle' : 'edit mount height / angle / FOV in the panel; add to an NVR for live 3D view'}`));
       if (dt === 'streetlamp') toast(tr('路灯：点击放置；切夜景自动开灯，3D 点灯杆可开 / 关；右侧切换单臂 / 双臂 / 庭院灯 / 高杆灯，改杆径 / 杆高 / 悬臂长 / 朝向 / 照亮半径', 'Street lamp: click to place; automatically switches on in night mode, click pole in 3D to toggle; switch single-arm / double-arm / courtyard / high-mast, edit pole / height / arm / angle / light radius in the panel'));
@@ -18161,7 +18166,7 @@
 
       // 按住已选中的家具拖动：沿地面摆放（与 2D 共用网格和贴墙吸附）。
       // 在父元素上用捕获阶段监听，赶在 OrbitControls 之前关掉它，避免同时旋转镜头
-      let fdrag = null, objdrag = null, mdrag = null;
+      let fdrag = null, objdrag = null, mdrag = null, sillDrag = null;
       const egFor = fl => (!fl || fl === state.activeFloor) ? null : extraGroups.find(g => g.floorId === fl);   // 全楼层模式下按楼层找其它层的 3D 组
       const OBJ_ARRS = {
         wall: 'walls', arcwall: 'arcWalls', pillar: 'pillars', stair: 'stairs', lift: 'lifts', rail: 'rails', beam: 'beams', slab: 'slabs', parapet: 'parapets',
@@ -18220,6 +18225,39 @@
             targets: selMeshes.map(o => ({ o, x: o.position.x, y: o.position.y, z: o.position.z }))
           };
           orbit.enabled = false; fly = null; cv.setPointerCapture(e.pointerId);
+          return;
+        }
+        if (slideHitTest(e) && WALL_SLIDE_KINDS.includes(ui.sel?.kind)) {   // 按住贴墙沿墙箭头：沿墙滑动（门窗 / 原始门洞 / 壁装灯具 / 电箱，与直接拖动一致）
+          const sel = ui.sel, dfl = sel.floor, info = openDragInfo(sel.kind, sel.id, dfl);
+          const g0 = info && groundAt(e.clientX, e.clientY, dragY0(dfl));
+          if (g0) {
+            objdrag = {
+              kind: sel.kind, id: sel.id, floor: dfl, gy0: dragY0(dfl), pid: e.pointerId, sx: e.clientX, sy: e.clientY, gx: g0.x, gy: g0.y, dx: 0, dy: 0, moved: false, openInfo: info,
+              targets: (egFor(dfl)?.archUp || archUp).children.filter(o => {
+                const t = o.userData.pick3d; return t && String(t.id) === String(sel.id) && t.kind === sel.kind;
+              }).map(o => ({ o, x: o.position.x, z: o.position.z }))
+            };
+            orbit.enabled = false; fly = null; cv.setPointerCapture(e.pointerId); slideSetHover(false); slideDragging = true;
+            return;
+          }
+        }
+        if (sillHitTest(e) && (ui.sel?.kind === 'open' || ui.sel?.kind === 'lamp' || BOX_ARR[ui.sel?.kind])) {   // 按住竖直箭头：上下拖动改底标高（门窗 sill / 灯具电箱 z）
+          const sel = ui.sel, dfl = sel.floor;
+          const info = wallSlideInfo(sel), o = info?.o;
+          if (!o) return;
+          const isFurn = sel.kind === 'lamp' || sel.kind === 'pbox' || sel.kind === 'wbox';
+          const isVent = o.kind === 'venthole' || o.kind === 'sqventhole';
+          const ventHalf = o.kind === 'venthole' ? (o.w ?? 160) / 2 : (o.wh ?? o.w ?? 160) / 2;
+          const base0 = isVent ? (o.sill ?? 2400) - ventHalf : isFurn ? (o.z ?? 0) : (o.sill ?? 0);
+          if (!isFurn && !isVent && !SILL_KINDS.includes(o.kind)) return;
+          sillDrag = {
+            pid: e.pointerId, id: sel.id, floor: dfl, kind: sel.kind, sx: e.clientX, sy: e.clientY, moved: false,
+            before: snap(), sill0: Math.round(base0), isFurn, isVent, ventHalf,
+            max: isFurn ? 6000 : isVent ? 6000 : Math.max(0, wallHMM(o.wall) - Math.round(DOOR_SILL_KINDS.includes(o.kind) ? (o.dh ?? 2100) : (o.wh ?? 1200))),
+            wpp: 2 * camera.position.distanceTo(sillGizmo.position) * Math.tan(camera.fov * Math.PI / 360) / renderer.domElement.clientHeight
+          };
+          orbit.enabled = false; fly = null; cv.setPointerCapture(e.pointerId);
+          sillSetHover(false); sillDragging = true;
           return;
         }
         const h = pick(e), g = groundAt(e.clientX, e.clientY, dragY0(h?.floor ?? ui.sel?.floor));
@@ -18339,6 +18377,23 @@
           objdrag.targets.forEach(t => { t.o.position.x = t.x + objdrag.dx / 1000; t.o.position.z = t.z + objdrag.dy / 1000; });   // 先挪模型，松手写回方案
           return;
         }
+        if (sillDrag && e.pointerId === sillDrag.pid) {
+          if (!sillDrag.moved && Math.hypot(e.clientX - sillDrag.sx, e.clientY - sillDrag.sy) < TAP) return;
+          sillDrag.moved = true; cv.style.cursor = 'ns-resize';
+          const step = e.shiftKey ? 50 : 10;                        // 默认 10mm 吸附，Shift 粗调 50mm
+          const d = Math.round((sillDrag.sy - e.clientY) * sillDrag.wpp * 1000 / step) * step;
+          sillDrag.newSill = Math.max(sillDrag.isVent ? -2000 : 0, Math.min(sillDrag.max, sillDrag.sill0 + d));   // 排风口底标高允许为负（孔沉到地面以下）
+          const st = floored(sillDrag.floor);
+          const o = sillDrag.isFurn ? (sillDrag.kind === 'lamp' ? st.lamps : st[BOX_ARR[sillDrag.kind]])?.find(x => x.id === sillDrag.id) : (st.openings || []).find(x => x.id === sillDrag.id);
+          const field = sillDrag.isFurn ? 'z' : 'sill';
+          const storeV = sillDrag.isVent ? Math.round(sillDrag.newSill + sillDrag.ventHalf) : sillDrag.newSill;   // 排风口：底标高 → 孔中心 sill
+          if (o && o[field] !== storeV) {
+            o[field] = storeV;                                      // 临时改值 → 强制重建 3D、2D / 面板同步，实现实时预览
+            window.stateRev++; window.View3D?.sync(true); renderOpenings(); renderPanel();
+          }
+          sillTipShow(sillDrag.newSill);                            // 锚点旁实时显示底高气泡（独立元素，不会被轴线 gizmo 的 axTipHide 清掉）
+          return;
+        }
         if (!fdrag || e.pointerId !== fdrag.pid) return;
         if (!fdrag.moved && Math.hypot(e.clientX - fdrag.sx, e.clientY - fdrag.sy) < TAP) return;
         const f = getF(fdrag.id, fdrag.floor), g = groundAt(e.clientX, e.clientY, fdrag.gy0); if (!f || !g) return;
@@ -18373,8 +18428,21 @@
           } else d.mesh.forEach(t => { t.m.position.x = t.x; t.m.position.z = t.z; });   // 未拖动 / 取消：还原模型
           return;
         }
+        if (sillDrag && e.pointerId === sillDrag.pid) {
+          const d = sillDrag; sillDrag = null; orbit.enabled = true; cv.style.cursor = cursorForTool();
+          sillTipHide(); sillSetHover(false); sillDragging = false;
+          if (d.moved && d.newSill != null && d.newSill !== d.sill0) {
+            const st = floored(d.floor);
+            const o = d.isFurn ? (d.kind === 'lamp' ? st.lamps : st[BOX_ARR[d.kind]])?.find(x => x.id === d.id) : (st.openings || []).find(x => x.id === d.id);
+            const field = d.isFurn ? 'z' : 'sill';
+            const storeV = d.isVent ? Math.round(d.newSill + d.ventHalf) : d.newSill;
+            if (o && o[field] !== storeV) o[field] = storeV;         // 拖动中已实时改值，这里保证归一化
+            commit(d.before); markDirty(); renderAll();               // 用拖动前的原始快照进撤销栈（不能用 mutate，否则 before 已是改后值）
+          }
+          return;
+        }
         if (objdrag && e.pointerId === objdrag.pid) {
-          const d = objdrag; objdrag = null; orbit.enabled = true; cv.style.cursor = cursorForTool();
+          const d = objdrag; objdrag = null; orbit.enabled = true; cv.style.cursor = cursorForTool(); slideSetHover(false); slideDragging = false;
           const info = d.openInfo;
           let ok = false;
           if (d.mode === 'rot') {                                    // 排水管（件）旋转松手：写回转向角 rot（3D 随后整体重建为精确状态）
@@ -18508,15 +18576,15 @@
       window.clearDoorHover = clearDoorHover;
       window.clearDoorHi = () => { if (doorHover) { doorHi.removeFromParent(); doorHi.visible = false; doorHover = null; } };   // 只清高亮框、保留提示气泡（交互高亮开关用）
       cv.addEventListener('pointermove', e => {
-        if (fdrag || objdrag || axdrag) return;                 // 拖动中保留工具光标，不被悬停逻辑清掉
+        if (fdrag || objdrag || axdrag || sillDrag) return;     // 拖动中保留工具光标，不被悬停逻辑清掉
         const baseCur = cursorForTool();
         if (!active || anim || opt.mode !== 'orbit' || e.pointerType !== 'mouse' || !matchMedia('(hover:hover)').matches) { cv.style.cursor = baseCur; doorTip.classList.remove('open'); return; }
         const h = pick(e);
-        if (baseCur === 'move') {                               // 移动工具：四向箭头；悬停轴线提亮并提示可沿轴拖动
+        if (baseCur === 'move') {                               // 移动工具：四向箭头；悬停轴线 / 门窗箭头提亮并提示可拖动
           clearDoorHover();
-          const ax = axHitTest(e);
-          axSetHover(ax);
-          cv.style.cursor = ax ? 'grab' : 'move';
+          const ax = axHitTest(e), sl = slideHitTest(e), sy = sillHitTest(e);
+          axSetHover(ax); slideSetHover(!!sl); sillSetHover(!!sy);
+          cv.style.cursor = sy ? 'ns-resize' : (ax || sl) ? 'grab' : 'move';
           return;
         }
         if (baseCur === 'crosshair') {                          // 其它绘制工具：十字
@@ -22245,8 +22313,8 @@
         pushWallCollider(P0, P1, T, top);
         return;
       }
-      if (o.kind === 'venthole') {                           // 过墙排风口：方板挖圆洞补墙 + 穿墙套管（PVC 圆管沿墙法线贯穿），不装窗框玻璃；孔底标高自由（可为负，孔沉到地面以下）
-        const c = M(o.sill ?? 2400);                          // 孔中心标高（m）：由孔底标高 + 半径换算，自由值不钳位
+      if (o.kind === 'venthole') {                           // 过墙排风口：方板挖圆洞补墙 + 穿墙套管（PVC 圆管沿墙法线贯穿），不装窗框玻璃；底高自由（可为负，孔沉到地面以下）
+        const c = M(o.sill ?? 2400);                          // 孔中心标高（m）：由底高 + 半径换算，自由值不钳位
         const d = Math.max(.06, M(o.w));                     // 圆孔直径：按用户设置，不再压缩
         const L = d, rot = wallAngle(P0, P1), [mx, mz] = wallMid(P0, P1), TT = M(T);
         const sill = c - d / 2, head = c + d / 2;
@@ -22286,8 +22354,8 @@
         pushWallCollider(P0, P1, T, top);                    // 圆孔很小，整墙仍挡人（不因开孔可穿行）
         return;
       }
-      if (o.kind === 'sqventhole') {                         // 矩形过墙排风口：方板挖矩形洞补墙 + 穿墙方管套管（沿墙法线贯穿），不装窗框玻璃；孔底标高自由（可为负）
-        const c = M(o.sill ?? 2400);                          // 孔中心标高（m）：由孔底标高 + 半孔高换算，自由值不钳位
+      if (o.kind === 'sqventhole') {                         // 矩形过墙排风口：方板挖矩形洞补墙 + 穿墙方管套管（沿墙法线贯穿），不装窗框玻璃；底高自由（可为负）
+        const c = M(o.sill ?? 2400);                          // 孔中心标高（m）：由底高 + 半孔高换算，自由值不钳位
         const L = Math.max(.06, M(o.w));                     // 孔宽：沿墙方向
         const dh = Math.max(.06, M(o.wh ?? o.w));            // 孔高：垂直方向，按用户设置，不再压缩
         const rot = wallAngle(P0, P1), [mx, mz] = wallMid(P0, P1), TT = M(T);
@@ -26998,7 +27066,7 @@
       return findObj(sel.kind, sel.id, sel.floor);
     };
     const axMovableSel = sel => {                                 // 该选中项能否走轴线自由拖动（家具 / find3dObj 可解析且不贴墙的构件）
-      if (sel.kind === 'furn') return !!getF(sel.id);
+      if (sel.kind === 'furn') return !!getF(sel.id, sel.floor);
       if (sel.kind === 'open' || sel.kind === 'bopen') return false;             // 门窗沿墙滑动，保持原拖动方式
       const o = axFindObj(sel); if (!o) return false;
       if (sel.kind === 'lamp' && o.wall) return false;                            // 壁装灯具吸附墙体
@@ -27024,8 +27092,8 @@
       axHoverKey = k;
     }
     const axTip = document.createElement('div'); axTip.id = 'axTip'; document.body.appendChild(axTip);   // Y 轴拖拽时跟随锚点显示底标高
-    function axTipShow(mm) {
-      const r = renderer.domElement.getBoundingClientRect(), v = axGizmo.position.clone().project(camera);
+    function axTipShow(mm, pos) {
+      const r = renderer.domElement.getBoundingClientRect(), v = (pos || axGizmo.position).clone().project(camera);
       axTip.textContent = tr('底标高', 'Base level') + ' ' + mm + ' mm';
       axTip.style.left = (r.left + (v.x + 1) * r.width / 2) + 'px';
       axTip.style.top = (r.top + (1 - v.y) * r.height / 2) + 'px';
@@ -27062,13 +27130,128 @@
       axGizmo.children.forEach(c => { if (c.userData.ax === 'y') c.visible = yOk; });
       axGizmo.visible = true;
     }
+    /* 门窗移动箭头：移动工具下选中门窗显示沿墙橙色箭头（沿墙滑动）；门窗再多一根竖直蓝色箭头（调底标高 sill——窗台高 / 门槛高）。两者都仍锁在墙上，与 2D 规则一致 */
+    let slideGizmo = null, slidePick = null, slideHover = false, slideDragging = false;
+    let sillGizmo = null, sillPick = null, sillHover = false, sillDragging = false;
+    const slideCol = 0xe08a3c, slideColHi = 0xffc078, sillCol = 0x368bf2, sillColHi = 0x74a9ff;
+    const WIN_SILL_KINDS = ['window', 'hwin', 'louver', 'bay', 'lbay', 'hole', 'swin', 'strip', 'cwin'];   // 有窗台高的窗型
+    const DOOR_SILL_KINDS = ['door', 'dble', 'zimu', 'yak', 'dwin', 'slid', 'sd', 'fold', 'elev', 'roller', 'auto', 'revolve'];   // 有门槛高的门型（门槛 = 底高 sill）
+    const SILL_KINDS = [...WIN_SILL_KINDS, ...DOOR_SILL_KINDS];
+    // 贴墙滑动对象：门窗 / 原始门洞 / 壁装灯具 / 电箱——都属于「wall + 沿墙偏移」模型，共用沿墙橙色箭头
+    const WALL_SLIDE_KINDS = ['open', 'bopen', 'lamp', 'pbox', 'wbox'];
+    const wallSlideInfo = sel => {                                 // 外层可用（不依赖 init 内的 openDragInfo）：返回 { o, u, wall } 或 null
+      if (!sel || sel.floor || !WALL_SLIDE_KINDS.includes(sel.kind)) return null;
+      const st = floored(sel.floor);
+      if (sel.kind === 'open') {
+        const o = (st.openings || []).find(x => x.id === sel.id);
+        if (!o || o.legs) return null;
+        const g = openingWallGeom(o.wall); return g ? { o, u: g.u, wall: o.wall } : null;
+      }
+      if (sel.kind === 'bopen') {
+        const r = bopenRect(sel.id); if (!r) return null;
+        return { o: null, u: LONG(r) ? [1, 0] : [0, 1], wall: null };
+      }
+      const arr = sel.kind === 'lamp' ? st.lamps : st[BOX_ARR[sel.kind]];
+      const o = (arr || []).find(x => x.id === sel.id);
+      if (!o || !o.wall) return null;                              // 吸顶 / 吊灯、无墙电箱仍走整体平移
+      const g = openingWallGeom(o.wall); return g ? { o, u: g.u, wall: o.wall } : null;
+    };
+    const sillTip = document.createElement('div'); sillTip.id = 'sillTip'; document.body.appendChild(sillTip);   // 底高气泡：独立元素，不被 axTipHide() 每帧清掉
+    function sillTipShow(mm) {
+      const r = renderer.domElement.getBoundingClientRect(), v = sillGizmo.position.clone().project(camera);
+      sillTip.textContent = tr('底标高', 'Base level') + ' ' + mm + ' mm';
+      sillTip.style.left = (r.left + (v.x + 1) * r.width / 2) + 'px';
+      sillTip.style.top = (r.top + (1 - v.y) * r.height / 2) + 'px';
+      sillTip.classList.add('open');
+    }
+    const sillTipHide = () => sillTip.classList.remove('open');
+    function buildAxisArrow(group, dir, color, pickOut) {
+      const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: .95, depthTest: false });
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([dir.clone().multiplyScalar(.12), dir.clone().multiplyScalar(1)]), mat);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(.045, .16, 12), new THREE.MeshBasicMaterial({ color, depthTest: false }));
+      cone.position.copy(dir.clone().multiplyScalar(1.08));
+      cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      const pickM = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 1.35, 8), new THREE.MeshBasicMaterial({ visible: false }));   // 隐形命中带：好点不遮挡
+      pickM.position.copy(dir.clone().multiplyScalar(.57));
+      pickM.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      group.add(line, cone, pickM); group.userData.mat = mat; group.userData.cone = cone;
+      if (pickOut) pickOut.v = pickM;
+    }
+    function buildSlideGizmo() {
+      slideGizmo = new THREE.Group(); slideGizmo.visible = false; scene.add(slideGizmo);
+      sillGizmo = new THREE.Group(); sillGizmo.visible = false; scene.add(sillGizmo);
+      const pickSlide = {}, pickSill = {};
+      buildAxisArrow(slideGizmo, new THREE.Vector3(1, 0, 0), slideCol, pickSlide);
+      buildAxisArrow(sillGizmo, new THREE.Vector3(0, 1, 0), sillCol, pickSill);
+      slidePick = pickSlide.v; sillPick = pickSill.v;
+    }
+    function gizmoHit(e, mesh) {
+      if (!mesh || !mesh.parent?.visible) return null;
+      const r = renderer.domElement.getBoundingClientRect();
+      ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+      ray.setFromCamera(ptr, camera);
+      return ray.intersectObject(mesh, false)[0] ? true : null;
+    }
+    const slideHitTest = e => gizmoHit(e, slidePick);
+    const sillHitTest = e => gizmoHit(e, sillPick);
+    function setArrowHover(g, on, col, hi, isSlide) {
+      if (!g || g.userData.hover === on) return;
+      g.userData.hover = on;
+      g.userData.mat.color.setHex(on ? hi : col); g.userData.cone.material.color.setHex(on ? hi : col);
+      if (isSlide) slideHover = on; else sillHover = on;
+    }
+    const slideSetHover = on => setArrowHover(slideGizmo, on, slideCol, slideColHi, true);
+    const sillSetHover = on => setArrowHover(sillGizmo, on, sillCol, sillColHi, false);
+    function updateSlideGizmo() {
+      if (!slideGizmo) buildSlideGizmo();
+      const editing = active && !anim && opt.mode === 'orbit' && !m3dPreview;
+      const sel = ui.sel;
+      let u = null, so = null;                                     // u：墙方向（mm 坐标）；so：可改底标高的对象数据
+      if (sel && axSels().length === 1) {
+        const info = wallSlideInfo(sel);
+        if (info) { u = info.u; so = info.o; }
+      }
+      const draggingAny = slideDragging || sillDragging;            // 拖动中 orbit 被关、mesh 会被 sync 重建：放宽 selMeshes 判断，锚点按几何算
+      const show = editing && (orbit.enabled || draggingAny) && ui.tool === 'draw' && ui.drawTool === 'move' && (selMeshes.length || draggingAny) && !!u;
+      if (!show) {
+        slideGizmo.visible = false; sillGizmo.visible = false; slideSetHover(false); sillSetHover(false); sillTipHide(); return;
+      }
+      let anchored = false;
+      if (draggingAny && so) {                                      // 拖动中按门窗几何算锚点，气泡实时跟随窗户
+        const g = openingWallGeom(so.wall);
+        if (g) {
+          const t = (so.c ?? 0) + (so.w ?? 0) / 2, x = g.A[0] + g.u[0] * t, y = g.A[1] + g.u[1] * t;
+          const isDoor = DOOR_SILL_KINDS.includes(so.kind);
+          const isFurn = sel.kind === 'lamp' || sel.kind === 'pbox' || sel.kind === 'wbox';
+          const isVent = so.kind === 'venthole' || so.kind === 'sqventhole';
+          const ventHalf = so.kind === 'venthole' ? (so.w ?? 160) / 2 : (so.wh ?? so.w ?? 160) / 2;
+          const base = isVent ? (so.sill ?? 2400) - ventHalf : isFurn ? (so.z ?? 0) : (so.sill ?? 0);   // 排风口：UI 底标高 = 孔中心 - 半孔高
+          const h = isFurn || isVent ? 0 : isDoor ? (so.dh ?? 2100) : (so.wh ?? 1800);
+          slideGizmo.position.set((x - OX) / 1000, base / 1000 + h / 2000, (y - OY) / 1000);
+          anchored = true;
+        }
+      }
+      if (!anchored) {
+        const box = new THREE.Box3(); selMeshes.forEach(o => box.expandByObject(o));
+        if (box.isEmpty()) { slideGizmo.visible = false; sillGizmo.visible = false; return; }
+        box.getCenter(slideGizmo.position);
+      }
+      const scale = THREE.MathUtils.clamp(camera.position.distanceTo(slideGizmo.position) * .16, .5, 2.2);
+      slideGizmo.scale.setScalar(scale); sillGizmo.scale.setScalar(scale);
+      slideGizmo.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(u[0], 0, u[1]).normalize());
+      sillGizmo.position.copy(slideGizmo.position);
+      slideGizmo.visible = true;                                    // 拖动中也保持箭头可见并跟随移动
+      sillGizmo.visible = !!so && (SILL_KINDS.includes(so.kind) || so.kind === 'venthole' || so.kind === 'sqventhole' || sel.kind === 'lamp' || sel.kind === 'pbox' || sel.kind === 'wbox');
+      if (!slideGizmo.visible) slideSetHover(false);
+      if (!sillGizmo.visible) sillSetHover(false);
+    }
     function updateSel() {                                       // 家具 / 墙 / 柱 / 楼梯等选中对象统一橙色包围盒（单选与多选都高亮）
       if (m3dPreview || opt.mode === 'walk') {                   // 3D 预览 / 漫游态：不显示编辑用的选中包围盒（只看效果，进这些模式前残留的选中线也一并清掉）
         if (selHelpers.length) { selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selKey = ''; }
-        selMeshes = []; if (axGizmo) axGizmo.visible = false;
+        selMeshes = []; if (axGizmo) axGizmo.visible = false; if (slideGizmo) slideGizmo.visible = false; if (sillGizmo) sillGizmo.visible = false;
         return;
       }
-      const key = (ui.sel?.id != null ? ui.sel.kind + ':' + ui.sel.id : '') + '|' + (ui.multi || []).map(s => s.kind + ':' + s.id).join(',');
+      const key = (ui.sel?.id != null ? ui.sel.kind + ':' + ui.sel.id + ':' + (ui.sel.floor || '') : '') + '|' + (ui.multi || []).map(s => s.kind + ':' + s.id + ':' + (s.floor || '')).join(',');
       if (key !== selKey) {
         selKey = key;
         selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = [];
@@ -27099,6 +27282,7 @@
       }
       selHelpers.forEach(h => h.update && h.update());
       updateAxisGizmo();
+      updateSlideGizmo();
     }
 
     /* ======================= 漫游 ======================= */
