@@ -642,6 +642,16 @@
       cursor: crosshair !important
     }
 
+    /* 旋转双环命中区：可拖动反馈（覆盖上方绘制工具通配的十字光标；3D 环是独立覆盖层，内联 grab 已生效） */
+    #plan.tool-draw[data-subtool="rotate"] [data-gizmo],
+    #plan.tool-draw[data-subtool="rotate"] [data-gizmo] * {
+      cursor: grab !important
+    }
+
+    #plan.tool-draw[data-subtool="rotate"] [data-gizmo]:active {
+      cursor: grabbing !important
+    }
+
     #plan .wall {
       pointer-events: none
     }
@@ -667,6 +677,16 @@
     /* 尺寸手柄保留对应 resize 光标（提升特异性覆盖上面的通配规则） */
     #plan.tool-draw [data-handle] {
       cursor: pointer !important
+    }
+
+    /* 旋转端点手柄：与旋转工具的环一致，可拖动反馈 */
+    #plan.tool-draw [data-handle="rot"],
+    #plan.tool-draw [data-handle="rot"] * {
+      cursor: grab !important
+    }
+
+    #plan.tool-draw [data-handle="rot"]:active {
+      cursor: grabbing !important
     }
 
     #plan.tool-draw [data-handle=size],
@@ -10016,6 +10036,11 @@
       const wp = hi === 'pitch' ? 2.6 : 1.5;
       let s = `<${circle ? 'circle' : 'ellipse'} cx="${cx}" cy="${cy}" ${circle ? `r="${RR}"` : `rx="${RR}" ry="${ry}"`} fill="none" stroke="${yawCol}" stroke-width="${w}" vector-effect="non-scaling-stroke" pointer-events="none" opacity="${op('yaw')}"/>`;
       s += `<${circle ? 'circle' : 'ellipse'} data-gizmo="yaw" cx="${cx}" cy="${cy}" ${circle ? `r="${RR}"` : `rx="${RR}" ry="${ry}"`} fill="none" stroke="transparent" stroke-width="14" vector-effect="non-scaling-stroke" pointer-events="stroke" style="cursor:grab"><title>${tr('按住左键拖动转向（绕竖直轴）', 'Hold left button and drag to turn (around vertical axis)')}</title></${circle ? 'circle' : 'ellipse'}>`;
+      const ga = (deg || 0) * Math.PI / 180;                       // 转向标记点：4 点等分随当前转角沿环移动，0° 起点大一号（与 3D 环一致；纯视觉不吃指针事件）
+      for (let i = 0; i < 4; i++) {
+        const t = ga + i * Math.PI / 2;
+        s += `<circle cx="${(cx + Math.cos(t) * RR).toFixed(2)}" cy="${(cy + Math.sin(t) * RR).toFixed(2)}" r="${(i ? 3.6 : 5.2) * k}" fill="${yawCol}" stroke="#fff" stroke-width="1.4" vector-effect="non-scaling-stroke" pointer-events="none" opacity="${op('yaw')}"/>`;
+      }
       if (canPitch) {
         s += `<ellipse cx="${cx}" cy="${cy}" rx="${RX}" ry="${RR}" fill="none" stroke="${pitchCol}" stroke-width="${wp}" vector-effect="non-scaling-stroke" pointer-events="none" opacity="${op('pitch')}"/>`;
         s += `<ellipse data-gizmo="pitch" cx="${cx}" cy="${cy}" rx="${RX}" ry="${RR}" fill="none" stroke="transparent" stroke-width="14" vector-effect="non-scaling-stroke" pointer-events="stroke" style="cursor:grab"><title>${tr('按住左键拖动俯仰（绕水平轴）', 'Hold left button and drag to tilt (around horizontal axis)')}</title></ellipse>`;
