@@ -18708,7 +18708,7 @@
             if (tap) { const h = pick(e); if (h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); }
             return;
           }
-          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 3.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (carEntryId(h) != null && h.dist < 3.5) enterCar(carEntryId(h), h); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 车身（上车）；点别处 = 射击；键盘上车用 F
+          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 3.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (carEntryId(h) != null && h.dist < 3.5) startCarEnter(carEntryId(h), h); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 车身（上车）；点别处 = 射击；键盘上车用 F
           return;
         }
         if (anim || opt.mode !== 'orbit' || !tap) return;
@@ -27959,6 +27959,7 @@
     let stuckT = 0;                                              // 卡死计时：持续有移动输入但两轴试探都被挡的累计秒数（松开移动键即清零）
     let stuckTip = null;                                         // 准星下方「脱离卡死」提示条（stepWalk 检测到卡死时显示；触屏可直接点它脱离）
     let driveCar = null;                                         // 驾驶状态：{ id, grp, col, L, Wd, BH, ang, speed }（null = 未驾驶；非 null 时 stepWalk 改由 stepDrive 接管）
+    let carEnterAnim = null;                                     // 上车动画：先开车门 → 进车 → 关门（阶段计时器）
     const CAR_SEAT_LABEL = { frontL: ['左前座', 'front left seat'], frontR: ['右前座', 'front right seat'], rearL: ['左后座', 'rear left seat'], rearR: ['右后座', 'rear right seat'] };
     function setCarSeatGhost(grp, ghost, seatKey) {               // 第一人称所坐座椅幽灵透视：半透明（拾取里座位让位于门把手 / 按钮，不挡鼠标），第三人称 / 下车还原
       if (!grp) return;
@@ -28077,6 +28078,21 @@
       return false;
     }
     const roadTopAtM = (x, z) => roadTopAt(x * 1000 + OX, z * 1000 + OY, state);   // 世界米坐标处的路面顶高（米），用于车轮贴路面
+    function startCarEnter(id, hit) {                              // 上车动画：先开对应车门 → 稍后进车 → 关门；找不到车门则直接上车
+      if (carEnterAnim || driveCar) return;
+      const e = (state.extras || []).find(x => String(x.id) === String(id));
+      const key = e ? carSeatFromHit(e, hit) : null;
+      const door = key ? carDoorForSeat(id, key) : null;
+      if (!door) { enterCar(id, hit); return; }
+      const wasClosed = !door.open;
+      if (wasClosed) door.open = true;                             // 只改运行时门态，动画结束复原，不写撤销历史
+      carEnterAnim = { carId: id, hit, door, wasClosed, t0: performance.now(), stage: 0 };
+    }
+    function stepCarEnterAnim(now) {                               // 每帧推进上车动画：开门 600ms → 进车 → 450ms 后关门
+      const a = carEnterAnim; if (!a) return;
+      if (a.stage === 0 && now - a.t0 >= 600) { enterCar(a.carId, a.hit); a.stage = 1; a.t0 = now; }
+      else if (a.stage === 1 && now - a.t0 >= 450) { if (a.wasClosed) a.door.open = false; carEnterAnim = null; }
+    }
     function enterCar(id, hit) {                                   // 上车：按瞄准的车门坐对应位置，登记 driveCar 后由 stepDrive 接管漫游物理
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // 焦点若在面板输入框，keydown 会被吞掉导致无法驾驶
       const e = (state.extras || []).find(x => String(x.id) === String(id) && isCar(x.type)); if (!e) return false;
@@ -28106,6 +28122,21 @@
       if (walkTip) { walkTip.textContent = touchWalk ? tr('点按「下车」退出', 'Tap "Exit" to get out') : tr('F 下车 · WASD 驾驶 · Shift 加速 · 空格刹车 · C 视角 · E 开关门 / 窗', 'F exit · WASD drive · Shift boost · Space brake · C view · E doors / windows'); walkTip.classList.add('open'); }
       toast(tr('已上车：WASD 驾驶，F 下车，E 开关车门 / 车窗（按 C 切第一人称对准门把手 / 按钮）', 'In the car — WASD to drive, F to exit; press E on handles / buttons (C for 1st person)'));
       return true;
+    }
+    let carExitAnim = null;                                       // 下车动画：先开所坐侧车门 → 下车 → 关门（阶段计时器）
+    function startCarExit() {                                     // 下车动画入口：F / 屏幕「下车」按钮；找不到对应车门则直接下车
+      if (carExitAnim) return;
+      const d = driveCar; if (!d) return;
+      const door = carDoorForSeat(d.id, d.seatKey);
+      if (!door) { exitCar(); return; }
+      const wasClosed = !door.open;
+      if (wasClosed) door.open = true;                            // 只改运行时门态，动画结束复原，不写撤销历史
+      carExitAnim = { door, wasClosed, t0: performance.now(), stage: 0 };
+    }
+    function stepCarExitAnim(now) {                               // 每帧推进下车动画：开门 600ms → 下车 → 450ms 后关门
+      const a = carExitAnim; if (!a) return;
+      if (a.stage === 0 && now - a.t0 >= 600) { exitCar(); a.stage = 1; a.t0 = now; }
+      else if (a.stage === 1 && now - a.t0 >= 450) { if (a.wasClosed) a.door.open = false; carExitAnim = null; }
     }
     function exitCar(silent) {                                    // 下车：先把相机放到驾驶座旁空位，再把车辆最终位置 / 朝向一次性写回方案（可撤销、2D / 3D 同步）
       const d = driveCar; if (!d) return;
@@ -28497,8 +28528,8 @@
     });
     addEventListener('keydown', e => {                            // F：驾驶时下车；漫游瞄准车身时上车（上下车专用键，E 只负责车门 / 车窗等设施动作）
       if (opt.mode !== 'walk') return;
-      if (driveCar) { if (e.code === 'KeyF') { exitCar(); e.preventDefault(); } else if (e.code === 'KeyC') { driveCar.cam3p = !driveCar.cam3p; setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); e.preventDefault(); } return; }
-      if (e.code === 'KeyF') { const h = pick(); const cid = carEntryId(h); if (cid != null && h.dist < 3.5) { enterCar(cid, h); e.preventDefault(); } }
+      if (driveCar) { if (e.code === 'KeyF') { startCarExit(); e.preventDefault(); } else if (e.code === 'KeyC') { driveCar.cam3p = !driveCar.cam3p; setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); e.preventDefault(); } return; }
+      if (e.code === 'KeyF') { const h = pick(); const cid = carEntryId(h); if (cid != null && h.dist < 3.5) { startCarEnter(cid, h); e.preventDefault(); } }
     });
     addEventListener('keyup', e => keys[e.code] = false);
 
@@ -28560,7 +28591,7 @@
     stuckTip = document.createElement('div'); stuckTip.id = 'walkStuckTip'; document.body.appendChild(stuckTip);
     stuckTip.onclick = () => unstickWalk();                     // 触屏无 R 键：直接点提示条脱离卡死
     const driveExit = document.createElement('button'); driveExit.id = 'driveExitBtn'; driveExit.textContent = tr('下车', 'Exit car'); document.body.appendChild(driveExit);
-    driveExit.onclick = () => exitCar();                        // 驾驶中触屏下车（与键盘 F 同源）
+    driveExit.onclick = () => startCarExit();                     // 驾驶中触屏下车（与键盘 F 同源，同样走开车门动画）
     const driveCamBtn = document.createElement('button'); driveCamBtn.id = 'driveCamBtn'; driveCamBtn.textContent = tr('第三人称', '3rd person'); document.body.appendChild(driveCamBtn);
     driveCamBtn.onclick = () => { if (!driveCar) return; driveCar.cam3p = !driveCar.cam3p; setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); driveCamBtn.textContent = driveCar.cam3p ? tr('第一人称', '1st person') : tr('第三人称', '3rd person'); };   // 触屏切换视角（与键盘 C 同源）
     const applyHydrantVisual = id => {                            // 消火栓箱门：state → 运行时 doors[]（不重建 3D，保留开门动画）
@@ -29050,6 +29081,8 @@
     function loop() {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(clock.getDelta(), .05), now = performance.now();
+      stepCarEnterAnim(now);                                       // 上车动画：开门 → 进车 → 关门
+      stepCarExitAnim(now);                                        // 下车动画：开门 → 下车 → 关门
       liftRideStep(now);                                        // 电梯运行：先更新轿厢 / 碰撞 / 玩家落脚高度，再走漫游物理
       liftQueueStep(now);                                       // 到站开门 → 门关到位 → 继续下一个已登记楼层（多层排队）
       if (anim) { const t = clamp01((now - anim.t0) / anim.dur); anim.fn(t); if (t >= 1) { const r = anim.res; anim = null; r(); } }
