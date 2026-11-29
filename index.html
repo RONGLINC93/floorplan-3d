@@ -10032,15 +10032,19 @@
     }
 
     /* 3D 双环 gizmo：像球体的两条交叉大圆——横向环（水平面，转向）+ 纵向环（竖直面，俯仰），按相机真实投影，天然十字交叉不重叠 */
+    function rotZH3D() {                                           // 3D 旋转环中心高度：与移动三轴锚点同源（对象 3D 中心 / 多选包围盒中心），不再固定 0.9m
+      const h = window.View3D?.rotAnchorH?.(ui.rotSnap || []);
+      return typeof h === 'number' && isFinite(h) ? h : .9;
+    }
     let gizmo3dDrag = null;
-    function gizmo3dRing(v3, cx, cy, r, vert, ox, oy, rot) {     // 3D 空间正圆 → 屏幕路径（r mm；ox/oy 为覆盖层容器偏移）：水平大圆 / 竖直大圆（俯仰平面随对象朝向 rot 转）
+    function gizmo3dRing(v3, cx, cy, r, vert, ox, oy, rot, zH = .9) {     // 3D 空间正圆 → 屏幕路径（r mm；ox/oy 为覆盖层容器偏移）：水平大圆 / 竖直大圆（俯仰平面随对象朝向 rot 转）
       const n = 36;
       const a = (rot || 0) * Math.PI / 180, dx = Math.sin(a), dz = -Math.cos(a);   // 对象朝向水平向量（SVG y 向下，rot 顺时针）
       let s = '';
       for (let i = 0; i <= n; i++) {
         const t = i / n * Math.PI * 2, c = Math.cos(t), sn = Math.sin(t);
-        const p = vert ? v3.projectMM(cx + c * r * dx, cy + c * r * dz, .9 + sn * r / 1000)
-          : v3.projectMM(cx + c * r, cy + sn * r, .9);
+        const p = vert ? v3.projectMM(cx + c * r * dx, cy + c * r * dz, zH + sn * r / 1000)
+          : v3.projectMM(cx + c * r, cy + sn * r, zH);
         if (!p || !p.visible) return null;
         s += (i ? 'L' : 'M') + (p.x - ox).toFixed(1) + ' ' + (p.y - oy).toFixed(1);
       }
@@ -10051,13 +10055,14 @@
       if (!rotBaseSet() || !is3D() || m3dPreview || !v3?.projectMM || v3.walking?.()) { el.style.display = 'none'; return; }
       const rect = el.getBoundingClientRect(), ox = rect.left, oy = rect.top;
       const canPitch = (ui.pitches || []).some(x => x != null), hi = ui.gizmoHover;
-      const p0 = v3.projectMM(ui.rotBase.x, ui.rotBase.y, .9), p1 = v3.projectMM(ui.rotBase.x, ui.rotBase.y, 1.9);
+      const zH = rotZH3D();
+      const p0 = v3.projectMM(ui.rotBase.x, ui.rotBase.y, zH), p1 = v3.projectMM(ui.rotBase.x, ui.rotBase.y, zH + 1);
       if (!p0 || !p0.visible) { el.style.display = 'none'; return; }
       const perM = Math.hypot(p1.x - p0.x, p1.y - p0.y) || 0;      // 当前 zoom 下每米对应的屏幕像素
       const r = perM > .01 ? Math.round(36 * 1000 / perM) : 1500;  // 屏幕半径恒约 36px（与 2D 一致）；世界尺寸随缩放变化
       const rot = norm((rotTargets()[0]?.rot || 0) + (ui.rotAngle || 0));   // 对象当前朝向：原始朝向 + 本次旋转增量，俯仰环随之转动
-      const cyaw = gizmo3dRing(v3, ui.rotBase.x, ui.rotBase.y, r, false, ox, oy, rot);
-      const cpit = canPitch && gizmo3dRing(v3, ui.rotBase.x, ui.rotBase.y, r, true, ox, oy, rot);
+      const cyaw = gizmo3dRing(v3, ui.rotBase.x, ui.rotBase.y, r, false, ox, oy, rot, zH);
+      const cpit = canPitch && gizmo3dRing(v3, ui.rotBase.x, ui.rotBase.y, r, true, ox, oy, rot, zH);
       if (!cyaw) { el.style.display = 'none'; return; }
       const px = p0.x - ox, py = p0.y - oy;
       el.style.display = 'block';
@@ -10071,8 +10076,8 @@
       const a0 = rot * Math.PI / 180, pdx = Math.sin(a0), pdz = -Math.cos(a0), pph = (ui.pitchNow || 0) * Math.PI / 180;
       const gdot = (vert, t, col, rr) => {               // 环上标记点：转向环 4 点随转向角沿环转、俯仰环 2 点随俯仰角转，旋转量一目了然
         const c = Math.cos(t + (vert ? pph : a0)), sn = Math.sin(t + (vert ? pph : a0));
-        const p = vert ? v3.projectMM(ui.rotBase.x + c * r * pdx, ui.rotBase.y + c * r * pdz, .9 + sn * r / 1000)
-          : v3.projectMM(ui.rotBase.x + c * r, ui.rotBase.y + sn * r, .9);
+        const p = vert ? v3.projectMM(ui.rotBase.x + c * r * pdx, ui.rotBase.y + c * r * pdz, zH + sn * r / 1000)
+          : v3.projectMM(ui.rotBase.x + c * r, ui.rotBase.y + sn * r, zH);
         return p && p.visible ? `<circle cx="${(p.x - ox).toFixed(1)}" cy="${(p.y - oy).toFixed(1)}" r="${rr}" fill="${col}" stroke="#fff" stroke-width="1.4" pointer-events="none" opacity="${op(vert ? 'pitch' : 'yaw')}"/>` : '';
       };
       for (let i = 0; i < 4; i++) s += gdot(false, i * Math.PI / 2, yawCol, i ? 3.6 : 5.2);   // 0° 为起始标记，画大一号
@@ -10086,11 +10091,11 @@
       if (e.button !== 0 || !rotBaseSet() || gizmo3dDrag) return;
       const gz = e.target.closest && e.target.closest('[data-gizmo]'); if (!gz) return;
       e.preventDefault(); e.stopPropagation();
-      const v3 = window.View3D, c = v3.projectMM(ui.rotBase.x, ui.rotBase.y);
+      const v3 = window.View3D, zh = rotZH3D(), c = v3.projectMM(ui.rotBase.x, ui.rotBase.y, zh);
       if (v3.__dbg?.orbit) v3.__dbg.orbit.enabled = false;             // 拖动期间禁用轨道相机
       $('#gizmo3d').setPointerCapture(e.pointerId);
       gizmo3dDrag = {
-        axis: gz.dataset.gizmo, sx: e.clientX, sy: e.clientY, before: snap(), snap: ui.rotSnap, pitches: ui.pitches,
+        axis: gz.dataset.gizmo, sx: e.clientX, sy: e.clientY, before: snap(), snap: ui.rotSnap, pitches: ui.pitches, zh,
         cx: ui.rotBase.x, cy: ui.rotBase.y, a0: Math.atan2(e.clientY - c.y, e.clientX - c.x) * 180 / Math.PI,
         rot0: ui.rotAngle, pitch0: ui.pitchNow || 0, delta: 0, moved: false, pid: e.pointerId
       };
@@ -10105,7 +10110,7 @@
       if (!gizmo3dDrag) return;
       if (Math.hypot(e.clientX - gizmo3dDrag.sx, e.clientY - gizmo3dDrag.sy) >= 2) gizmo3dDrag.moved = true;
       if (gizmo3dDrag.axis === 'yaw') {
-        const c = window.View3D.projectMM(gizmo3dDrag.cx, gizmo3dDrag.cy);
+        const c = window.View3D.projectMM(gizmo3dDrag.cx, gizmo3dDrag.cy, gizmo3dDrag.zh ?? .9);
         const a = Math.atan2(e.clientY - c.y, e.clientX - c.x) * 180 / Math.PI;
         let d = a - gizmo3dDrag.a0; if (d > 180) d -= 360; if (d < -180) d += 360;
         gizmo3dDrag.delta = e.shiftKey ? d : Math.round(d / 15) * 15;
@@ -10468,6 +10473,7 @@
             <label title="${tr('集管底部离地面的高度，可整体抬高或沉到地面以下；自由输入，可为负', 'Header base above the floor — raise it or sink below floor level; free input, negative values allowed')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="10"></label>
             <label title="${tr('分水器整件俯仰；0 = 水平', 'Manifold pitch; 0 = level')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
           ${DP_POINT_TYPES.includes(e.type) ? `<label title="${tr('构件朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Facing — with the item selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('转向', 'Turn')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>` : ''}
+          ${DP_POINT_EXTRA_TYPES.includes(e.type) ? `<label title="${tr('构件底部离地的高度；抬高可减小上方净空，下沉可增大净空；自由输入，可为负', 'Bottom level above the floor — raise to reduce the clearance above, lower to increase it; free input, negative values allowed')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="10"></label>` : ''}
           ${e.type === 'rainInlet' ? `<label title="${tr('雨水斗底部离地（屋面）高度；自由输入，可为负', 'Funnel bottom above the floor / roof; free input, negative values allowed')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="10"></label>
             <label title="${tr('雨水斗整件俯仰；0 = 水平', 'Funnel pitch; 0 = level')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>
             ${e.linkId ? `<div class="full muted" style="font-size:11px">${tr('已关联最近雨水管；移动后如需改关联可在右侧管道工程量表核对', 'Linked to the nearest downspout; check the pipe quantity table after moving')}</div>` : ''}` : ''}
@@ -18549,7 +18555,7 @@
           sillDrag.moved = true; cv.style.cursor = 'ns-resize';
           const step = e.shiftKey ? 50 : 10;                        // 默认 10mm 吸附，Shift 粗调 50mm
           const d = Math.round((sillDrag.sy - e.clientY) * sillDrag.wpp * 1000 / step) * step;
-          sillDrag.newSill = Math.max(sillDrag.isVent ? -2000 : 0, Math.min(sillDrag.max, sillDrag.sill0 + d));   // 排风口底标高允许为负（孔沉到地面以下）
+          sillDrag.newSill = sillDrag.isZ && sillDrag.kind === 'extra' ? Math.max(-1e6, Math.min(1e6, sillDrag.sill0 + d)) : Math.max(sillDrag.isVent ? -2000 : 0, Math.min(sillDrag.max, sillDrag.sill0 + d));   // 给排水贴墙件（水管、管件等）z 完全自由——可无限下移 / 上抬，与属性面板「自由输入」一致；门窗 sill 与其余仍按原范围钳制
           const o = baseLevelObj({ kind: sillDrag.kind, id: sillDrag.id }, floored(sillDrag.floor));
           const field = sillDrag.isZ ? 'z' : 'sill';
           const storeV = sillDrag.isVent ? Math.round(sillDrag.newSill + sillDrag.ventHalf) : sillDrag.newSill;   // 排风口：底标高 → 孔中心 sill
@@ -25781,7 +25787,7 @@
                 box(.06, .07, .014, px + dirx * (cd - .007), y, pz + dirz * (cd - .007), clampM, -wr);   // 墙面固定背板：贴在墙面上
               }
               const pitV = (+e.pitch || 0) * Math.PI / 180;
-              if (pitV) wrapFit3D(e, pipeStart, pipeColStart, px, zb, pz, dirx, dirz, pitV);   // 立管俯仰：绕管底（底标高处）铰接翻转——改高度只沿倾斜方向伸缩，底高不随枢轴上移；碰撞盒同步
+              if (pitV) wrapFit3D(e, pipeStart, pipeColStart, px, zb + h / 2, pz, dirx, dirz, pitV);   // 立管俯仰：绕管身中点翻转（与其它构件一致，中心即旋转基点）；碰撞盒同步
               return;
             }
             if (DP_FIT_TYPES.includes(T3)) {                    // 排水管管件：三通 / 45°弯 / 90°弯 / 蓄水弯（空心管段 + 支管朝墙外，贴墙 30mm；底标高 zbF 自由可负）
@@ -29061,8 +29067,16 @@
       const d = camera.getWorldDirection(new THREE.Vector3()), L = Math.hypot(d.x, d.z);
       return L > .05 ? { x: d.x / L, z: d.z / L } : { x: 1, z: 0 };
     }
+    const rotAnchorH = sels => {                                   // 3D 旋转环中心高度：与移动三轴锚点同源——单选取对象几何中心，多选取 3D 包围盒中心（返回米；取不到回落 0.9m）
+      const single = (sels || []).length === 1 ? sels[0] : null;
+      const c = single ? gizmoCenter(single, floored(single.floor)) : null;
+      if (c) return c.y;
+      const box = new THREE.Box3();
+      selMeshes.forEach(o => box.expandByObject(o));
+      return box.isEmpty() ? .9 : box.getCenter(new THREE.Vector3()).y;
+    };
     window.View3D = {
-      enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, groundAt, projectMM, camDirH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk',
+      enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk',
       zoomBy: k => {                                               // 3D 缩放按钮：沿视线方向拉近 / 拉远相机（与滚轮一致）
         if (!active || opt.mode === 'walk') return false;
         const off = camera.position.clone().sub(orbit.target);
