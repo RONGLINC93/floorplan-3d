@@ -3,6 +3,7 @@
 
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Cache-Control" content="no-store">
   <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48 64x64 128x128 256x256">
   <meta name="viewport"
     content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -27640,6 +27641,8 @@
     let touchWalk = false;
     const joy = { x: 0, y: 0, id: null }, eul = new THREE.Euler(0, 0, 0, 'YXZ');
     function lookBy(dx, dy) {                               // 移动端漫游：拖动方向 = 转向方向（与手指同向）
+      const d = driveCar;
+      if (d && d.cam3p) return;                             // 第三人称开车：视角锁定跟车，拖动不转视角
       eul.setFromQuaternion(camera.quaternion);
       eul.y -= dx * .005; eul.x = THREE.MathUtils.clamp(eul.x - dy * .005, -1.35, 1.35);
       camera.quaternion.setFromEuler(eul);
@@ -27987,7 +27990,7 @@
       d.sy = d.y0 + (isTruck ? 1.45 : 1.0);
       d.sz = (left ? -1 : 1) * (isTruck ? d.Wd * .23 : d.Wd * .22);
       setCarSeatGhost(d.grp, !d.cam3p, key);
-      toast(tr(`已换到${CAR_SEAT_LABEL[key][0]}`, `Moved to the ${CAR_SEAT_LABEL[key][1]}`));
+      toast(tr(`已换到${CAR_SEAT_LABEL[key][0]}${key === 'frontL' ? '，可以开车了' : '，乘客位不能开车'}`, `Moved to the ${CAR_SEAT_LABEL[key][1]}${key === 'frontL' ? ' — you can drive now' : ' — passenger seats cannot drive'}`));
     }
     function syncRunFov(dt) {                                    // 跑动视野：FOV 随跑动强度扩张（走路 45° → 全速跑 52°），产生冲刺拉宽感
       const tf = FOV + runAmt * 7;
@@ -28079,7 +28082,7 @@
     }
     const roadTopAtM = (x, z) => roadTopAt(x * 1000 + OX, z * 1000 + OY, state);   // 世界米坐标处的路面顶高（米），用于车轮贴路面
     function startCarEnter(id, hit) {                              // 上车动画：先开对应车门 → 稍后进车 → 关门；找不到车门则直接上车
-      if (carEnterAnim || driveCar) return;
+      if (carEnterAnim || carExitAnim || driveCar) return;        // 动画互斥：下车 / 上车进行中不重入（触屏点按同样受保护）
       const e = (state.extras || []).find(x => String(x.id) === String(id));
       const key = e ? carSeatFromHit(e, hit) : null;
       const door = key ? carDoorForSeat(id, key) : null;
@@ -28088,10 +28091,30 @@
       if (wasClosed) door.open = true;                             // 只改运行时门态，动画结束复原，不写撤销历史
       carEnterAnim = { carId: id, hit, door, wasClosed, t0: performance.now(), stage: 0 };
     }
-    function stepCarEnterAnim(now) {                               // 每帧推进上车动画：开门 600ms → 进车 → 450ms 后关门
+    function stepCarEnterAnim(now) {                               // 每帧推进上车动画：开门 600ms → 第一人称侧身进车 700ms → 切第三人称收镜头 500ms → 450ms 后关门
       const a = carEnterAnim; if (!a) return;
-      if (a.stage === 0 && now - a.t0 >= 600) { enterCar(a.carId, a.hit); a.stage = 1; a.t0 = now; }
-      else if (a.stage === 1 && now - a.t0 >= 450) { if (a.wasClosed) a.door.open = false; carEnterAnim = null; }
+      if (a.stage === 0 && now - a.t0 >= 600) {
+        a.stage = 1; a.t0 = now;
+        enterCar(a.carId, a.hit);
+        const d = driveCar; if (!d) { a.stage = 3; a.t0 = now; return; }
+        const seat = d.seatKey, seatLeft = seat.endsWith('L'), seatFront = seat.startsWith('front');
+        const side = d.Wd * .22 + 1.7, doorX = seatFront ? d.L * .22 : -d.L * .22, szo = (seatLeft ? -1 : 1) * side;
+        setCarSeatGhost(d.grp, true, seat);                        // 侧身进车期间座椅虚化，避免穿过座椅时闪烁
+        a.car = d; a.dur = 700;
+        const from = d.grp.worldToLocal(camera.position.clone());
+        a.path = [[from.x, from.y, from.z], [d.sx, d.sy, szo * .82], [d.sx, d.sy, d.sz]];   // 车外 → 侧身进门洞 → 落座
+        a.look = [d.grp.localToWorld(new THREE.Vector3(doorX, d.sy, d.sz)), d.grp.localToWorld(new THREE.Vector3(d.sx + 1, d.sy, d.sz))];
+      }
+      else if (a.stage === 1) { carCamPath(a, now); if (now - a.t0 >= a.dur) {   // 落座完成：切第三人称，相机平滑收到车后追尾位
+        a.stage = 2; a.t0 = now;
+        const d = a.car; setCarSeatGhost(d.grp, false, d.seatKey);
+        const from = d.grp.worldToLocal(camera.position.clone());
+        a.path = [[from.x, from.y, from.z], [-d.L * .75 - 5.8, d.y0 + 5.8, 0]];
+        a.look = [d.grp.localToWorld(new THREE.Vector3(d.sx + 1, d.sy, d.sz)), d.grp.localToWorld(new THREE.Vector3(d.L * .4, d.y0 + 3.4, 0))];
+        a.dur = 500;
+      } }
+      else if (a.stage === 2) { carCamPath(a, now); if (now - a.t0 >= a.dur) { a.stage = 3; a.t0 = now; } }
+      else if (a.stage === 3 && now - a.t0 >= 450) { if (a.wasClosed) a.door.open = false; carEnterAnim = null; }
     }
     function enterCar(id, hit) {                                   // 上车：按瞄准的车门坐对应位置，登记 driveCar 后由 stepDrive 接管漫游物理
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // 焦点若在面板输入框，keydown 会被吞掉导致无法驾驶
@@ -28116,27 +28139,84 @@
       if (doorHiRef) { doorHiRef.removeFromParent(); doorHiRef.visible = false; }   // 清掉上车前瞄准车身的橙色高亮框（驾驶提示期间不跑瞄准更新）
       grp.updateMatrixWorld(true);
       const eye = grp.localToWorld(new THREE.Vector3(driveCar.sx, driveCar.sy, driveCar.sz));   // 驾驶位眼高（卡车高座椅眼位约 2.25m），相机在座椅略靠后；卡车驾驶室在车头
-      camera.position.copy(eye); camera.lookAt(eye.x + Math.cos(driveCar.ang), eye.y, eye.z + Math.sin(driveCar.ang));
+      if (!(carEnterAnim && carEnterAnim.stage >= 1)) {           // 上车动画中相机正沿路径侧身进车，最后才落座，不在这里瞬移
+        camera.position.copy(eye); camera.lookAt(eye.x + Math.cos(driveCar.ang), eye.y, eye.z + Math.sin(driveCar.ang));
+      }
       if (driveExit) driveExit.style.display = 'block';
       if (driveCamBtn) { driveCamBtn.style.display = 'block'; driveCamBtn.textContent = tr('第一人称', '1st person'); }   // 默认第三人称上车，按钮显示切换目标
-      if (walkTip) { walkTip.textContent = touchWalk ? tr('点按「下车」退出', 'Tap "Exit" to get out') : tr('F 下车 · WASD 驾驶 · Shift 加速 · 空格刹车 · C 视角 · E 开关门 / 窗', 'F exit · WASD drive · Shift boost · Space brake · C view · E doors / windows'); walkTip.classList.add('open'); }
-      toast(tr('已上车：WASD 驾驶，F 下车，E 开关车门 / 车窗（按 C 切第一人称对准门把手 / 按钮）', 'In the car — WASD to drive, F to exit; press E on handles / buttons (C for 1st person)'));
+      if (walkTip) { walkTip.textContent = driveCar.seatKey !== 'frontL' ? tr('乘客位不能开车 · 瞄准驾驶位座椅按 E 换座', 'Passenger seat — aim at the driver seat and press E to switch') : (touchWalk ? tr('点按「下车」退出', 'Tap "Exit" to get out') : tr('F 下车 · WASD 驾驶 · Shift 加速 · 空格刹车 · C 视角 · E 开关门 / 窗', 'F exit · WASD drive · Shift boost · Space brake · C view · E doors / windows')); walkTip.classList.add('open'); }
+      toast(driveCar.seatKey !== 'frontL' ? tr('乘客位：只有驾驶位才能开车，瞄准驾驶位座椅按 E 换座', 'Passenger seat — only the driver seat can drive; aim at it and press E to switch') : tr('已上车：WASD 驾驶，F 下车，E 开关车门 / 车窗（按 C 切第一人称对准门把手 / 按钮）', 'In the car — WASD to drive, F to exit; press E on handles / buttons (C for 1st person)'));
       return true;
     }
     let carExitAnim = null;                                       // 下车动画：先开所坐侧车门 → 下车 → 关门（阶段计时器）
-    function startCarExit() {                                     // 下车动画入口：F / 屏幕「下车」按钮；找不到对应车门则直接下车
-      if (carExitAnim) return;
+    function startCarExit() {                                     // 下车动画入口：F / 屏幕「下车」按钮；找不到对应车门则直接下车（门在切回第一人称后才开）
+      if (carExitAnim || carEnterAnim) return;                    // 上车动画未结束时不重入，避免两个动画互相抢相机与车门
       const d = driveCar; if (!d) return;
       const door = carDoorForSeat(d.id, d.seatKey);
       if (!door) { exitCar(); return; }
-      const wasClosed = !door.open;
-      if (wasClosed) door.open = true;                            // 只改运行时门态，动画结束复原，不写撤销历史
-      carExitAnim = { door, wasClosed, t0: performance.now(), stage: 0 };
+      carExitAnim = { door, wasClosed: !door.open, t0: performance.now(), stage: 0 };   // 只改运行时门态，动画结束复原，不写撤销历史
     }
-    function stepCarExitAnim(now) {                               // 每帧推进下车动画：开门 600ms → 下车 → 450ms 后关门
+    const carEase = t => t * t * (3 - 2 * t);
+    function carCamPath(a, now) {                                  // 上下车相机路径：两点 = 直线缓动；三点 = 先侧向穿过门洞、再沿车身边挪到落点（模拟真人侧身上下车）
+      const t = clamp01((now - a.t0) / a.dur), d = a.car;
+      const two = a.path.length === 2;
+      const seg = two ? 0 : (t < .55 ? 0 : 1), e = carEase(two ? t : (seg === 0 ? clamp01(t / .55) : clamp01((t - .55) / .45)));
+      const A = a.path[seg], B = a.path[seg + 1];
+      camera.position.copy(d.grp.localToWorld(new THREE.Vector3(A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e, A[2] + (B[2] - A[2]) * e)));
+      const eL = carEase(t);                                       // 视线全程一次性缓动转向目标，不随位置分段回摆（否则会看到两次转向车）
+      camera.lookAt(_cam3pV.lerpVectors(a.look[0], a.look[1], eL));
+    }
+    function stepCarExitAnim(now) {                               // 每帧推进下车动画：第三人称先切回第一人称 500ms → 开门 600ms → 转头向外 400ms → 侧身出车 600ms → 转向车 400ms → 关门
       const a = carExitAnim; if (!a) return;
-      if (a.stage === 0 && now - a.t0 >= 600) { exitCar(); a.stage = 1; a.t0 = now; }
-      else if (a.stage === 1 && now - a.t0 >= 450) { if (a.wasClosed) a.door.open = false; carExitAnim = null; }
+      if (a.stage === 0) {                                        // 第三人称下车：先平滑切回第一人称座位视角，再走下车流程
+        const d0 = driveCar;
+        if (d0.cam3p) {
+          d0.cam3p = false; setCarSeatGhost(d0.grp, true, d0.seatKey);
+          a.stage = .5; a.t0 = now; a.car = d0; a.dur = 500;
+          const from = d0.grp.worldToLocal(camera.position.clone());
+          a.path = [[from.x, from.y, from.z], [d0.sx, d0.sy, d0.sz]];
+          a.look = [d0.grp.localToWorld(new THREE.Vector3(d0.L * .4, d0.y0 + 3.4, 0)), d0.grp.localToWorld(new THREE.Vector3(d0.sx + 1, d0.sy, d0.sz))];   // 从车头方向（与锁定视角注视点同高）转向车前落座视线
+        } else { a.stage = 1; a.t0 = now; if (a.wasClosed) a.door.open = true; }   // 本来就是第一人称：直接开门
+      }
+      else if (a.stage === .5) { carCamPath(a, now); if (now - a.t0 >= a.dur) { a.stage = 1; a.t0 = now; if (a.wasClosed) a.door.open = true; } }
+      else if (a.stage === 1 && now - a.t0 >= 600) {              // 门开到位：转头看向门外
+        a.stage = 2; a.t0 = now;
+        const d = driveCar, spot = d && carExitSpot(d);
+        if (!d || !spot) { exitCar(); a.stage = 5; a.t0 = now; return; }
+        const seat = d.seatKey || 'frontL', seatLeft = seat.endsWith('L'), seatFront = seat.startsWith('front');
+        const side = d.Wd * .22 + 1.7, nearX = (seatFront ? d.L * .22 : -d.L * .22) - d.L * .26, szo = (seatLeft ? -1 : 1) * side;
+        a.car = d; a.nearX = nearX; a.szo = szo; a.dur = 400;
+        a.outW = d.grp.localToWorld(new THREE.Vector3(nearX, d.sy, szo * 1.8));   // 门外更远处的注视点
+        a.path = [[d.sx, d.sy, d.sz], [d.sx, d.sy, d.sz]];        // 转头阶段位置钉在座位，只转视线（不重设会沿用上一段路径飞回追尾位）
+        a.look = [d.grp.localToWorld(new THREE.Vector3(d.L * .55, d.sy, d.sz)), a.outW];
+      }
+      else if (a.stage === 2) { carCamPath(a, now); if (now - a.t0 >= a.dur) {    // 转头完成：侧身穿出门洞到车外
+        a.stage = 3; a.t0 = now; const d = a.car;
+        const from = d.grp.worldToLocal(camera.position.clone());
+        a.path = [[from.x, from.y, from.z], [a.nearX, d.sy, a.szo]];
+        a.look = [a.outW, a.outW];                                // 侧身移动时保持看向门外
+        a.dur = 600;
+      } }
+      else if (a.stage === 3) { carCamPath(a, now); if (now - a.t0 >= a.dur) {    // 出车完成：站定并转向车
+        a.stage = 4; a.t0 = now; const d = a.car;
+        a.path = [[a.nearX, d.sy, a.szo], [a.nearX, EYE_STAND, a.szo]];
+        a.look = [a.outW, new THREE.Vector3(d.cx, EYE_STAND, d.cz)];
+        a.dur = 400;
+      } }
+      else if (a.stage === 4) { carCamPath(a, now); if (now - a.t0 >= a.dur) { exitCar(); a.stage = 5; a.t0 = now; } }
+      else if (a.stage === 5 && now - a.t0 >= 450) { if (a.wasClosed) a.door.open = false; carExitAnim = null; }
+    }
+    function carExitSpot(d) {                                     // 下车落点：所坐座位对应车门外侧偏后，逐档找空位
+      const seat = d.seatKey || 'frontL', seatLeft = seat.endsWith('L'), seatFront = seat.startsWith('front');
+      const side = d.Wd * .22 + 1.7, doorX = seatFront ? d.L * .22 : -d.L * .22;
+      const nearX = doorX - d.L * .26, farX = doorX + d.L * .26;    // 对应车门外侧更远、再明显偏车后，给开门留足空间
+      const sz = seatLeft ? -side : side, oz = -sz;                 // 先试所坐一侧对应车门外侧偏后，再试该侧其它位置，最后兜底
+      const ends = [[nearX, sz], [0, sz], [farX, sz], [nearX, oz], [0, oz], [farX, oz], [0, -side - .7]];
+      for (const [lx, lz] of ends) {
+        const p = d.grp.localToWorld(new THREE.Vector3(lx, 0, lz));
+        if (!blocked(p.x, p.z, .26, 0)) return p;
+      }
+      return null;
     }
     function exitCar(silent) {                                    // 下车：先把相机放到驾驶座旁空位，再把车辆最终位置 / 朝向一次性写回方案（可撤销、2D / 3D 同步）
       const d = driveCar; if (!d) return;
@@ -28148,16 +28228,7 @@
       if (driveCamBtn) driveCamBtn.style.display = 'none';
       if (walkTip) walkTip.classList.remove('open');
       fallY = 0; jumpY = jumpV = fallV = 0; crouchT = 0; eyeH = EYE_STAND; headH = EYE_STAND;
-      let spot = null;
-      const seat = d.seatKey || 'frontL', seatLeft = seat.endsWith('L'), seatFront = seat.startsWith('front');
-      const side = d.Wd * .22 + 1.7, doorX = seatFront ? d.L * .22 : -d.L * .22;
-      const nearX = doorX - d.L * .26, farX = doorX + d.L * .26;    // 对应车门外侧更远、再明显偏车后，给开门留足空间
-      const sz = seatLeft ? -side : side, oz = -sz;                 // 先试所坐一侧对应车门外侧偏后，再试该侧其它位置，最后兜底
-      const ends = [[nearX, sz], [0, sz], [farX, sz], [nearX, oz], [0, oz], [farX, oz], [0, -side - .7]];
-      for (const [lx, lz] of ends) {                              // 沿车身两侧逐档找真正空位（本车 / 墙 / 家具都挡），找不到回入户门
-        const p = d.grp.localToWorld(new THREE.Vector3(lx, 0, lz));
-        if (!blocked(p.x, p.z, .26, 0)) { spot = p; break; }
-      }
+      let spot = carExitSpot(d);                                  // 沿车身两侧逐档找真正空位（本车 / 墙 / 家具都挡），找不到回入户门
       if (spot) { camera.position.set(spot.x, EYE_STAND, spot.z); camera.lookAt(d.cx, EYE_STAND, d.cz); }
       else walkRespawn();
       const e = (state.extras || []).find(x => String(x.id) === String(d.id));
@@ -28167,10 +28238,11 @@
     const _cam3pV = new THREE.Vector3();                          // 第三人称相机目标点复用（避免每帧分配）
     const _wq = new THREE.Quaternion(), _wAxis = new THREE.Vector3();   // 车轮滚动四元数 / 轮轴复用
     function stepDrive(dt) {                                      // 驾驶：油门 / 刹车 / 转向驱动车辆，车身 3D 与碰撞体逐帧直改、相机跟随驾驶位；不在每帧写 state（下车才一次性提交）
-      const d = driveCar; if (!d) return;
-      const throttle = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - (touchWalk ? joy.y : 0);
-      const steer = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + (touchWalk ? joy.x : 0);
-      const brake = keys.Space ? 1 : 0, maxF = (keys.ShiftLeft || keys.ShiftRight) ? 9 : 6, maxR = 3;
+      const d = driveCar; if (!d || carExitAnim || carEnterAnim) return;   // 上下车动画期间整车与驾驶相机冻结（开门 → 侧身进出 → 关门）
+      const isDriver = d.seatKey === 'frontL';                    // 只有驾驶位能开车：其它座位为乘客视角，油门 / 转向 / 刹车全部无效
+      const throttle = isDriver ? (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - (touchWalk ? joy.y : 0) : 0;
+      const steer = isDriver ? (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + (touchWalk ? joy.x : 0) : 0;
+      const brake = isDriver && keys.Space ? 1 : 0, maxF = (keys.ShiftLeft || keys.ShiftRight) ? 9 : 6, maxR = 3;
       if (brake) d.speed *= Math.max(0, 1 - 8 * dt);
       else if (throttle > 0) d.speed += (d.speed < 0 ? 7 : 4.5) * throttle * dt;
       else if (throttle < 0) d.speed += (d.speed > 0 ? 7 : 3.5) * throttle * dt;
@@ -28198,9 +28270,9 @@
         const hw = (d.L * Math.abs(ca) + d.Wd * Math.abs(sa)) / 2, hd = (d.L * Math.abs(sa) + d.Wd * Math.abs(ca)) / 2;
         d.col[0] = nx - hw; d.col[1] = nz - hd; d.col[2] = nx + hw; d.col[3] = nz + hd;
       }
-      if (d.cam3p) {                                              // 第三人称追尾视角：车后上方平滑跟随，注视车头前方
-        camera.position.lerp(d.grp.localToWorld(_cam3pV.set(-d.L * .55 - 4.5, d.y0 + 4.6, 0)), 1 - Math.pow(.002, dt));   // 更远更高：俯视追车
-        camera.lookAt(d.grp.localToWorld(_cam3pV.set(d.L * .4, d.y0 + 1.05, 0)));
+      if (d.cam3p) {                                              // 第三人称开车：相机锁定跟在车后上方，随车身转向、始终看向车头前方
+        camera.position.lerp(d.grp.localToWorld(_cam3pV.set(-d.L * .75 - 5.8, d.y0 + 5.8, 0)), 1 - Math.pow(.002, dt));   // 更远更高：整车都在画面里
+        camera.lookAt(d.grp.localToWorld(_cam3pV.set(d.L * .4, d.y0 + 3.4, 0)));
       } else {
         camera.position.copy(d.grp.localToWorld(new THREE.Vector3(d.sx, d.sy, d.sz)));   // 驾驶中相机锁定在驾驶座眼位
         if (d.ang !== oang) {                                       // 视角随车身转向：改世界 yaw 而非本地 rotateY（本地 Y 在带俯仰时会歪、roll 越积越大）
@@ -28528,6 +28600,7 @@
     });
     addEventListener('keydown', e => {                            // F：驾驶时下车；漫游瞄准车身时上车（上下车专用键，E 只负责车门 / 车窗等设施动作）
       if (opt.mode !== 'walk') return;
+      if (e.repeat || carEnterAnim || carExitAnim) return;         // 长按的系统重复键 / 上下车动画期间都忽略：否则会重复触发上车 / 下车、两个动画抢相机导致画面闪跳
       if (driveCar) { if (e.code === 'KeyF') { startCarExit(); e.preventDefault(); } else if (e.code === 'KeyC') { driveCar.cam3p = !driveCar.cam3p; setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); e.preventDefault(); } return; }
       if (e.code === 'KeyF') { const h = pick(); const cid = carEntryId(h); if (cid != null && h.dist < 3.5) { startCarEnter(cid, h); e.preventDefault(); } }
     });
@@ -28593,7 +28666,8 @@
     const driveExit = document.createElement('button'); driveExit.id = 'driveExitBtn'; driveExit.textContent = tr('下车', 'Exit car'); document.body.appendChild(driveExit);
     driveExit.onclick = () => startCarExit();                     // 驾驶中触屏下车（与键盘 F 同源，同样走开车门动画）
     const driveCamBtn = document.createElement('button'); driveCamBtn.id = 'driveCamBtn'; driveCamBtn.textContent = tr('第三人称', '3rd person'); document.body.appendChild(driveCamBtn);
-    driveCamBtn.onclick = () => { if (!driveCar) return; driveCar.cam3p = !driveCar.cam3p; setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); driveCamBtn.textContent = driveCar.cam3p ? tr('第一人称', '1st person') : tr('第三人称', '3rd person'); };   // 触屏切换视角（与键盘 C 同源）
+    driveCamBtn.onclick = () => { if (!driveCar) return; driveCar.cam3p = !driveCar.cam3p;   // 第三人称视角锁定跟车，无需继承视线
+      setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); driveCamBtn.textContent = driveCar.cam3p ? tr('第一人称', '1st person') : tr('第三人称', '3rd person'); };   // 触屏切换视角（与键盘 C 同源）
     const applyHydrantVisual = id => {                            // 消火栓箱门：state → 运行时 doors[]（不重建 3D，保留开门动画）
       const e = (state.extras || []).find(x => String(x.id) === String(id));
       const d = doors.find(x => x.kind === 'hydrant' && String(x.id) === String(id));
@@ -29191,7 +29265,7 @@
         if (driveCamBtn) driveCamBtn.style.display = driveExit.style.display;                                            // 视角按钮与下车按钮同步显隐
         if (now - driveCar.tipAt < 4000) {                                                                 // 上车后 4 秒显示驾驶操作提示，期间不跑瞄准更新
           if (doorHiRef && doorHiRef.visible) { doorHiRef.removeFromParent(); doorHiRef.visible = false; }
-          if (walkTip) { walkTip.textContent = touchWalk ? tr('点按「下车」退出', 'Tap "Exit" to get out') : tr('WASD 驾驶 · Shift 加速 · 空格刹车 · C 视角 · F 下车 · E 开关门 / 窗', 'WASD drive · Shift boost · Space brake · C view · F exit · E doors / windows'); walkTip.classList.add('open'); }
+          if (walkTip) { walkTip.textContent = driveCar.seatKey !== 'frontL' ? tr('乘客位不能开车 · 瞄准驾驶位座椅按 E 换座', 'Passenger seat — aim at the driver seat and press E to switch') : (touchWalk ? tr('点按「下车」退出', 'Tap "Exit" to get out') : tr('WASD 驾驶 · Shift 加速 · 空格刹车 · C 视角 · F 下车 · E 开关门 / 窗', 'WASD drive · Shift boost · Space brake · C view · F exit · E doors / windows')); walkTip.classList.add('open'); }
         }
         else updateDoorWalkTip();                                                                          // 提示过后照常瞄准：车内对准门把手 / 玻璃按钮可按 E 开关（第一人称）
       }
@@ -29282,7 +29356,7 @@
         const d = camera.position.distanceTo(orbit.target);
         return 2 * d * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, renderer.domElement.clientHeight) * 100;
       },
-      __dbg: { get doorHi() { return doorHiRef; }, get scene() { return archUp; }, get furnG() { return furnG; }, get lampG() { return lampG; }, get escSteps() { return escSteps; }, stairH, stairLayout, worldDatasets, escCarry, blocked, ladderAt, toggleLamp, get floorWorlds() { return floorWorlds; }, get camera() { return camera; }, get orbit() { return orbit; }, get dbgLadder() { return { fallY, ladderOn: ladderOn && ladderOn.id, keysW: !!keys.KeyW, touchWalk, mode: opt.mode }; }, liftStart, setMode, enterCar: (id, hit) => enterCar(id, hit), get driveCar() { return driveCar; }, get state() { return state; }, get fallY() { return fallY; }, setFoot(v) { fallY = v; fallV = 0; jumpY = 0; jumpV = 0; camera.position.y = eyeH + v; } }
+      __dbg: { get doorHi() { return doorHiRef; }, get carEnterAnim() { return carEnterAnim; }, get carExitAnim() { return carExitAnim; }, switchCarSeat, get scene() { return archUp; }, get furnG() { return furnG; }, get lampG() { return lampG; }, get escSteps() { return escSteps; }, stairH, stairLayout, worldDatasets, escCarry, blocked, ladderAt, toggleLamp, get floorWorlds() { return floorWorlds; }, get camera() { return camera; }, get orbit() { return orbit; }, get dbgLadder() { return { fallY, ladderOn: ladderOn && ladderOn.id, keysW: !!keys.KeyW, touchWalk, mode: opt.mode }; }, liftStart, setMode, enterCar: (id, hit) => enterCar(id, hit), get driveCar() { return driveCar; }, get state() { return state; }, get fallY() { return fallY; }, setFoot(v) { fallY = v; fallV = 0; jumpY = 0; jumpV = 0; camera.position.y = eyeH + v; } }
     };
   </script>
 </body>
