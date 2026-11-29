@@ -18704,11 +18704,11 @@
         const tap = downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) <= TAP;
         if (look?.id === e.pointerId) {
           look = null;
-          if (driveCar) {                                         // 驾驶中点按也能开关车门 / 车窗 / 车灯（下车用 F 或屏幕按钮）
-            if (tap) { const h = pick(e); if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); }
+          if (driveCar) {                                         // 驾驶中点按也能换座 / 开关车门 / 车窗 / 车灯（下车用 F 或屏幕按钮）
+            if (tap) { const h = pick(e); if (h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); }
             return;
           }
-          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 3.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (carIdFromHit(h) != null && h.dist < 3.5) enterCar(carIdFromHit(h)); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 车身（上车）；点别处 = 射击；键盘上车用 F
+          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 3.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (carEntryId(h) != null && h.dist < 3.5) enterCar(carEntryId(h), h); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 车身（上车）；点别处 = 射击；键盘上车用 F
           return;
         }
         if (anim || opt.mode !== 'orbit' || !tap) return;
@@ -24933,7 +24933,7 @@
             P(new THREE.BoxGeometry(cabL, cabH * .12, .05), paint, cabCx, floorY + cabH * .94, sd * (Wd * .45));                      // 顶部侧檐条
           });
           P(new THREE.BoxGeometry(.16, .44, Wd * .78), trimM, L * .5 - .24, floorY + .62, 0);                                     // 仪表台（台面约 1.5m）
-          [-1, 1].forEach(sd => { const seatPart = o => { if (sd < 0) o.userData.driverSeat = true; return o; }; seatPart(P(new THREE.BoxGeometry(.34, .54, .40), mat('#3b4249', { roughness: .94 }), cabCx - .05, floorY + .30, sd * Wd * .23)); seatPart(P(new THREE.BoxGeometry(.44, .16, .44), mat('#3b4249', { roughness: .94 }), cabCx - .05, floorY + .65, sd * Wd * .23)); seatPart(P(new THREE.BoxGeometry(.10, .95, .44), mat('#3b4249', { roughness: .94 }), cabCx - .26, floorY + 1.045, sd * Wd * .23)); });   // 双座椅：底座 + 坐垫（坐面约 1.38m）+ 高靠背（顶约 2.2m，齐窗带上段）；左驾驶座第一人称透视
+          [-1, 1].forEach(sd => { const seatKey = sd < 0 ? 'frontL' : 'frontR'; const seatPart = o => { o.userData.carSeat = seatKey; return o; }; seatPart(P(new THREE.BoxGeometry(.34, .54, .40), mat('#3b4249', { roughness: .94 }), cabCx - .05, floorY + .30, sd * Wd * .23)); seatPart(P(new THREE.BoxGeometry(.44, .16, .44), mat('#3b4249', { roughness: .94 }), cabCx - .05, floorY + .65, sd * Wd * .23)); const truckBack = seatPart(P(new THREE.BoxGeometry(.10, .95, .44), mat('#3b4249', { roughness: .94 }), cabCx - .26, floorY + 1.045, sd * Wd * .23)); truckBack.userData.carSeatBack = true; });   // 双座椅：底座 + 坐垫（坐面约 1.38m）+ 高靠背（顶约 2.2m，齐窗带上段）；按上车门坐对应位并幽灵透视
           const sw = P(new THREE.CylinderGeometry(.19, .19, .025, 18), black, L * .5 - .34, floorY + .95, -Wd * .24); sw.rotation.z = 1.25;   // 方向盘（随座椅抬高）
           const regTrkPart = (part, pivot, a1, axis, label, handleOnly) => {                                              // 卡车版 regCarPart：与轿车同款 door 数据结构（handleOnly 时只有把手可点开门）
             const d = { kind: 'car', carId: e.id, part, field: part, axis, open: !!e[part], cur: e[part] ? 1 : 0, a0: 0, a1, pivot, label: [label, label] };
@@ -25061,10 +25061,10 @@
           if (!suv) quad([[-L * .35, belt - .09], [-L * .23, top - .06], [-L * .23, top + .005], [-L * .35, belt]], rearGlass, -glassZ, glassZ);     // 后风挡（越野车后风挡玻璃挂在尾门枢轴上，见 trunkPivot 处：掀尾门时玻璃跟盖板一起上抬）
           P(new THREE.BoxGeometry(L * .52, .02, Wd * .80), carpetM, -L * .05, y0 + .075, 0);                                         // 座舱地毯
           [-1, 1].forEach(sd => [L * .00, -L * .18].forEach(sx => {                                                            // 四座：前排略后移，留出腿部空间
-            const isDriveSeat = sd < 0 && sx === L * .00;                                                                     // 左前驾驶座：第一人称时透视掉，避免靠背挡视线
-            const seatPart = o => { if (isDriveSeat) o.userData.driverSeat = true; return o; };
+            const seatKey = (sx === L * .00 ? 'front' : 'rear') + (sd < 0 ? 'L' : 'R');                                       // 座位标识：从哪扇门上车坐哪个位，第一人称幽灵透视对应座椅
+            const seatPart = o => { o.userData.carSeat = seatKey; return o; };
             seatPart(P(new THREE.BoxGeometry(.44, .10, .44), innerM, sx, y0 + .30, sd * Wd * .22));
-            const back = seatPart(P(new THREE.BoxGeometry(.12, .40, .44), innerM, sx - .17, y0 + .52, sd * Wd * .22)); back.rotation.z = -.14;
+            const back = seatPart(P(new THREE.BoxGeometry(.12, .40, .44), innerM, sx - .17, y0 + .52, sd * Wd * .22)); back.rotation.z = -.14; back.userData.carSeatBack = true;   // 靠背作为换座的高亮 / 交互目标（坐垫只作命中兜底）
             seatPart(P(new THREE.BoxGeometry(.12, .12, .20), innerM, sx - .17, y0 + .80, sd * Wd * .22));
           }));
           P(new THREE.BoxGeometry(.28, .16, Wd * .78), innerM, L * .15, y0 + .52, 0);                                              // 仪表台
@@ -26218,6 +26218,22 @@
                   colliders.push([Math.min(a.x, b.x) - half, Math.min(a.z, b.z) - half, Math.max(a.x, b.x) + half, Math.max(a.z, b.z) + half, 0, h]);
                 }
                 ribbon(sm, 0, w, h, paveM);                                                 // 路面
+                {                                                   // 折线道路侧面厚度：两侧从地面到路面的竖面（直线道路本来就是 box，这里补斜视时的纸片感）
+                  const pos = [], idx = [];
+                  sm.forEach(p => [1, -1].forEach(sd => {
+                    const ex = p.x + p.nx * half * sd, ez = p.z + p.nz * half * sd;
+                    pos.push(ex, 0, ez, ex, h, ez);
+                  }));
+                  for (let i = 0; i < sm.length - 1; i++) {
+                    const a = i * 4, b = (i + 1) * 4;
+                    for (const k of [0, 2]) idx.push(a + k, b + k, a + k + 1, a + k + 1, b + k, b + k + 1);
+                  }
+                  const g = new THREE.BufferGeometry();
+                  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+                  g.setIndex(idx); g.computeVertexNormals();
+                  const side = new THREE.Mesh(g, mat(e.color || st.fill || '#888888', { roughness: .98, side: THREE.DoubleSide }));
+                  side.receiveShadow = true; archUp.add(side);
+                }
                 if (!st.curb) { const eo = Math.max(0, half - Math.min(.15, half * .12));[-1, 1].forEach(sd => stripe3(sd * eo, st.edge, .1, null)); }
                 if (lay.median > 0) ribbon(sm, 0, lay.median / 1000, h + .11, mmat('#b9b3a5', { roughness: .95 }));   // 中央分隔带顶面
                 lay.lines.forEach(li => {                          // 车道分界虚线 / 边线
@@ -27225,6 +27241,7 @@
       const targets = [...(opt.furn ? [furnG] : []), archUp, archFloor];
       if (opt.allFloors) extraGroups.forEach(g => { targets.push(g.archUp, g.archFloor); if (opt.furn) targets.push(g.furnG); });
       const hits = ray.intersectObjects(targets, true);
+      let seatHit = null;                                              // 车内座位命中先暂存：门把手 / 玻璃按钮优先，座椅不挡鼠标；空白 / 车身内饰不返回命中
       for (const h of hits) {
         let o = h.object;
         if ((o.material === glassMat && !o.userData.pickGlass) || o === doorHiRef) continue;   // 玻璃（门窗扇除外）与门悬停高亮层不参与拾取
@@ -27233,6 +27250,12 @@
         for (let p = o; p && p !== scene; p = p.parent) {
           if (p.userData.pick3d) { sel = { ...p.userData.pick3d, ...(p.userData.gang != null ? { gang: p.userData.gang } : {}) }; break; }
           if (p.userData.fid) { sel = { fid: p.userData.fid, ...(p.userData.floorOf ? { floor: p.userData.floorOf } : {}) }; break; }
+        }
+        if (o.userData.carSeat && driveCar) {                           // 换座只认靠背：坐垫 / 头枕不再当作交互目标，避免高亮套在扁平坐垫上
+          const key = o.userData.carSeat;
+          if (o.userData.carSeatBack && key !== driveCar.seatKey && sel?.id != null && (!seatHit || seatHit.carSeat.key === key))
+            seatHit = { carSeat: { id: sel.id, key }, dist: h.distance, mesh: o, carSeatBack: true, ...sel };
+          continue;
         }
         if (o.userData.gateArm) return { gateArm: o.userData.gateArm, dist: h.distance, mesh: o, ...(sel || {}) };   // 道闸机机箱 / 闸杆：点击升降
         if (o.userData.carLamp) return { carLamp: o.userData.carLamp, dist: h.distance, mesh: o, ...(sel || {}) };   // 轿车前照灯：点击开关车灯
@@ -27244,10 +27267,13 @@
         if (o.userData.room) return { room: o.userData.room };
         if (o.userData.flagHandle) return { flagHandle: o.userData.flagHandle, dist: h.distance };   // 旗面升降手柄
         if (o.userData.flagId) return { flagSel: o.userData.flagId, dist: h.distance };                               // 旗杆杆身：点击选中（漫游距离判断需要 dist）
-        if (sel) return { ...sel, dist: h.distance };
+        if (sel) {
+          if (driveCar && String(sel.id) === String(driveCar.id)) continue;   // 驾驶中本车车身 / 内饰不算交互目标，射线继续往后找靠背（找不到就返回空）
+          return { ...sel, dist: h.distance };
+        }
         continue;                                        // 未标记的对象不挡拾取，继续找后面的命中
       }
-      return null;
+      return seatHit;
     }
     // 屏幕点 → 地面（y = 0）上的户型坐标 mm；s = 该处每 mm 对应的屏幕像素，用于拖放时的幽灵图大小
     const ground0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -27933,9 +27959,34 @@
     let stuckT = 0;                                              // 卡死计时：持续有移动输入但两轴试探都被挡的累计秒数（松开移动键即清零）
     let stuckTip = null;                                         // 准星下方「脱离卡死」提示条（stepWalk 检测到卡死时显示；触屏可直接点它脱离）
     let driveCar = null;                                         // 驾驶状态：{ id, grp, col, L, Wd, BH, ang, speed }（null = 未驾驶；非 null 时 stepWalk 改由 stepDrive 接管）
-    function setDriverSeatVisible(grp, visible) {                 // 第一人称驾驶时透视掉驾驶座（靠背 / 头枕挡视线），第三人称与下车后恢复
+    const CAR_SEAT_LABEL = { frontL: ['左前座', 'front left seat'], frontR: ['右前座', 'front right seat'], rearL: ['左后座', 'rear left seat'], rearR: ['右后座', 'rear right seat'] };
+    function setCarSeatGhost(grp, ghost, seatKey) {               // 第一人称所坐座椅幽灵透视：半透明（拾取里座位让位于门把手 / 按钮，不挡鼠标），第三人称 / 下车还原
       if (!grp) return;
-      grp.traverse(o => { if (o.userData.driverSeat) o.visible = visible; });
+      grp.traverse(o => {
+        if (!o.userData.carSeat || o.userData.carSeat !== seatKey) return;
+        if (ghost) {
+          if (!o.userData.seatMatGhost) {
+            const m = o.material.clone();
+            m.transparent = true; m.opacity = .15; m.depthWrite = false;
+            o.userData.seatMatOrig = o.material; o.userData.seatMatGhost = m;
+          }
+          o.material = o.userData.seatMatGhost;
+        } else if (o.userData.seatMatGhost) {
+          o.material.dispose(); o.material = o.userData.seatMatOrig;
+          o.userData.seatMatGhost = o.userData.seatMatOrig = null;
+        }
+      });
+    }
+    function switchCarSeat(key) {                                  // 车内换座：瞄准座椅按 E（或点按），相机移到对应位置并同步幽灵透视
+      const d = driveCar; if (!d || !CAR_SEAT_LABEL[key] || key === d.seatKey) return;
+      setCarSeatGhost(d.grp, false, d.seatKey);
+      d.seatKey = key;
+      const isTruck = d.type === 'carTruck', front = key.startsWith('front'), left = key.endsWith('L');
+      d.sx = isTruck ? d.L * .5 - Math.max(1.5, Math.min(d.L * .3, 2.3)) / 2 : (front ? -d.L * .05 : -d.L * .23);
+      d.sy = d.y0 + (isTruck ? 1.45 : 1.0);
+      d.sz = (left ? -1 : 1) * (isTruck ? d.Wd * .23 : d.Wd * .22);
+      setCarSeatGhost(d.grp, !d.cam3p, key);
+      toast(tr(`已换到${CAR_SEAT_LABEL[key][0]}`, `Moved to the ${CAR_SEAT_LABEL[key][1]}`));
     }
     function syncRunFov(dt) {                                    // 跑动视野：FOV 随跑动强度扩张（走路 45° → 全速跑 52°），产生冲刺拉宽感
       const tf = FOV + runAmt * 7;
@@ -27974,13 +28025,47 @@
         camera.position.set(wx(4200), yOff + 1.6, wz(8755)); camera.lookAt(wx(7000), yOff + 1.5, wz(8755));   // 兜底：原始入户门外
       }
     }
-    const carIdFromHit = h => {                                  // 从拾取结果里取出车辆 id（轿车 / 越野车车身 / 车门 / 车灯任一命中都算），非车辆返回 null
-      if (!h) return null;
-      if (h.door?.kind === 'car' && h.door.carId != null) return h.door.carId;
-      if (h.carLamp != null) return h.carLamp;
-      if (h.kind === 'extra' && h.id != null && isCar((state.extras || []).find(x => String(x.id) === String(h.id))?.type)) return h.id;
+    const carEntryId = h => {                                      // 只有四扇车门 / 对应车窗按钮才算上车，机盖 / 尾门 / 天窗 / 车身 / 车灯不算
+      const d = h?.door?.kind === 'car' && h.door.carId != null ? h.door : (h?.carWin?.carId != null ? h.carWin : null);
+      if (!d || !/^(door|win)[FR][LR]$/.test(d.part || '')) return null;
+      return d.carId;
+    };
+    const carSeatFromHit = (e, h) => {                             // 按命中的车门 / 车窗定位入座（车身不参与上车）
+      const d = h?.door?.kind === 'car' && h.door.carId != null ? h.door : (h?.carWin?.kind === 'carWin' ? h.carWin : null);
+      if (d && String(d.carId) === String(e.id)) {
+        const part = d.part || '';
+        if (/^(door|win)[FR][LR]$/.test(part)) {                  // 机盖 / 尾门 / 天窗不算上车位置
+          const front = e.type === 'carTruck' || /^(doorF|winF)/.test(part);
+          const left = e.type === 'carTruck' ? (d.pivot?.position.z ?? 0) < 0 : /L$/.test(part);
+          return (front ? 'front' : 'rear') + (left ? 'L' : 'R');
+        }
+      }
       return null;
     };
+    const entrySeatKey = h => {                                    // 当前瞄准位置上车会坐到哪（座位 key）
+      const c = (state.extras || []).find(x => String(x.id) === String(carEntryId(h)));
+      return c ? carSeatFromHit(c, h) : null;
+    };
+    const entrySeatLabel = h => { const k = entrySeatKey(h); return k ? CAR_SEAT_LABEL[k] : null; };
+    const carDoorForSeat = (carId, seatKey) => {                   // 目标座位对应的车门（轿车按前后门名，卡车按门枢轴左右）
+      if (!seatKey) return null;
+      const left = seatKey.endsWith('L'), front = seatKey.startsWith('front');
+      return doors.find(d => d.kind === 'car' && String(d.carId) === String(carId)
+        && (d.pivot?.position.z < 0 ? 'L' : 'R') === (left ? 'L' : 'R')
+        && front === /^doorF/.test(d.part || '')) || null;
+    };
+    function highlightCarDoor(carId, seatKey) {                    // 高亮上车目标车门整扇（非门把手 / 整车）
+      const d = carDoorForSeat(carId, seatKey);
+      if (!d?.pivot || !doorHiRef) return false;
+      const bb = _tipBB.makeEmpty();
+      d.pivot.traverse(o => { if (o.isMesh && o.material !== glassMat && !o.userData.driveBeam) bb.expandByObject(o); });
+      if (bb.isEmpty()) return false;
+      const sz = bb.getSize(_tipV);
+      doorHiRef.removeFromParent(); doorHiRef.visible = true;
+      doorHiRef.scale.set(Math.max(.05, sz.x) * 1.04, Math.max(.05, sz.y) * 1.04, Math.max(.05, sz.z) + .06);
+      bb.getCenter(doorHiRef.position); scene.add(doorHiRef);
+      return true;
+    }
     function carFootBlocked(cx, cz, ang, L, Wd) {                 // 驾驶碰撞：墙体结构 + 其它车辆都挡（车不能互相穿过），本车跳过；门扇 / 窗扇 / 家具不查——之前车中心压到一扇关着的门，W 一给速度就被清零，只能原地转向
       const ca = Math.cos(ang), sa = Math.sin(ang), ix = L * .5 * .8, iz = Wd * .5 * .8;
       const hit = (x, z) => worldDatasets().some(W => W.colliders.some(c => {
@@ -27992,7 +28077,7 @@
       return false;
     }
     const roadTopAtM = (x, z) => roadTopAt(x * 1000 + OX, z * 1000 + OY, state);   // 世界米坐标处的路面顶高（米），用于车轮贴路面
-    function enterCar(id) {                                       // 上车：把相机移到左前驾驶位，登记 driveCar 后由 stepDrive 接管漫游物理
+    function enterCar(id, hit) {                                   // 上车：按瞄准的车门坐对应位置，登记 driveCar 后由 stepDrive 接管漫游物理
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // 焦点若在面板输入框，keydown 会被吞掉导致无法驾驶
       const e = (state.extras || []).find(x => String(x.id) === String(id) && isCar(x.type)); if (!e) return false;
       const grp = archUp.children.find(o => o.userData.pick3d?.kind === 'extra' && String(o.userData.pick3d.id) === String(e.id)); if (!grp) return false;
@@ -28001,11 +28086,15 @@
       const L = Math.max(2.5, M(e.w || def.w)), Wd = Math.max(1.2, M(e.d || def.d)), BH = Math.max(1.1, M(e.h || def.h));
       const wr = e.type === 'carTruck' ? Math.min(.52, Math.max(.36, BH * .15)) : e.type === 'carSuv' ? Math.min(.42, BH * .25) : Math.min(.33, BH * .22), y0 = e.type === 'carTruck' ? wr * 2 + .12 : wr * .82;   // 驾驶位地板与 3D 模型同高（越野车大轮胎同步抬高）
       const cabL = Math.max(1.5, Math.min(L * .3, 2.3));
+      const seatKey = carSeatFromHit(e, hit) || 'frontL';          // 默认左前驾驶位；瞄准某扇车门 / 车窗上车就坐对应位
+      const isTruck = e.type === 'carTruck', seatFront = seatKey.startsWith('front'), seatLeft = seatKey.endsWith('L');
+      const sx = isTruck ? L * .5 - cabL / 2 : (seatFront ? -L * .05 : -L * .23);   // 后排沿用前排相对座椅的靠后偏移
+      const sz = (seatLeft ? -1 : 1) * (isTruck ? Wd * .23 : Wd * .22);
       driveCar = {
-        id: e.id, grp, col, L, Wd, y0, ang: ((+e.rot || 0) % 360) * Math.PI / 180, speed: 0, cx: grp.position.x, cz: grp.position.z, tipAt: performance.now(), cam3p: true,
-        sx: e.type === 'carTruck' ? L * .5 - cabL / 2 : -L * .05, sy: y0 + (e.type === 'carTruck' ? 1.45 : 1.0), sz: e.type === 'carTruck' ? -Wd * .23 : -Wd * .22
-      };   // 驾驶座本地坐标：卡车驾驶室在车头、眼位约 2.5m；tipAt 供驾驶提示限时显示
-      setDriverSeatVisible(grp, driveCar.cam3p);                   // 第三人称保留座椅，第一人称（C 切换）透视驾驶座
+        id: e.id, type: e.type, grp, col, L, Wd, y0, ang: ((+e.rot || 0) % 360) * Math.PI / 180, speed: 0, cx: grp.position.x, cz: grp.position.z, tipAt: performance.now(), cam3p: true, seatKey,
+        sx, sy: y0 + (isTruck ? 1.45 : 1.0), sz
+      };   // 座位本地坐标：卡车驾驶室在车头、眼位约 2.5m；tipAt 供驾驶提示限时显示
+      setCarSeatGhost(grp, !driveCar.cam3p, seatKey);              // 第三人称保留座椅，第一人称幽灵透视当前所坐座椅
       fallY = 0; jumpY = jumpV = fallV = 0; crouchT = 0; eyeH = EYE_STAND; headH = EYE_STAND; ladderOn = null; stuckT = 0;
       if (stuckTip) stuckTip.classList.remove('open');
       if (doorHiRef) { doorHiRef.removeFromParent(); doorHiRef.visible = false; }   // 清掉上车前瞄准车身的橙色高亮框（驾驶提示期间不跑瞄准更新）
@@ -28020,7 +28109,7 @@
     }
     function exitCar(silent) {                                    // 下车：先把相机放到驾驶座旁空位，再把车辆最终位置 / 朝向一次性写回方案（可撤销、2D / 3D 同步）
       const d = driveCar; if (!d) return;
-      setDriverSeatVisible(d.grp, true);                          // 下车恢复驾驶座显示
+      setCarSeatGhost(d.grp, false, d.seatKey);                    // 下车还原所坐座椅实体材质
       d.grp.updateMatrixWorld(true);
       driveCar = null;                                            // 先退出驾驶：blocked() 这才会把本车碰撞体算进去，避免把落点选进车身里导致下车卡死
       resetRunFx();                                               // 复位驾驶 / 跑动的 FOV 与头部起伏残留
@@ -28029,7 +28118,11 @@
       if (walkTip) walkTip.classList.remove('open');
       fallY = 0; jumpY = jumpV = fallV = 0; crouchT = 0; eyeH = EYE_STAND; headH = EYE_STAND;
       let spot = null;
-      const side = d.Wd * .22 + .85, ends = [[0, -side], [-d.L * .22, -side], [d.L * .22, -side], [-d.L * .38, -side], [d.L * .38, -side], [0, side], [0, -side - .7]];
+      const seat = d.seatKey || 'frontL', seatLeft = seat.endsWith('L'), seatFront = seat.startsWith('front');
+      const side = d.Wd * .22 + 1.7, doorX = seatFront ? d.L * .22 : -d.L * .22;
+      const nearX = doorX - d.L * .26, farX = doorX + d.L * .26;    // 对应车门外侧更远、再明显偏车后，给开门留足空间
+      const sz = seatLeft ? -side : side, oz = -sz;                 // 先试所坐一侧对应车门外侧偏后，再试该侧其它位置，最后兜底
+      const ends = [[nearX, sz], [0, sz], [farX, sz], [nearX, oz], [0, oz], [farX, oz], [0, -side - .7]];
       for (const [lx, lz] of ends) {                              // 沿车身两侧逐档找真正空位（本车 / 墙 / 家具都挡），找不到回入户门
         const p = d.grp.localToWorld(new THREE.Vector3(lx, 0, lz));
         if (!blocked(p.x, p.z, .26, 0)) { spot = p; break; }
@@ -28400,12 +28493,12 @@
       if (opt.mode === 'walk' && e.code === 'KeyR') unstickWalk();         // R 脱离卡死：附近找空位，找不到回入户门
       if (opt.mode === 'walk' && (e.ctrlKey || e.metaKey) && /^(Key[WASD]|Arrow)/.test(e.code)) e.preventDefault();   // 漫游下蹲时按 WASD 移动：尽力阻止触发浏览器快捷键
       keys[e.code] = true;
-      if (opt.mode === 'walk' && e.code === 'KeyE') { const h = pick(); if (h?.liftBtn && h.dist < 2.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 2.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 2.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); }   // E 只做车门 / 车窗 / 车灯等设施动作，不再上下车（上下车用 F 或屏幕按钮）；驾驶中同样生效
+      if (opt.mode === 'walk' && e.code === 'KeyE') { const h = pick(); if (driveCar && h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.liftBtn && h.dist < 2.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 2.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 2.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); }   // E 只做设施动作，不再上下车（上下车用 F）；驾驶中瞄靠背换座，空白 / 车身不触发
     });
     addEventListener('keydown', e => {                            // F：驾驶时下车；漫游瞄准车身时上车（上下车专用键，E 只负责车门 / 车窗等设施动作）
       if (opt.mode !== 'walk') return;
-      if (driveCar) { if (e.code === 'KeyF') { exitCar(); e.preventDefault(); } else if (e.code === 'KeyC') { driveCar.cam3p = !driveCar.cam3p; setDriverSeatVisible(driveCar.grp, driveCar.cam3p); e.preventDefault(); } return; }
-      if (e.code === 'KeyF') { const h = pick(); const cid = carIdFromHit(h); if (cid != null && h.dist < 3.5) { enterCar(cid); e.preventDefault(); } }
+      if (driveCar) { if (e.code === 'KeyF') { exitCar(); e.preventDefault(); } else if (e.code === 'KeyC') { driveCar.cam3p = !driveCar.cam3p; setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); e.preventDefault(); } return; }
+      if (e.code === 'KeyF') { const h = pick(); const cid = carEntryId(h); if (cid != null && h.dist < 3.5) { enterCar(cid, h); e.preventDefault(); } }
     });
     addEventListener('keyup', e => keys[e.code] = false);
 
@@ -28469,7 +28562,7 @@
     const driveExit = document.createElement('button'); driveExit.id = 'driveExitBtn'; driveExit.textContent = tr('下车', 'Exit car'); document.body.appendChild(driveExit);
     driveExit.onclick = () => exitCar();                        // 驾驶中触屏下车（与键盘 F 同源）
     const driveCamBtn = document.createElement('button'); driveCamBtn.id = 'driveCamBtn'; driveCamBtn.textContent = tr('第三人称', '3rd person'); document.body.appendChild(driveCamBtn);
-    driveCamBtn.onclick = () => { if (!driveCar) return; driveCar.cam3p = !driveCar.cam3p; setDriverSeatVisible(driveCar.grp, driveCar.cam3p); driveCamBtn.textContent = driveCar.cam3p ? tr('第一人称', '1st person') : tr('第三人称', '3rd person'); };   // 触屏切换视角（与键盘 C 同源）
+    driveCamBtn.onclick = () => { if (!driveCar) return; driveCar.cam3p = !driveCar.cam3p; setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); driveCamBtn.textContent = driveCar.cam3p ? tr('第一人称', '1st person') : tr('第三人称', '3rd person'); };   // 触屏切换视角（与键盘 C 同源）
     const applyHydrantVisual = id => {                            // 消火栓箱门：state → 运行时 doors[]（不重建 3D，保留开门动画）
       const e = (state.extras || []).find(x => String(x.id) === String(id));
       const d = doors.find(x => x.kind === 'hydrant' && String(x.id) === String(id));
@@ -28790,7 +28883,9 @@
         walkTip.textContent = liftBtnTip(h.liftBtn, touchWalk);
         walkTip.classList.add('open');
       } else if ((h?.door || h?.carWin) && h.dist < 2.5 && doorHiRef) {
-        if (doorHiRef.parent !== h.mesh) {                          // 高亮挂到瞄准的门扇（随开门动画一起转）
+        const carId = h.carWin?.carId ?? (h.door?.kind === 'car' ? h.door.carId : null);
+        const doorHighlighted = carId != null && highlightCarDoor(carId, entrySeatKey(h));   // 车辆：高亮上车目标车门整扇
+        if (!doorHighlighted && doorHiRef.parent !== h.mesh) {       // 其它门 / 拾取不到对应车门时高亮命中部件
           doorHiRef.removeFromParent(); doorHiRef.visible = true;
           const p = h.mesh.geometry.parameters;                      // 环形 / 圆柱部件无 width/height/depth、门玻璃无 parameters：包围盒兜底，避免 NaN scale
           if (p && Number.isFinite(p.width) && Number.isFinite(p.height) && Number.isFinite(p.depth)) doorHiRef.scale.set(p.width * 1.05, p.height * 1.05, p.depth + .06);
@@ -28800,10 +28895,11 @@
           }
           h.mesh.add(doorHiRef);
         }
+        const seatLb = entrySeatLabel(h);                          // 瞄车门 / 车窗时提示按 F 会从哪扇门上车
         walkTip.textContent = h.carWin
-          ? (touchWalk ? tr(`点按按钮${h.carWin.open ? '升起' : '降下'}${h.carWin.label[0]}`, `Tap to ${h.carWin.open ? 'raise' : 'lower'} ${h.carWin.label[1]}`) : tr(`E 按钮${h.carWin.open ? '升起' : '降下'}${h.carWin.label[0]}`, `E to ${h.carWin.open ? 'raise' : 'lower'} ${h.carWin.label[1]}`))
+          ? (touchWalk ? tr(`点按按钮${h.carWin.open ? '升起' : '降下'}${h.carWin.label[0]}`, `Tap to ${h.carWin.open ? 'raise' : 'lower'} ${h.carWin.label[1]}`) : tr(`E 按钮${h.carWin.open ? '升起' : '降下'}${h.carWin.label[0]}${seatLb ? ` · F 上车${seatLb[0]}` : ''}`, `E to ${h.carWin.open ? 'raise' : 'lower'} ${h.carWin.label[1]}${seatLb ? ` · F to get in (${seatLb[1]})` : ''}`))
           : h.door.kind === 'car'
-            ? (touchWalk ? tr(`点按门把手${h.door.open ? '关上' : '打开'}${h.door.label[0]}`, `Tap the handle to ${h.door.open ? 'close' : 'open'} ${h.door.label[1]}`) : tr(`E 门把手${h.door.open ? '关上' : '打开'}${h.door.label[0]}`, `E at the handle to ${h.door.open ? 'close' : 'open'} ${h.door.label[1]}`))
+            ? (touchWalk ? tr(`点按门把手${h.door.open ? '关上' : '打开'}${h.door.label[0]}`, `Tap the handle to ${h.door.open ? 'close' : 'open'} ${h.door.label[1]}`) : tr(`E 门把手${h.door.open ? '关上' : '打开'}${h.door.label[0]}${seatLb ? ` · F 上车${seatLb[0]}` : ''}`, `E at the handle to ${h.door.open ? 'close' : 'open'} ${h.door.label[1]}${seatLb ? ` · F to get in (${seatLb[1]})` : ''}`))
             : h.door.auto ? tr('自动感应门（走近自动开合）', 'Automatic door (opens as you approach)')
               : h.door.lift ? (touchWalk ? tr('点电梯门开关（稍后自动关）', 'Tap elevator door; auto-closes') : tr('点 / E 开电梯门（稍后自动关）', 'Tap / E to open; auto-closes'))
                 : touchWalk ? (h.door.win ? tr('点窗开关', 'Tap to toggle') : tr('点门开关', 'Tap to toggle')) : (h.door.win ? tr('E 开关窗', 'Press E to toggle') : tr('E 开关门', 'Press E to toggle'));
@@ -28933,20 +29029,18 @@
           }
           walkTip.classList.add('open');
         } else { doorHiRef.removeFromParent(); doorHiRef.visible = false; walkTip.classList.remove('open'); }
-      } else if (!driveCar && carIdFromHit(h) != null && h.dist < 3.5 && doorHiRef) {   // 瞄准轿车车身（非门 / 灯）：整体高亮 + F 上车提示（驾驶中不再提示上车）
-        const car = (state.extras || []).find(x => String(x.id) === String(carIdFromHit(h)));
-        const gl = car && archUp.children.find(o => o.userData.pick3d?.kind === 'extra' && String(o.userData.pick3d.id) === String(car.id));
-        if (gl) {
-          const bb = _tipBB.makeEmpty();                             // 排除车灯光束（锥体向前伸出好几米，会把高亮框撑爆）
-          gl.children.forEach(c => { if (!c.userData.driveBeam && !c.isLight) bb.expandByObject(c); });
-          if (!bb.isEmpty()) {
-            const s = bb.getSize(_tipV);
-            doorHiRef.removeFromParent(); doorHiRef.visible = true;
-            doorHiRef.scale.set(Math.max(.05, s.x) * 1.04, Math.max(.05, s.y) * 1.04, Math.max(.05, s.z) * 1.04);
-            bb.getCenter(doorHiRef.position); scene.add(doorHiRef);
-          }
+      } else if (driveCar && h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.carSeat.key !== driveCar.seatKey && h.dist < 3.5 && doorHiRef && h.mesh) {   // 车内瞄准其它座位：高亮 + E 换座提示
+        let mark = h.mesh;                                            // 高亮挂靠背：瞄到坐垫 / 头枕时也显示整张座椅的靠背框
+        if (!mark.userData.carSeatBack) h.mesh.parent?.traverse(o => { if (o.userData.carSeat === h.carSeat.key && o.userData.carSeatBack) mark = o; });
+        if (doorHiRef.parent !== mark) {
+          doorHiRef.removeFromParent(); doorHiRef.visible = true;
+          const p = mark.geometry.parameters;                        // 座椅为盒体，直接用尺寸；异形件走包围盒兜底
+          if (p && Number.isFinite(p.width) && Number.isFinite(p.height) && Number.isFinite(p.depth)) doorHiRef.scale.set(p.width * 1.05, p.height * 1.05, p.depth + .06);
+          else { const bb = _tipBB.setFromObject(mark), sz = bb.getSize(_tipV); bb.getCenter(doorHiRef.position); doorHiRef.scale.set(Math.max(.05, sz.x) * 1.05, Math.max(.05, sz.y) * 1.05, Math.max(.02, sz.z) + .06); }
+          mark.add(doorHiRef);
         }
-        walkTip.textContent = touchWalk ? tr('点按上车', 'Tap to get in') : tr('F 上车', 'Press F to get in');
+        const lb = CAR_SEAT_LABEL[h.carSeat.key];
+        walkTip.textContent = touchWalk ? tr(`点按换到${lb[0]}`, `Tap to move to the ${lb[1]}`) : tr(`E 换到${lb[0]}`, `Press E to move to the ${lb[1]}`);
         walkTip.classList.add('open');
       } else {
         if (doorHiRef) { doorHiRef.removeFromParent(); doorHiRef.visible = false; }
@@ -29155,7 +29249,7 @@
         const d = camera.position.distanceTo(orbit.target);
         return 2 * d * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, renderer.domElement.clientHeight) * 100;
       },
-      __dbg: { get scene() { return archUp; }, get furnG() { return furnG; }, get lampG() { return lampG; }, get escSteps() { return escSteps; }, stairH, stairLayout, worldDatasets, escCarry, blocked, ladderAt, toggleLamp, get floorWorlds() { return floorWorlds; }, get camera() { return camera; }, get orbit() { return orbit; }, get dbgLadder() { return { fallY, ladderOn: ladderOn && ladderOn.id, keysW: !!keys.KeyW, touchWalk, mode: opt.mode }; }, liftStart, setMode, enterCar: id => enterCar(id), get driveCar() { return driveCar; }, get state() { return state; }, get fallY() { return fallY; }, setFoot(v) { fallY = v; fallV = 0; jumpY = 0; jumpV = 0; camera.position.y = eyeH + v; } }
+      __dbg: { get doorHi() { return doorHiRef; }, get scene() { return archUp; }, get furnG() { return furnG; }, get lampG() { return lampG; }, get escSteps() { return escSteps; }, stairH, stairLayout, worldDatasets, escCarry, blocked, ladderAt, toggleLamp, get floorWorlds() { return floorWorlds; }, get camera() { return camera; }, get orbit() { return orbit; }, get dbgLadder() { return { fallY, ladderOn: ladderOn && ladderOn.id, keysW: !!keys.KeyW, touchWalk, mode: opt.mode }; }, liftStart, setMode, enterCar: (id, hit) => enterCar(id, hit), get driveCar() { return driveCar; }, get state() { return state; }, get fallY() { return fallY; }, setFoot(v) { fallY = v; fallV = 0; jumpY = 0; jumpV = 0; camera.position.y = eyeH + v; } }
     };
   </script>
 </body>
