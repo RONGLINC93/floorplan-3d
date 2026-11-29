@@ -10375,7 +10375,7 @@
           <label>${tr('长度', 'Length')} (mm)<input type="number" id="exL" value="${L}" min="100" max="${isRoadType(e.type) ? 1000000 : 30000}" step="10"></label>
           <label>${wl} (mm)<input type="number" id="exW" value="${Math.round(e.w ?? 300)}" min="30" max="${isRoadType(e.type) ? 60000 : 3000}" step="10"></label>
           ${e.type === 'dpRoute' ? '' : `<label>${hl} (mm)<input type="number" id="exH" value="${Math.round(e.h ?? 1000)}" min="20" max="4000" step="10"></label>`}
-          ${['lintel', 'eave', 'sill', 'band', 'signbd', 'flash', 'thresh'].includes(e.type) ? `<label>${tr('底标高', 'Level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2100)}" min="-500" max="15000" step="50"></label>` : ''}
+          ${['lintel', 'eave', 'sill', 'band', 'signbd', 'flash', 'thresh'].includes(e.type) ? `<label>${tr('底标高', 'Level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2100)}" step="50"></label>` : ''}
           ${e.type === 'dpRoute' ? `<label title="${tr('管中心距地面的标高，沿打点方向按坡度抬升；可为负', 'Pipe center level above the floor; rises along the drawn direction, may be negative')}">${tr('中心标高', 'Center level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2500)}" step="10"></label>
             <label title="${tr('每米管道抬升的毫米数；负值表示顺着打点方向下降', 'Rise per metre; a negative value falls along the drawn direction')}">${tr('坡度', 'Slope')} (%)<input type="number" id="exSlope" value="${+(e.slope ?? 0.5)}" min="-5" max="5" step="0.1"></label>
             <label title="${tr('整条管路俯仰；0 = 不额外倾斜，与坡度叠加', 'Pitch of the whole pipe run; 0 = no extra tilt')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>
@@ -10391,7 +10391,7 @@
         if (isCamType(e.type)) {
           const mnt = camMount(e);
           rows += `<label title="${tr('吸顶=贴天花板；吊装=吊杆下垂；壁装=墙面支架伸出；立杆=从地面立杆', 'Ceiling / Pendant (drop rod) / Wall bracket / Pole from floor')}">${tr('安装方式', 'Mount')}<select id="exMount">${CAM_MOUNTS.map(([v, zh, en]) => `<option value="${v}" ${mnt === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('')}</select></label>
-            <label title="${mnt === 'ceiling' || mnt === 'pendant' ? tr('吸顶盘 / 吊杆顶的标高，摄像机挂在其下方', 'Level of the ceiling plate; camera hangs below it') : tr('摄像机镜头中心的高度', 'Height of the lens center')}">${mnt === 'ceiling' || mnt === 'pendant' ? tr('吸顶标高', 'Ceiling level') : tr('安装高度', 'Mount height')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2800)}" min="300" max="12000" step="50"></label>
+            <label title="${mnt === 'ceiling' || mnt === 'pendant' ? tr('吸顶盘 / 吊杆顶的标高，摄像机挂在其下方', 'Level of the ceiling plate; camera hangs below it') : tr('摄像机镜头中心的高度', 'Height of the lens center')}">${mnt === 'ceiling' || mnt === 'pendant' ? tr('吸顶标高', 'Ceiling level') : tr('安装高度', 'Mount height')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2800)}" step="50"></label>
             ${mnt === 'pendant' ? `<label>${tr('吊杆长', 'Drop rod')} (mm)<input type="number" id="exDrop" value="${Math.round(e.drop ?? 400)}" min="100" max="3000" step="50"></label>` : ''}
             <label>${tr('镜头尺寸', 'Lens size')} (mm)<input type="number" id="exW" value="${Math.round(e.w ?? 120)}" min="40" max="600" step="10"></label>
             <label title="${tr('取景方向，决定 3D 实时画面的朝向', 'Viewing direction, decides the live 3D feed heading')}">${tr('转向', 'Turn')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
@@ -10976,7 +10976,7 @@
       <label>${tr('长度', 'Length')} (mm)<input type="number" id="bmL" value="${L}" min="100" max="20000" step="10"></label>
       <label>${tr('梁宽', 'Width')} (mm)<input type="number" id="bmW" value="${Math.round(b.w ?? 200)}" min="60" max="800" step="10"></label>
       <label>${tr('梁高', 'Height')} (mm)<input type="number" id="bmH" value="${Math.round(b.h ?? 300)}" min="80" max="1200" step="10"></label>
-      <label>${tr('底标高', 'Bottom level')} (mm)<input type="number" id="bmY" value="${Math.round(b.y ?? 2400)}" min="0" max="6000" step="50"></label>
+      <label>${tr('底标高', 'Bottom level')} (mm)<input type="number" id="bmY" value="${Math.round(b.y ?? 2400)}" step="50"></label>
     </div>
     <div class="muted" style="margin-top:8px">${tr('梁宽为水平厚度、梁高为竖向高度；底标高是梁底相对地面的高度。', 'Width is the horizontal thickness, height is vertical. Bottom level is measured from the floor.')}</div>
     <div class="actions"><button class="btn danger" id="aDel">${tr('删除', 'Delete')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
@@ -10991,7 +10991,7 @@
       };
       num('bmW', 60, 800, 10, (b, v) => b.w = v);
       num('bmH', 80, 1200, 10, (b, v) => b.h = v);
-      num('bmY', 0, 6000, 50, (b, v) => b.y = v);
+      num('bmY', -1e6, 1e6, 50, (b, v) => b.y = v);
       const lEl = $('#bmL');                                      // 改长度：起点不动，沿原方向伸缩终点
       if (lEl) lEl.onchange = e => {
         const v = parseFloat(e.target.value); if (isNaN(v)) return;
@@ -11044,7 +11044,7 @@
       <label>${tr('宽', 'Width')} (mm)<input type="number" id="slW" value="${Math.round(s.w || 0)}" min="100" max="30000" step="10"></label>
       <label>${tr('进深', 'Depth')} (mm)<input type="number" id="slD" value="${Math.round(s.d || 0)}" min="100" max="30000" step="10"></label>
       ${isWell ? '' : `<label>${tr('板厚', 'Thickness')} (mm)<input type="number" id="slT" value="${Math.round(s.thick ?? (isCeil ? 150 : 120))}" min="40" max="1000" step="10"></label>`}
-      ${isWell || isTop ? '' : `<label>${tr(isCeil ? '吊顶底标高' : '底标高', isCeil ? 'Bottom (ceiling)' : 'Bottom')} (mm)<input type="number" id="slZ" value="${Math.round(s.z ?? (isCeil ? 2500 : 0))}" min="-5000" max="20000" step="50"></label>`}
+      ${isWell || isTop ? '' : `<label>${tr(isCeil ? '吊顶底标高' : '底标高', isCeil ? 'Bottom (ceiling)' : 'Bottom')} (mm)<input type="number" id="slZ" value="${Math.round(s.z ?? (isCeil ? 2500 : 0))}" step="50"></label>`}
       <label>X (mm)<input type="number" id="slX" value="${Math.round(s.x)}" step="10"></label>
       <label>Y (mm)<input type="number" id="slY" value="${Math.round(s.y)}" step="10"></label>
     </div>
@@ -11070,7 +11070,7 @@
       num('slW', 100, 30000, 10, (s, v) => s.w = v);
       num('slD', 100, 30000, 10, (s, v) => s.d = v);
       num('slT', 40, 1000, 10, (s, v) => s.thick = v);
-      num('slZ', -5000, 20000, 10, (s, v) => s.z = v);
+      num('slZ', -1e6, 1e6, 10, (s, v) => s.z = v);
       num('slX', -1e6, 1e6, 10, (s, v) => s.x = v);
       num('slY', -1e6, 1e6, 10, (s, v) => s.y = v);
       $('#aDel').onclick = () => { ui.sel = { kind: 'slab', id }; deleteSel(); };
@@ -11084,7 +11084,7 @@
       <label>${tr('长度', 'Length')} (mm)<input type="number" id="ppL" value="${L}" min="100" max="30000" step="10"></label>
       <label>${tr('墙厚', 'Thickness')} (mm)<input type="number" id="ppT" value="${Math.round(p.t ?? 120)}" min="60" max="600" step="10"></label>
       <label>${tr('墙高', 'Height')} (mm)<input type="number" id="ppH" value="${Math.round(p.h ?? (half ? 1100 : 900))}" min="200" max="3000" step="50"></label>
-      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="ppZ" value="${Math.round(p.z ?? (half ? 0 : 2800))}" min="-5000" max="20000" step="50"></label>
+      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="ppZ" value="${Math.round(p.z ?? (half ? 0 : 2800))}" step="50"></label>
     </div>
     <div class="muted" style="margin-top:8px">${half
           ? tr('矮墙落地起 1100 高、带压顶，适合电视半墙、卫生间隔断、玄关隔断；改长度时起点不动、终点沿原方向伸缩，选中后拖动端点手柄也能改。', 'A floor-standing half wall, 1100 high with a cap — handy for TV walls, bathroom / entry partitions. Length keeps the start point and extends the end.')
@@ -11101,7 +11101,7 @@
       };
       num('ppT', 60, 600, 10, (p, v) => p.t = v);
       num('ppH', 200, 3000, 10, (p, v) => p.h = v);
-      num('ppZ', -5000, 20000, 10, (p, v) => p.z = v);
+      num('ppZ', -1e6, 1e6, 10, (p, v) => p.z = v);
       const lEl = $('#ppL');
       if (lEl) lEl.onchange = e => {
         const v = parseFloat(e.target.value); if (isNaN(v)) return;
@@ -11323,7 +11323,7 @@
       <label>${tr('长度', 'Length')} (mm)<input type="number" id="cpL" value="${L}" min="100" max="20000" step="10"></label>
       <label>${tr('挑出', 'Projection')} (mm)<input type="number" id="cpD" value="${Math.round(c.depth ?? 800)}" min="100" max="3000" step="50"></label>
       <label>${tr('板厚', 'Thickness')} (mm)<input type="number" id="cpT" value="${Math.round(c.thick ?? 100)}" min="40" max="500" step="10"></label>
-      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="cpZ" value="${Math.round(c.z ?? 2400)}" min="-5000" max="20000" step="50"></label>
+      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="cpZ" value="${Math.round(c.z ?? 2400)}" step="50"></label>
       <label title="${tr('单独颜色：拖动选色时 2D 俯视与 3D 模型实时同步换色，松手进撤销历史', 'Custom colour: dragging the picker updates the 2D plan and 3D model live; release to add an undo step')}">${tr('颜色', 'Colour')}<input type="color" id="cpColor" value="${c.color || '#b9c0b8'}"></label>
     </div>
     <div class="actions"><button class="btn" id="cpFlip">${tr('翻转挑出方向', 'Flip side')}</button></div>
@@ -11340,7 +11340,7 @@
       };
       num('cpD', 100, 3000, 10, (c, v) => c.depth = v);
       num('cpT', 40, 500, 10, (c, v) => c.thick = v);
-      num('cpZ', -5000, 20000, 10, (c, v) => c.z = v);
+      num('cpZ', -1e6, 1e6, 10, (c, v) => c.z = v);
       const cc = $('#cpColor');                                    // 单独颜色：拖动即时预览，松手进撤销历史
       if (cc) {
         let before = null;
@@ -11374,7 +11374,7 @@
       <label>${tr('宽', 'Width')} (mm)<input type="number" id="bcW" value="${Math.round(b.w || 0)}" min="300" max="20000" step="10"></label>
       <label>${tr('进深', 'Depth')} (mm)<input type="number" id="bcD" value="${Math.round(b.d || 0)}" min="300" max="20000" step="10"></label>
       <label>${tr('板厚', 'Slab thickness')} (mm)<input type="number" id="bcT" value="${Math.round(b.thick ?? 120)}" min="60" max="600" step="10"></label>
-      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="bcZ" value="${Math.round(b.z ?? 0)}" min="-5000" max="20000" step="50"></label>
+      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="bcZ" value="${Math.round(b.z ?? 0)}" step="50"></label>
       <label>${tr('栏板高', 'Parapet height')} (mm)<input type="number" id="bcH" value="${Math.round(b.rh ?? 900)}" min="200" max="2000" step="50"></label>
       <label>${tr('栏板样式', 'Parapet style')}<select id="bcStyle">
         <option value="glass" ${(b.style || 'glass') === 'glass' ? 'selected' : ''}>${tr('玻璃栏板', 'Glass panel')}</option>
@@ -11409,7 +11409,7 @@
       num('bcW', 300, 20000, 10, (b, v) => b.w = v);
       num('bcD', 300, 20000, 10, (b, v) => b.d = v);
       num('bcT', 60, 600, 10, (b, v) => b.thick = v);
-      num('bcZ', -5000, 20000, 10, (b, v) => b.z = v);
+      num('bcZ', -1e6, 1e6, 10, (b, v) => b.z = v);
       num('bcH', 200, 2000, 10, (b, v) => b.rh = v);
       num('bcX', -1e6, 1e6, 10, (b, v) => b.x = v);
       num('bcY', -1e6, 1e6, 10, (b, v) => b.y = v);
@@ -11452,7 +11452,7 @@
       <label>${tr('进深', 'Depth')} (mm)<input type="number" id="plD" value="${Math.round(p.d || 0)}" min="200" max="20000" step="10"></label>
       <label>${tr('壁厚', 'Wall thickness')} (mm)<input type="number" id="plT" value="${Math.round(p.t ?? 100)}" min="40" max="500" step="10"></label>
       <label>${tr(well ? '井高' : '高', well ? 'Shaft height' : 'Height')} (mm)<input type="number" id="plH" value="${Math.round(p.h ?? (well ? 2800 : 450))}" min="${well ? 600 : 100}" max="${well ? 6000 : 1500}" step="10"></label>
-      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="plZ" value="${Math.round(p.z ?? 0)}" min="-5000" max="20000" step="50"></label>
+      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="plZ" value="${Math.round(p.z ?? 0)}" step="50"></label>
       ${well ? '' : `<label class="chk full"><input type="checkbox" id="plBench" ${p.bench ? 'checked' : ''}> ${tr('外围坐凳（沿长边一圈坐面）', 'Bench rim along the long sides')}</label>
       <label title="${tr('单独颜色：拖动选色时 2D 俯视与 3D 模型实时同步换色，松手进撤销历史', 'Custom colour: dragging the picker updates the 2D plan and 3D model live; release to add an undo step')}">${tr('颜色', 'Colour')}<input type="color" id="plColor" value="${p.color || '#cfc6b4'}"></label>`}
       <label>X (mm)<input type="number" id="plX" value="${Math.round(p.x)}" step="10"></label>
@@ -11487,7 +11487,7 @@
       num('plD', 200, 20000, 10, (p, v) => p.d = v);
       num('plT', 40, 500, 10, (p, v) => p.t = v);
       num('plH', 100, 6000, 10, (p, v) => p.h = p.well ? Math.max(600, v) : Math.min(1500, v));
-      num('plZ', -5000, 20000, 10, (p, v) => p.z = v);
+      num('plZ', -1e6, 1e6, 10, (p, v) => p.z = v);
       num('plX', -1e6, 1e6, 10, (p, v) => p.x = v);
       num('plY', -1e6, 1e6, 10, (p, v) => p.y = v);
       const bn = $('#plBench');
@@ -11502,7 +11502,7 @@
       <label>${tr('宽', 'Width')} (mm)<input type="number" id="flW2" value="${Math.round(f.w ?? 300)}" min="100" max="1500" step="10"></label>
       <label>${tr('进深', 'Depth')} (mm)<input type="number" id="flD2" value="${Math.round(f.d ?? 300)}" min="100" max="1500" step="10"></label>
       <label>${tr('高', 'Height')} (mm)<input type="number" id="flH2" value="${Math.round(f.h ?? 2800)}" min="500" max="6000" step="50"></label>
-      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="flZ2" value="${Math.round(f.z ?? 0)}" min="-5000" max="20000" step="50"></label>
+      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="flZ2" value="${Math.round(f.z ?? 0)}" step="50"></label>
       <label>X (mm)<input type="number" id="flX2" value="${Math.round(f.x)}" step="10"></label>
       <label>Y (mm)<input type="number" id="flY2" value="${Math.round(f.y)}" step="10"></label>
     </div>
@@ -11520,7 +11520,7 @@
       num('flW2', 100, 1500, 10, (f, v) => f.w = v);
       num('flD2', 100, 1500, 10, (f, v) => f.d = v);
       num('flH2', 500, 6000, 10, (f, v) => f.h = v);
-      num('flZ2', -5000, 20000, 10, (f, v) => f.z = v);
+      num('flZ2', -1e6, 1e6, 10, (f, v) => f.z = v);
       num('flX2', -1e6, 1e6, 10, (f, v) => f.x = v);
       num('flY2', -1e6, 1e6, 10, (f, v) => f.y = v);
       $('#aDel').onclick = () => { ui.sel = { kind: 'flue', id }; deleteSel(); };
@@ -11802,7 +11802,7 @@
       <label>${tr('沿墙长度', 'Along wall')} (mm)<input type="number" id="bxW" value="${Math.round(b.w || 0)}" min="200" max="6000" step="10"></label>
       <label>${tr('进深（暗装 ≤ 墙厚）', 'Depth (≤ wall)')} (mm)<input type="number" id="bxD" value="${Math.round(b.d || 0)}" min="60" max="400" step="10"></label>
       <label>${tr('箱高', 'Height')} (mm)<input type="number" id="bxH" value="${Math.round(b.h ?? 320)}" min="150" max="1200" step="10"></label>
-      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="bxZ" value="${Math.round(b.z ?? 1500)}" min="0" max="6000" step="50"></label>
+      <label>${tr('底标高', 'Bottom')} (mm)<input type="number" id="bxZ" value="${Math.round(b.z ?? 1500)}" step="50"></label>
       <label>${tr('箱门开启角', 'Door angle')} (°)<input type="number" id="bxA" value="${Math.round(b.ang ?? 120)}" min="30" max="170" step="15"></label>
       <label>${tr('开门方向', 'Door hinge')}<select id="bxHg">
         <option value="1" ${(b.hinge ?? 1) !== -1 ? 'selected' : ''}>${tr('左开', 'Hinge left')}</option>
@@ -11836,7 +11836,7 @@
       });
       num('bxD', 60, 400, 10, (b, v) => { b.d = v; refit(b); });
       num('bxH', 150, 1200, 10, (b, v) => b.h = v);
-      num('bxZ', 0, 6000, 50, (b, v) => b.z = v);
+      num('bxZ', -1e6, 1e6, 50, (b, v) => b.z = v);
       num('bxA', 30, 170, 15, (b, v) => b.ang = v);
       num('bxX', -1e6, 1e6, 10, (b, v) => b.x = v);
       num('bxY', -1e6, 1e6, 10, (b, v) => b.y = v);
@@ -12560,15 +12560,15 @@
     </div><div class="muted" style="margin-top:4px">${tr('拱高最多为宽度的一半（半圆拱）；直段高 + 拱高不超过墙高。', 'Rise is capped at half the width (semicircular); spring + rise cannot exceed the wall height.')}</div><div class="form"><label>${tr('边框材质', 'Frame material')}<select id="oMat"><option value="wood" ${(o.mat || 'wood') === 'wood' ? 'selected' : ''}>${tr('木制', 'Wood')}</option><option value="steel" ${o.mat === 'steel' ? 'selected' : ''}>${tr('不锈钢', 'Stainless steel')}</option></select></label></div>` : ''}
     ${o.kind === 'yak' ? `<div class="form"><label>${tr('边框材质', 'Frame material')}<select id="oMat"><option value="wood" ${(o.mat || 'wood') === 'wood' ? 'selected' : ''}>${tr('木制', 'Wood')}</option><option value="steel" ${o.mat === 'steel' ? 'selected' : ''}>${tr('不锈钢', 'Stainless steel')}</option></select></label></div>` : ''}
     ${o.kind === 'niche' ? `<div class="form">
-      <label>${tr('龛底高', 'Sill height')} (mm)<input type="number" id="oSill" value="${Math.round(o.sill ?? 900)}" min="0" max="${Math.max(0, wallH - 300)}" step="50"></label>
+      <label>${tr('龛底高', 'Sill height')} (mm)<input type="number" id="oSill" value="${Math.round(o.sill ?? 900)}" step="50"></label>
       <label>${tr('龛高', 'Niche height')} (mm)<input type="number" id="oWh" value="${Math.round(o.wh ?? 700)}" min="200" max="${Math.max(200, wallH - Math.round(o.sill ?? 900))}" step="50"></label>
       <label>${tr('龛深', 'Niche depth')} (mm)<input type="number" id="oNd" value="${Math.round(o.nd ?? 250)}" min="50" max="600" step="10"></label>
     </div><div class="actions"><button class="btn" id="oNicheFlip">${tr('换到墙另一面', 'Flip to other face')}</button></div>` : ''}
-    ${(o.kind === 'window' || o.kind === 'hwin' || o.kind === 'louver' || o.kind === 'bay' || o.kind === 'lbay' || o.kind === 'hole' || o.kind === 'swin' || o.kind === 'strip') ? `<div class="form"><label>${tr('窗台高', 'Sill height')} (mm)<input type="number" id="oSill" value="${sillDef}" min="0" max="2200" step="50"></label><label title="${tr(`窗台 ${sillDef} + 窗高 ≤ 墙高 ${wallH}`, `Sill ${sillDef} + window height ≤ wall ${wallH}`)}">${tr('窗户高度', 'Window height')} (mm)<input type="number" id="oWh" value="${whDef}" min="300" max="${whMax}" step="50"></label></div>` : ''}
+    ${(o.kind === 'window' || o.kind === 'hwin' || o.kind === 'louver' || o.kind === 'bay' || o.kind === 'lbay' || o.kind === 'hole' || o.kind === 'swin' || o.kind === 'strip') ? `<div class="form"><label>${tr('窗台高', 'Sill height')} (mm)<input type="number" id="oSill" value="${sillDef}" step="50"></label><label title="${tr(`窗台 ${sillDef} + 窗高 ≤ 墙高 ${wallH}`, `Sill ${sillDef} + window height ≤ wall ${wallH}`)}">${tr('窗户高度', 'Window height')} (mm)<input type="number" id="oWh" value="${whDef}" min="300" max="${whMax}" step="50"></label></div>` : ''}
     ${(o.kind === 'bay' || o.kind === 'lbay') ? `<div class="form"><label title="${tr('向外凸出的进深（垂直于墙面）', 'Depth protruding from the wall')}">${tr('外凸进深', 'Depth')} (mm)<input type="number" id="oBayD" value="${Math.round(o.bayDepth ?? 600)}" min="150" max="1500" step="50"></label><label title="${tr('正面玻璃分成几扇（1–8）', 'Number of front sashes (1–8)')}">${tr(o.kind === 'lbay' ? '第一段窗扇' : '窗扇数', o.kind === 'lbay' ? 'Leg 1 sashes' : 'Sashes')}<input type="number" id="oPanes" value="${Math.max(1, Math.min(8, Math.round(o.kind === 'lbay' ? (o.legs?.[0]?.panes ?? o.panes ?? 3) : (o.panes ?? 3))))}" min="1" max="8" step="1"></label>${o.kind === 'lbay' ? `<label title="${tr('转角另一面墙那段的窗扇数（1–8）', 'Sashes on the second leg (1–8)')}">${tr('第二段窗扇', 'Leg 2 sashes')}<input type="number" id="oPanes2" value="${Math.max(1, Math.min(8, Math.round(o.legs?.[1]?.panes ?? o.panes ?? 3)))}" min="1" max="8" step="1"></label>` : ''}${o.kind === 'lbay' ? `<label title="${tr('转角另一面墙上的这段宽度', 'Width of the second leg on the adjacent wall')}">${tr('第二段宽', 'Second leg width')} (mm)<input type="number" id="oLw2" value="${Math.round(o.legs?.[1]?.w ?? 1200)}" min="300" step="50"></label>` : ''}</div>
     ${o.kind === 'bay' ? `<div class="form"><label class="chk full"><input type="checkbox" id="oBayCurve" ${o.bayCurve ? 'checked' : ''}> ${tr('弧形正面（正面玻璃沿圆弧外凸，窗扇数不生效）', 'Curved front: arc glazing; sashes ignored')}</label></div>` : ''}
     <div class="actions"><button class="btn" id="oBayFlip" title="${tr('凸窗换到墙的另一侧', 'Flip the bay to the other side of the wall')}">${tr('换到墙另一侧', 'Flip side')}</button></div>` : ''}
-    ${o.kind === 'cwin' ? `<div class="form"><label title="${tr('圆窗直径 = 宽度，窗台为圆心以下的高度', 'Diameter = width; sill is measured below the circle')}">${tr('窗台高（圆底离地）', 'Sill height')} (mm)<input type="number" id="oSill" value="${sillDef}" min="0" max="2200" step="50"></label></div>` : ''}
+    ${o.kind === 'cwin' ? `<div class="form"><label title="${tr('圆窗直径 = 宽度，窗台为圆心以下的高度', 'Diameter = width; sill is measured below the circle')}">${tr('窗台高（圆底离地）', 'Sill height')} (mm)<input type="number" id="oSill" value="${sillDef}" step="50"></label></div>` : ''}
     ${o.kind === 'venthole' ? `<div class="form"><label title="${tr('孔底边离地高度（底标高）；3D 中圆孔与套管按此贯穿墙体；自由输入，可为负（孔底沉到地面以下）', 'Height of the round hole bottom above floor; the hole and sleeve pass through the wall at this level; free input, negative values sink below floor')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="oSill" value="${Math.round((o.sill ?? 2400) - (o.w ?? 160) / 2)}" step="10"></label></div>` : ''}
     ${o.kind === 'sqventhole' ? `<div class="form"><label title="${tr('沿墙方向的孔宽即上方“孔宽”，这里设置垂直方向的孔高；两者可分设为矩形', 'Width along the wall is set above; here set the vertical hole height; both can differ to form a rectangle')}">${tr('孔高', 'Hole height')} (mm)<input type="number" id="oVh" value="${Math.round(o.wh ?? 160)}" min="60" max="${Math.max(60, wallH - 100)}" step="10"></label><label title="${tr('孔底边离地高度（底标高）；3D 中孔与方管套管按此贯穿墙体；自由输入，可为负（孔底沉到地面以下）', 'Height of the hole bottom above floor; the hole and square sleeve pass through the wall at this level; free input, negative values sink below floor')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="oSill" value="${Math.round((o.sill ?? 2400) - (o.wh ?? 160) / 2)}" step="10"></label></div>` : ''}
     ${['venthole', 'sqventhole'].includes(o.kind) ? `<div class="form">
@@ -12580,7 +12580,7 @@
     ${['window', 'hwin', 'swin'].includes(o.kind) ? `<div class="form"><label title="${tr('推拉窗扇数（1–4）：相邻扇在墙厚两侧轨道上交错滑动，3D 里点哪扇开哪扇', 'Sliding sash count (1–4): adjacent sashes ride offset tracks; click any sash in 3D to slide it open')}">${tr('窗扇数', 'Sashes')}<input type="number" id="oPanes" value="${Math.max(1, Math.min(4, Math.round(o.panes ?? 2)))}" min="1" max="4" step="1"></label></div>` : ''}
     ${['window', 'hwin', 'dwin'].includes(o.kind) ? `<div class="form"><label class="chk full"><input type="checkbox" id="oGrille" ${openGrille(o) ? 'checked' : ''}>${tr('窗花（窗上亮子：横向带框玻璃带）', 'Transom: framed glass band above the window')}</label></div>` : ''}
     ${['window', 'hwin', 'dwin'].includes(o.kind) && openGrille(o) ? `<div class="form"><label title="${tr('窗花高度不能超过窗户高度', 'Transom height cannot exceed the window height')}">${tr('窗花高度', 'Transom height')} (mm · ≤ ${Math.round(o.wh ?? Math.max(300, 2400 - Math.round(o.sill ?? (o.kind === 'hwin' ? 1400 : 900))))})<input type="number" id="oTh" value="${Math.round(o.th ?? 500)}" min="150" max="${Math.round(o.wh ?? Math.max(300, 2400 - Math.round(o.sill ?? (o.kind === 'hwin' ? 1400 : 900))))}" step="50"></label></div>` : ''}
-    ${['door', 'dble', 'zimu', 'yak', 'dwin', 'slid', 'sd', 'fold', 'elev', 'roller', 'auto', 'revolve'].includes(o.kind) ? `<div class="form"><label title="${tr(`墙高 ${wallH} − 门槛 ${sillMM} = 最大 ${maxDh} mm`, `Wall ${wallH} − threshold ${sillMM} = max ${maxDh} mm`)}">${tr('门高', 'Door height')} (mm · ≤ ${maxDh})<input type="number" id="oDh" value="${dhMM}" min="300" max="${maxDh}" step="50"></label><label>${tr('底标高（门槛高，门洞下沿离地）', 'Base level (threshold)')} (mm)<input type="number" id="oBase" value="${sillMM}" min="0" max="${Math.max(0, wallH - dhMM)}" step="10"></label></div>` : ''}
+    ${['door', 'dble', 'zimu', 'yak', 'dwin', 'slid', 'sd', 'fold', 'elev', 'roller', 'auto', 'revolve'].includes(o.kind) ? `<div class="form"><label title="${tr(`墙高 ${wallH} − 门槛 ${sillMM} = 最大 ${maxDh} mm`, `Wall ${wallH} − threshold ${sillMM} = max ${maxDh} mm`)}">${tr('门高', 'Door height')} (mm · ≤ ${maxDh})<input type="number" id="oDh" value="${dhMM}" min="300" max="${maxDh}" step="50"></label><label>${tr('底标高（门槛高，门洞下沿离地）', 'Base level (threshold)')} (mm)<input type="number" id="oBase" value="${sillMM}" step="10"></label></div>` : ''}
     <div class="muted" style="margin-top:8px">${tr('在 2D 里拖动门窗可沿墙滑动。', 'Drag the opening in 2D to slide it along its wall.')}${(o.kind === 'window' || o.kind === 'hwin') ? tr(' 窗扇数在右侧设置（1–4 扇，相邻扇交错滑轨）；3D 里点哪扇开哪扇。', ' Sash count is editable on the right (1–4 sashes on offset tracks); click any sash in 3D to slide it open.') : o.kind === 'auto' ? tr(' 自动感应门为双扇平移玻璃门，3D 带门机箱与感应器，漫游走近两扇自动滑开、离开关上；平时可直接穿行。', ' Automatic sliding glass door with header and sensor; in 3D walk mode the leaves slide open as you approach and close after you leave; always walk-through.') : o.kind === 'revolve' ? tr(' 旋转门为圆筒玻璃加三翼旋翼，3D 中旋翼持续匀速旋转、可直接穿行。', ' Revolving door: cylindrical glass with three wings that rotate continuously in 3D; walk-through.') : o.kind === 'strip' ? tr(' 带形窗通长连续采光，3D 按约 1200mm 分格加竖梃。', ' Strip window with mullions every ~1200mm in 3D.') : o.kind === 'louver' ? tr(' 百叶窗为固定叶片，3D 中不可开启。', ' Louver blades are fixed (not openable in 3D).') : o.kind === 'cwin' ? tr(' 圆窗直径跟随宽度，高度不可单独设置。', ' The circle diameter follows the width.') : o.kind === 'venthole' ? tr(' 过墙排风口为贯穿圆孔（孔径即宽度），3D 中带穿墙套管，用于油烟机 / 排风扇风道；孔太小不能穿行。', ' Wall vent is a through-hole (diameter = width) with a sleeve in 3D for range hood / exhaust fan ducts; too small to walk through.') : o.kind === 'sqventhole' ? tr(' 方形过墙排风口为贯穿矩形孔，孔宽（沿墙）与孔高（垂直）可分设为矩形，3D 中带穿墙方管套管，用于方形风道 / 油烟机穿墙；孔太小不能穿行。', ' Square wall vent is a through rectangular hole; width (along wall) and height (vertical) are editable separately, with a sleeve in 3D for square ducts / range hoods; too small to walk through.') : o.kind === 'bay' ? tr(' 飘窗向外凸出，进深与朝向可改；3D 中为固定窗不可开启。', ' The bay protrudes outward; depth and side are editable. Fixed glass (not openable) in 3D.') : o.kind === 'lbay' ? tr(' 转角飘窗跨两面墙，点任一段都选中同一个对象；窗台 / 窗高 / 进深两段共用。', ' The Corner bay spans two walls and stays one object.') : o.kind === 'sd' ? tr(' 3D 里点门扇可沿墙推开；右侧可设置换到墙另一侧、滑动方向。', ' Click the door in 3D to slide it open; flip side and slide direction are editable on the right.') : o.kind === 'fold' ? tr(' 3D 里点门扇可折起 / 展开；折起后中间可直接通行。', ' Click the door in 3D to fold / unfold it.') : ''}</div>
     ${o.kind === 'elev' ? `<div class="form"><label>${tr('呼叫按钮位置', 'Call button side')}<select id="oBtn"><option value="r" ${(o.btn || 'r') === 'r' ? 'selected' : ''}>${tr('门右侧', 'Right of door')}</option><option value="l" ${o.btn === 'l' ? 'selected' : ''}>${tr('门左侧', 'Left of door')}</option></select></label><label>${tr('联动电梯', 'Linked elevator')}<select id="oLift"><option value="" ${!o.liftId ? 'selected' : ''}>${tr('未联动', 'Not linked')}</option>${(state.lifts || []).map(x => `<option value="${x.id}" ${String(o.liftId) === String(x.id) ? 'selected' : ''}>${esc(liftName(x))} · ${x.floors?.length || 1} ${tr('层', 'floors')}</option>`).join('')}</select></label>${linkLift ? `<label title="${tr('本电梯门位于第几层，呼叫按钮会把电梯送到这一层', 'Which floor this door is on; the call button sends the lift here')}">${tr('所在楼层', 'Floor of this door')}<select id="oLiftFloor">${linkFloors.map((v, i) => `<option value="${i}" ${i === doorFloor ? 'selected' : ''}>${tr('第', 'F')}${i + 1}${tr('层', '')} · ${Math.round(v)} mm</option>`).join('')}</select></label>` : ''}</div>` : ''}
     ${(o.kind === 'door' || o.kind === 'dwin') ? `<div class="form"><label>${tr('门扇材质', 'Leaf material')}<select id="oMat"><option value="wood" ${(o.mat || 'wood') === 'wood' ? 'selected' : ''}>${tr('木制', 'Wood')}</option><option value="steel" ${o.mat === 'steel' ? 'selected' : ''}>${tr('不锈钢', 'Stainless steel')}</option><option value="glass" ${o.mat === 'glass' ? 'selected' : ''}>${tr('玻璃', 'Glass')}</option></select></label></div>` : ''}
@@ -12649,7 +12649,7 @@
           const g = state.openings.find(x => x.id === o.id); if (!g) return;
           if (o.kind === 'venthole') g.sill = Math.round(v + (g.w || 160) / 2);           // 圆孔：底标高 + 半径 = 中心（自由值，可为负）
           else if (o.kind === 'sqventhole') g.sill = Math.round(v + (g.wh || g.w || 160) / 2);   // 方孔：底标高 + 半孔高 = 中心
-          else g.sill = Math.max(0, Math.min(2200, Math.round(v / 10) * 10));
+          else g.sill = Math.round(v / 10) * 10;
         });
       };
       const slvBind = (sel, key, fn) => {
@@ -12758,10 +12758,8 @@
       if (oba) oba.onchange = e => {
         const v = parseFloat(e.target.value); if (isNaN(v)) return;
         const cur = state.openings.find(x => x.id === o.id); if (!cur) return;
-        const maxBase = Math.max(0, wallHMM(cur.wall) - Math.round(cur.dh ?? 2100));
         const want = Math.round(v / 10) * 10;
-        mutate(() => { const g = state.openings.find(x => x.id === o.id); if (g) g.sill = Math.max(0, Math.min(maxBase, want)); });
-        if (want > maxBase) toast(tr(`底标高（门槛高）受墙高限制：最多 ${maxBase} mm`, `Base level (threshold) limited by wall: max ${maxBase} mm`));
+        mutate(() => { const g = state.openings.find(x => x.id === o.id); if (g) g.sill = want; });
       };
       const obn = $('#oBtn');                                        // 电梯呼叫按钮：装在门左 / 右
       if (obn) obn.onchange = e => {
@@ -12846,7 +12844,7 @@
         const pm = Object.entries(PANEL_MATS).map(([v, [zh, en]]) => `<option value="${v}" ${(l.panelMat || 'plastic') === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('');
         fields.push(`<label class="full" title="${tr('开关 / 插座面板的 3D 材质与 2D 配色', '3D material and 2D tint of the switch / socket plate')}">${tr('面板材质', 'Panel material')}<select id="lPanelMat">${pm}</select></label>`);
       }
-      fields.push(`<label title="${isPassive ? tr('面板中心离地高度（地插为 0，桌面插座默认 750mm，墙插常见 300mm）', 'Plate height above floor (0 for floor sockets, 750mm for desk sockets, 300mm typical for wall plates)') : tr('面板离地高度（300–8000mm）', 'Height above floor (300–8000mm)')}">${tr('安装高度', 'Mount height')} (mm)<input type="number" id="lZ" value="${Math.round(l.z ?? (l.type === 'floorSocket' || l.type === 'floorSwitch' ? 0 : l.type === 'deskSocket' ? 750 : isPassive ? 300 : 1500))}" min="${['floorSocket', 'deskSocket', 'floorSwitch'].includes(l.type) ? 0 : 300}" max="8000" step="50"></label>`);
+      fields.push(`<label title="${isPassive ? tr('面板中心离地高度（地插为 0，桌面插座默认 750mm，墙插常见 300mm）', 'Plate height above floor (0 for floor sockets, 750mm for desk sockets, 300mm typical for wall plates)') : tr('面板离地高度（300–8000mm）', 'Height above floor (300–8000mm)')}">${tr('安装高度', 'Mount height')} (mm)<input type="number" id="lZ" value="${Math.round(l.z ?? (l.type === 'floorSocket' || l.type === 'floorSwitch' ? 0 : l.type === 'deskSocket' ? 750 : isPassive ? 300 : 1500))}" step="50"></label>`);
       if (isWall) fields.push(`<label title="${tr('面板中心沿墙到墙起点的距离（0 到墙长）', 'Distance from wall start along the wall (0 to wall length)')}">${tr('沿墙位置', 'Along wall')} (mm)<input type="number" id="lC" value="${Math.round(l.c ?? 0)}" min="0" max="${Math.max(0, Math.round(wL))}" step="10"></label>`);
       if (!isPassive) fields.push(`<label>${tr('初始为开', 'Starts on')}<select id="lOn"><option value="1" ${l.on !== false ? 'selected' : ''}>${tr('开', 'On')}</option><option value="0" ${l.on === false ? 'selected' : ''}>${tr('关', 'Off')}</option></select></label>`);
       if (!isWall) fields.push(`<label>X (mm)<input type="number" id="lX" value="${Math.round(l.x)}" step="10"></label>`, `<label>Y (mm)<input type="number" id="lY" value="${Math.round(l.y)}" step="10"></label>`);
@@ -12939,7 +12937,7 @@
           mutate(() => {
             const l = g(); if (!l) return;
             if (k === 'lR') l.r = Math.max(isSwitchType(l.type) ? 1000 : 500, Math.min(isSwitchType(l.type) ? 10000 : 9000, Math.round(v / 100) * 100));
-            else if (k === 'lZ') l.z = Math.max(['floorSocket', 'deskSocket', 'floorSwitch'].includes(l.type) ? 0 : 300, Math.min(8000, Math.round(v / 50) * 50));
+            else if (k === 'lZ') l.z = Math.round(v / 50) * 50;
             else if (k === 'lC') {                                    // 壁装灯具：沿墙位置（0 到墙长），同步墙面锚点
               l.c = Math.max(0, Math.min((openingWallGeom(l.wall)?.L ?? 0) - 100, Math.round(v / 10) * 10));
               const q = wallLampPos(l); if (q) { l.x = q.x; l.y = q.y; }
@@ -18421,10 +18419,10 @@
           const isVent = sel.kind === 'open' && (o.kind === 'venthole' || o.kind === 'sqventhole');
           const ventHalf = o.kind === 'venthole' ? (o.w ?? 160) / 2 : (o.wh ?? o.w ?? 160) / 2;
           const base0 = isVent ? (o.sill ?? 2400) - ventHalf : isZ ? (o.z ?? 0) : openSillMM(o);
+          const lim = sillLimit(sel, o);
           sillDrag = {
             pid: e.pointerId, id: sel.id, floor: dfl, kind: sel.kind, sx: e.clientX, sy: e.clientY, moved: false,
-            before: snap(), sill0: Math.round(base0), isZ, isVent, ventHalf,
-            max: isZ ? 6000 : isVent ? 6000 : Math.max(0, wallHMM(o.wall) - Math.round(DOOR_SILL_KINDS.includes(o.kind) ? (o.dh ?? 2100) : (o.wh ?? 1200))),
+            before: snap(), sill0: Math.round(base0), isZ, isVent, ventHalf, min: lim.min, max: lim.max,
             wpp: 2 * camera.position.distanceTo(sillGizmo.position) * Math.tan(camera.fov * Math.PI / 360) / renderer.domElement.clientHeight
           };
           orbit.enabled = false; fly = null; cv.setPointerCapture(e.pointerId);
@@ -18555,7 +18553,7 @@
           sillDrag.moved = true; cv.style.cursor = 'ns-resize';
           const step = e.shiftKey ? 50 : 10;                        // 默认 10mm 吸附，Shift 粗调 50mm
           const d = Math.round((sillDrag.sy - e.clientY) * sillDrag.wpp * 1000 / step) * step;
-          sillDrag.newSill = sillDrag.isZ && sillDrag.kind === 'extra' ? Math.max(-1e6, Math.min(1e6, sillDrag.sill0 + d)) : Math.max(sillDrag.isVent ? -2000 : 0, Math.min(sillDrag.max, sillDrag.sill0 + d));   // 给排水贴墙件（水管、管件等）z 完全自由——可无限下移 / 上抬，与属性面板「自由输入」一致；门窗 sill 与其余仍按原范围钳制
+          sillDrag.newSill = Math.max(sillDrag.min, Math.min(sillDrag.max, sillDrag.sill0 + d));   // 钳制范围由 sillLimit 按对象类型给出，与属性面板一致
           const o = baseLevelObj({ kind: sillDrag.kind, id: sillDrag.id }, floored(sillDrag.floor));
           const field = sillDrag.isZ ? 'z' : 'sill';
           const storeV = sillDrag.isVent ? Math.round(sillDrag.newSill + sillDrag.ventHalf) : sillDrag.newSill;   // 排风口：底标高 → 孔中心 sill
@@ -27258,6 +27256,7 @@
     const axYOK = sels => sels.length > 0 && sels.every(sel => sel.kind !== 'furn' && (() => {
       const o = axFindObj(sel); if (!o) return false;
       if (baseLevelObj(sel, floored(sel.floor))) return false;      // 已有蓝色底标高箭头的对象：关掉三轴 Y，避免两个改高度的箭头重叠
+      if (sel.kind === 'extra' && o.type === 'spout') return false;   // 雨水管高度走件高 h，写 z 对 3D 不生效：不显示无效的三轴 Y
       if (typeof o.z === 'number') return true;
       return sel.kind === 'extra' && !!PARK_EXT[o.type];   // 旧方案里的设施无 z 字段，按 0 兜底也显示竖直轴（拖动时写入 z）
     })());
@@ -27343,6 +27342,7 @@
       return null;
     };
     const openSillMM = o => Math.round(o.sill ?? (o.kind === 'hwin' ? 1400 : o.kind === 'bay' || o.kind === 'lbay' ? 500 : o.kind === 'strip' ? 600 : 900));   // 与渲染一致：sill 缺省按窗型补，不能当 0
+    const sillLimit = () => ({ min: -1e6, max: 1e6 });             // 底标高 / sill 拖拽完全自由：所有对象（门窗、灯具、电箱、雨棚、女儿墙、给排水构件等）均可任意上下拖动，仅留防溢出上限
     const gizmoCenter = (sel, st) => {                             // 移动箭头锚点 = 对象自身几何中心（世界米），拖动中 mesh 被重建也能稳定定位
       if (!sel) return null;
       const toWorld = (x, y, z) => new THREE.Vector3((x - OX) / 1000, z / 1000, (y - OY) / 1000);
