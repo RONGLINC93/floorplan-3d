@@ -18804,7 +18804,7 @@
         cv.style.cursor = cursorForTool(); doorTip.classList.remove('open');
       };
       window.clearDoorHover = clearDoorHover;
-      window.clearDoorHi = () => { doorHi.removeFromParent(); doorHi.visible = false; doorHover = null; };   // 只清高亮框、保留提示气泡（交互高亮开关用，设计态 / 漫游态残留都清）
+      window.clearDoorHi = () => { doorHi.removeFromParent(); doorHi.visible = false; doorHover = null; };   // 无条件清高亮框（漫游瞄准框不走 doorHover）、保留提示气泡（交互高亮开关用，设计态 / 漫游态残留都清）
       cv.addEventListener('pointermove', e => {
         if (fdrag || objdrag || axdrag || sillDrag) return;     // 拖动中保留工具光标，不被悬停逻辑清掉
         const baseCur = cursorForTool();
@@ -29327,7 +29327,7 @@
         if (doorHiRef) { doorHiRef.removeFromParent(); doorHiRef.visible = false; }
         walkTip.classList.remove('open');
       }
-      if (!hiOn && doorHiRef) { doorHiRef.removeFromParent(); doorHiRef.visible = false; }   // 开关关闭时清掉切换前残留的框，气泡照常显示
+      if (!hiOn && doorHiRef) { doorHiRef.removeFromParent(); doorHiRef.visible = false; }   // 「交互高亮」关闭：漫游瞄准高亮（车门 / 设施 / 灯具 / 换座等）只出动作气泡、不挂橙框，与鸟瞰悬停一致；同时清掉切换前残留的框
     }
     function loop() {
       raf = requestAnimationFrame(loop);
