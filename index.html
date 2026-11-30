@@ -7204,7 +7204,7 @@
       highway: { lanes: 2, laneW: 3750, medianW: 3000, shoulderW: 4000, w: 26000, h: 280, fill: '#4a4e52', edge: '#e9e6dc', mark: '#f2f0e8', center: '#e2c044', dash: [4000, 6000], centerStyle: 'none' },
       road: { lanes: 1, laneW: 3500, medianW: 0, shoulderW: 1000, w: 9000, h: 250, fill: '#575b5f', edge: '#e9e5da', mark: '#f2f0e8', center: '#e0c04a', dash: [3000, 6000], centerStyle: 'dash' },
       cityroad: { lanes: 2, laneW: 3500, medianW: 0, shoulderW: 1000, w: 16000, h: 260, fill: '#5b5e62', edge: '#efeee8', mark: '#f2f0e8', center: '#e6c248', dash: [2500, 5000], centerStyle: 'double' },
-      countryroad: { lanes: 1, laneW: 3000, medianW: 0, shoulderW: 0, w: 6000, h: 200, fill: '#6f6c63', edge: '#cfc9b8', mark: '#ded8c8', dash: [2000, 6000], centerStyle: 'dash' },
+      countryroad: { lanes: 1, laneW: 3000, medianW: 0, shoulderW: 0, w: 6000, h: 200, fill: '#6f6c63', edge: '#cfc9b8', mark: '#ded8c8', center: '#ded8c8', dash: [2000, 6000], centerStyle: 'dash' },
       trail: { w: 1800, h: 80, fill: '#bfb39a', edge: '#9d937f', grid: 600 },
       sidewalk: { w: 2400, h: 150, fill: '#d9d1c1', edge: '#aaa08e', grid: 600, curb: true }
     };
@@ -7266,7 +7266,8 @@
         for (let i = 0; i < ps.length - 1; i++) {
           const a = ps[i], b = ps[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
           let t = ((P[0] - a[0]) * dx + (P[1] - a[1]) * dy) / L2; t = Math.max(0, Math.min(1, t));
-          if (Math.hypot(P[0] - a[0] - dx * t, P[1] - a[1] - dy * t) < 24) return true;
+          const off = Math.hypot(P[0] - a[0] - dx * t, P[1] - a[1] - dy * t), half = Math.max(.2, (+o.w || 600) / 2);
+          if (off < 24 || Math.abs(off - half) < 24) return true;   // 端点贴到路缘也算接入（吸附到路面边缘）
         }
         return false;
       });
@@ -7313,23 +7314,26 @@
       });
       return { pts, hard };
     }
-    /* 道路端点吸附：靠近其它道路的端点或路中线时自动吸附过去——城建游戏的连接方式，
-       端点重合可合并成一条路，落在路中则形成 T 形路口（由路口补丁融合）。返回吸附点 [x,y] 或 null。 */
+    /* 道路端点吸附：端点对齐端点可合并成一条路；落到其它道路中段时吸附到路面边缘（靠鼠标一侧），
+       而不是路中心线——这样支路从主路路缘接入，不会有一半路面压进主路。返回吸附点 [x,y] 或 null。 */
     function roadVertexSnap(p, excludeId) {
       const tol = 12 / view.s;
       let best = null, bd = tol;
       (state.extras || []).forEach(e => {
         if (!isRoadType(e.type) || e.id === excludeId) return;
-        const ps = roadPts(e);
+        const ps = roadPts(e), half = Math.max(.2, (+e.w || 600) / 2);
         [0, ps.length - 1].forEach(i => {
           const d = Math.hypot(ps[i][0] - p.x, ps[i][1] - p.y);
           if (d < bd) { bd = d; best = ps[i]; }
         });
-        for (let i = 0; i < ps.length - 1 && ps[i + 1]; i++) {     // 路中任意位置：吸附后形成 T 形路口
-          const a = ps[i], b = ps[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+        for (let i = 0; i < ps.length - 1 && ps[i + 1]; i++) {     // 路中任意位置：吸附到路面边缘，形成 T 形路口
+          const a = ps[i], b = ps[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, L = Math.sqrt(L2);
           let t = ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / L2; t = Math.max(0, Math.min(1, t));
-          const q = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(q[0] - p.x, q[1] - p.y);
-          if (d < bd) { bd = d; best = q; }
+          const q = [a[0] + dx * t, a[1] + dy * t], nx = -dy / L, ny = dx / L;
+          const side = (p.x - q[0]) * nx + (p.y - q[1]) * ny >= 0 ? 1 : -1;
+          const edge = [q[0] + nx * half * side, q[1] + ny * half * side];
+          const d = Math.hypot(edge[0] - p.x, edge[1] - p.y);
+          if (d < bd) { bd = d; best = edge; }
         }
       });
       return best;
@@ -7357,17 +7361,20 @@
       if (!e || !isRoadType(e.type)) return null;
       const ps = roadPts(e);
       if (ps.length < 3) return null;                              // 两点路头尾重合会退化成零长度，不吸
-      const tol = 12 / view.s;
+      const tol = 12 / view.s, half = Math.max(.2, (+e.w || 600) / 2);
       let best = null, bd = tol;
       const nearEnd = i => i === endIdx || i === (endIdx ? ps.length - 2 : 1);   // 跳过被拖端点与相邻拐点
       ps.forEach((q, i) => { if (!nearEnd(i) && Math.hypot(q[0] - p.x, q[1] - p.y) < bd) { bd = Math.hypot(q[0] - p.x, q[1] - p.y); best = q; } });
-      for (let i = 0; i < ps.length - 1; i++) {                     // 段中任意点也能吸附
-        const a = ps[i], b = ps[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+      for (let i = 0; i < ps.length - 1; i++) {                     // 段中任意点也能吸附：中心线或本侧路缘，与跨路吸附一致
+        const a = ps[i], b = ps[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, L = Math.sqrt(L2);
         let t = ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / L2;
         if (t <= .05 || t >= .95) continue;                        // 端点 / 拐点已单独判定
         t = Math.max(0, Math.min(1, t));
-        const q = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(p.x - q[0], p.y - q[1]);
-        if (d < bd) { bd = d; best = q; }
+        const q = [a[0] + dx * t, a[1] + dy * t], nx = -dy / L, ny = dx / L;
+        const side = (p.x - q[0]) * nx + (p.y - q[1]) * ny >= 0 ? 1 : -1;
+        const edge = [q[0] + nx * half * side, q[1] + ny * half * side];
+        const dC = Math.hypot(p.x - q[0], p.y - q[1]), dE = Math.hypot(p.x - edge[0], p.y - edge[1]);
+        if (Math.min(dC, dE) < bd) { bd = Math.min(dC, dE); best = dE < dC ? edge : q; }
       }
       return best;
     }
@@ -7393,11 +7400,11 @@
       const t = ((p2[0] - p1[0]) * d2[1] - (p2[1] - p1[1]) * d2[0]) / den;
       return [p1[0] + d1[0] * t, p1[1] + d1[1] * t];
     };
-    const segX = (p1, d1, l1, p2, d2, l2) => {                    // 线段交点：交点必须落在两条路的实际长度内，补丁不越过短支路端头
+    const segX = (p1, d1, l1, p2, d2, l2) => {                    // 线段交点：交点落在两条路各自长度范围内即可；T 字口支路侧的交点会落在其反向延长线上（另一侧仍属路口），不能因此丢掉
       const x = lineX(p1, d1, p2, d2); if (!x) return null;
       const t = (x[0] - p1[0]) * d1[0] + (x[1] - p1[1]) * d1[1];
       const u = (x[0] - p2[0]) * d2[0] + (x[1] - p2[1]) * d2[1];
-      return (t >= -1 && t <= l1 + 1 && u >= -1 && u <= l2 + 1) ? x : null;
+      return (t >= -l1 - 1 && t <= l1 + 1 && u >= -l2 - 1 && u <= l2 + 1) ? x : null;
     };
     const inPoly = (p, poly) => {                                 // 射线法：只保留落在路口补丁内的斜接点，滤掉拐角外侧的假交点
       let inside = false;
@@ -7407,10 +7414,23 @@
       }
       return inside;
     };
+    const rayPolyHit = (o, d, poly) => {                          // 从路口中心沿入射方向到补丁边界的距离：停止线按各方向实际补丁边缘定位，不再用最宽路半宽一刀切
+      let tMax = 0;
+      for (let i = 0; i < poly.length; i++) {
+        const A = poly[i], B = poly[(i + 1) % poly.length], ex = B[0] - A[0], ey = B[1] - A[1];
+        const den = d[0] * ey - d[1] * ex;
+        if (Math.abs(den) < 1e-9) continue;
+        const ax = A[0] - o[0], ay = A[1] - o[1];
+        const t = (ax * ey - ay * ex) / den, u = (ax * d[1] - ay * d[0]) / den;
+        if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6) tMax = Math.max(tMax, t);
+      }
+      return tMax;
+    };
     function roadJunctions() {
       const roads = (state.extras || []).filter(e => isRoadType(e.type));
       const roadById = id => roads.find(r => r.id === id);
       if (!roads.length) return [];
+      const ptsOf = new Map(roads.map(r => [r.id, roadPts(r)]));   // 每次路口计算只换算一次点列，两两配对时直接复用
       const TOL = Math.max(24, 10 / view.s), nodes = [];   // 按屏幕比例判定：看起来接上的端点就补路口，盖住视觉缝隙
       const nodeAt = (x, y) => {
         for (const n of nodes) if (Math.hypot(n.x - x, n.y - y) < TOL) return n;
@@ -7441,7 +7461,7 @@
         });
       });
       roads.forEach(r => {                                        // 自身首尾闭合：闭环收尾处也补一块沥青，盖住接缝
-        const ps = roadPts(r);
+        const ps = ptsOf.get(r.id);
         if (ps.length > 2 && Math.hypot(ps[0][0] - ps[ps.length - 1][0], ps[0][1] - ps[ps.length - 1][1]) < TOL) {
           const n = nodeAt(ps[0][0], ps[0][1]);
           const a = [ps[1][0] - ps[0][0], ps[1][1] - ps[0][1]], la = Math.hypot(a[0], a[1]) || 1;
@@ -7457,7 +7477,8 @@
             if (t <= .001 || t >= .999) continue;
             t = Math.max(0, Math.min(1, t));
             const q = [b[0] + dx * t, b[1] + dy * t];
-            if (Math.hypot(a[0] - q[0], a[1] - q[1]) >= TOL) continue;
+            const off = Math.hypot(a[0] - q[0], a[1] - q[1]), halfR = Math.max(.2, (+r.w || 600) / 2);
+            if (off >= TOL && Math.abs(off - halfR) >= TOL) continue;   // 端点贴到本路路缘也算接入
             const n = nodeAt(q[0], q[1]), l = Math.sqrt(L2);
             addInc(n, r, dirEnd(r, end));
             addInc(n, r, [dx / l, dy / l]); addInc(n, r, [-dx / l, -dy / l]);
@@ -7465,9 +7486,9 @@
         });
       });
       for (let i = 0; i < roads.length; i++) {
-        const ri = roads[i], pi = roadPts(ri);
+        const ri = roads[i], pi = ptsOf.get(ri.id);
         for (let j = i + 1; j < roads.length; j++) {
-          const rj = roads[j], pj = roadPts(rj);
+          const rj = roads[j], pj = ptsOf.get(rj.id);
           for (const ia of [0, pi.length - 1]) for (const ib of [0, pj.length - 1]) {   // 端点 - 端点
             const a = pi[ia], b = pj[ib];
             if (Math.hypot(a[0] - b[0], a[1] - b[1]) < TOL) {
@@ -7482,7 +7503,8 @@
                 const c = pB[k], d = pB[k + 1], dx = d[0] - c[0], dy = d[1] - c[1], L2 = dx * dx + dy * dy || 1;
                 let t = ((a[0] - c[0]) * dx + (a[1] - c[1]) * dy) / L2; t = Math.max(0, Math.min(1, t));
                 const q = [c[0] + dx * t, c[1] + dy * t];
-                if (Math.hypot(a[0] - q[0], a[1] - q[1]) < TOL && t > .001 && t < .999) {
+                const off = Math.hypot(a[0] - q[0], a[1] - q[1]), halfB = Math.max(.2, (+rB.w || 600) / 2);
+                if ((off < TOL || Math.abs(off - halfB) < TOL) && t > .001 && t < .999) {
                   const n = nodeAt(q[0], q[1]), l = Math.sqrt(L2);
                   addInc(n, rA, dirEnd(rA, ia)); addInc(n, rB, [dx / l, dy / l]);
                   addInc(n, rB, [-dx / l, -dy / l]);              // 主路穿过路口（双向）：补反向，形成 T 字三向，边线才能在此交汇
@@ -7529,6 +7551,27 @@
         if (Math.abs(area) < 2000) continue;
         const dom = n.inc.reduce((m, i) => (i.w > m.w ? i : m), n.inc[0]);
         const lines = [];
+        const markTo = (inc, reach) => {                           // 从路口中心沿进口方向续画中心线 / 车道分界虚线：补丁盖住原标线后仍连续，相位按本路里程对齐
+          const r = roadById(inc.id); if (!r) return;
+          const sty = ROAD_STYLES[r.type];
+          if (!sty || sty.curb || !sty.centerStyle || sty.centerStyle === 'none') return;
+          const lay = roadLayout(r), dash = sty.dash ? sty.dash.join(' ') : '';
+          const q = [n.x + inc.dir[0] * reach, n.y + inc.dir[1] * reach];
+          const fromNode = inc.orient > 0, offset = -(fromNode ? inc.sp : inc.sp - reach);
+          const seg = (a, b, color, sw, d, off) => lines.push({ a: fromNode ? a : b, b: fromNode ? b : a, color, sw, ...(d ? { dash: d } : {}), ...(off != null ? { offset: off } : {}) });
+          if (sty.centerStyle === 'dash') seg([n.x, n.y], q, sty.center, 1.6, dash, offset);
+          else [-100, 100].forEach(o => {
+            const e = o * lay.scale;
+            seg([n.x - inc.dir[1] * e, n.y + inc.dir[0] * e], [q[0] - inc.dir[1] * e, q[1] + inc.dir[0] * e], sty.center, 1.5, null, null);
+          });
+          (lay.lines || []).filter(li => li.kind === 'lane').forEach(li => {
+            const d = (sty.dash || inc.dash || [3000, 6000]).join(' ');
+            [-1, 1].forEach(sd => {
+              const e = sd * li.off;
+              seg([n.x - inc.dir[1] * e, n.y + inc.dir[0] * e], [q[0] - inc.dir[1] * e, q[1] + inc.dir[0] * e], lay.st.mark, 1, d, offset);
+            });
+          });
+        };
         if (n.inc.length === 3) {                                  // T 字口：路缘线要在路口内角交汇，不能各断一截
           for (let a = 0; a < 3 && !lines.length; a++) for (let b = a + 1; b < 3; b++) {
             const A = n.inc[a], B = n.inc[b], C = n.inc[3 - a - b];
@@ -7567,6 +7610,7 @@
             } else {                                               // 斜交等退化：保留连续背侧边线，避免画出错误的连接
               lines.push({ a: [base[0] - ux * reachN, base[1] - uy * reachN], b: [base[0] + ux * reachP, base[1] + uy * reachP], color: st.edge });
             }
+            [[A, reachP], [B, reachN], [C, reachB]].forEach(([inc, r]) => { if (r > 500) markTo(inc, r); });   // 主路两侧 + 支路中心线续到各自端头
             break;
           }
         } else if (n.inc.length === 2) {                            // 两路相接 / 自身折弯：补丁上斜接边线、续画中心线，别让标线断在路口
@@ -7637,9 +7681,10 @@
             const sty = ROAD_STYLES[r.type];
             if (!sty || sty.curb || !sty.centerStyle || sty.centerStyle === 'none') return;
             const avail = availOf(inc);
-            if (avail < maxHalf + 500) return;                   // 短支路不画，避免落进补丁
-            const d0 = Math.min(maxHalf + 80, avail - 200);       // 贴到路口补丁边缘，不往后退
-            if (d0 < maxHalf - 100) return;
+            const edgeDist = rayPolyHit([n.x, n.y], inc.dir, poly);   // 本方向补丁边缘：不同宽度路口各方向边缘距离不同
+            if (!(edgeDist > 0) || avail < edgeDist + 300) return;   // 短支路不画，避免落进补丁
+            const d0 = Math.min(edgeDist + 80, avail - 200);      // 贴到本方向补丁边缘，不往后退
+            if (d0 < 300) return;
             const lay = roadLayout(r), end = Math.max(0, inc.half - Math.min(150, inc.half * .12));
             const start = Math.max(0, lay.median > 0 ? lay.median / 2 + 100 : (sty.centerStyle === 'double' ? 100 : 0));
             if (end - start < 500) return;
@@ -7648,7 +7693,7 @@
             lines.push({
               a: [base[0] + nx * start, base[1] + ny * start],
               b: [base[0] + nx * end, base[1] + ny * end],
-              color: '#fbfbf6', mmWidth: 60
+              color: '#fbfbf6', sw: 1.3                               // 与道路白边线同宽
             });
           });
         }
