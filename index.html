@@ -719,7 +719,8 @@
       position: absolute;
       left: 14px;
       bottom: 48px;
-      height: 36px;                  /* 与右下缩放条同高（桌面 36px / 窄屏 42px） */
+      height: 36px;
+      /* 与右下缩放条同高（桌面 36px / 窄屏 42px） */
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -1235,7 +1236,8 @@
       opacity: 0;
       transition: opacity .2s;
       pointer-events: none;
-      z-index: 30   /* 与顶部提示条同一通道：样式同款，气泡短暂压在常驻提示之上 */
+      z-index: 30
+        /* 与顶部提示条同一通道：样式同款，气泡短暂压在常驻提示之上 */
     }
 
     #toast.show {
@@ -2944,7 +2946,8 @@
 
       #sunPad .btn {
         min-height: 30px;
-        padding: 5px 8px   /* 显式覆盖触屏 .btn 的 8px 12px，否则日照面板被撑高 */
+        padding: 5px 8px
+          /* 显式覆盖触屏 .btn 的 8px 12px，否则日照面板被撑高 */
       }
 
       #sunPad .range input {
@@ -2993,7 +2996,8 @@
       .scalebar {
         left: 8px;
         bottom: 48px;
-        height: 36px;                /* 与缩放条同高，移动端不再加高 */
+        height: 36px;
+        /* 与缩放条同高，移动端不再加高 */
         padding: 0 8px;
         font-size: 11px
       }
@@ -3654,6 +3658,10 @@
               title="弱电箱：点击墙体放置（默认沿墙 450、进深 250、离地 1500），自动吸附墙体；右侧可多选加入光猫 / 交换机 / 无线路由器 / 有线路由器、可开关箱门，3D 中点击箱门也能开合"
               data-en-title="Weak-current box: click a wall to place (450 wide, 250 deep, 1500 above floor by default), snaps to the wall; add a modem / switch / Wi-Fi router / wired router, switchable door, click the door in 3D to open"
               data-en="Weak-current box"><i data-lucide="network"></i>弱电箱</button>
+            <button class="btn chip" data-dt="deskfan"
+              title="台式风扇：点击放置；3D 点机头顶部开关按钮开 / 关，扇叶随开关与风速转动（漫游按 E）；右侧可改风速 / 尺寸 / 朝向 / 颜色"
+              data-en-title="Desk fan: click to place; click the switch button on the head in 3D to toggle (E in walk); blades spin by on/off and speed; edit speed / size / angle / colour in the panel"
+              data-en="Desk fan"><i data-lucide="fan"></i>台式风扇</button>
           </div>
           <div class="dtg">
             <div class="dth" data-en="Plumbing &amp; HVAC">给排水与暖通</div>
@@ -4761,7 +4769,7 @@
     /* 整体拖动类 drag.kind 白名单（svg pointermove 的轴锁判定用） */
     const MOVE_DRAG_KINDS = new Set(['move', 'multiMove', 'noteMove', 'dimMove', 'railMove', 'beamMove', 'levelMove', 'liftMove', 'northMove', 'slabMove', 'stairMove', 'pillarMove']);
     /* 2D 落点处「创建新构件」的绘制工具白名单（onSvgPointerDown 用）：提为 Set 常量，避免每次点击重建 130+ 项数组字面量；新增点式 / 绘制工具记得同步补进来 */
-    const DRAW_PLACE_TOOLS = new Set(['wall', 'door', 'win', 'louver', 'cwin', 'bay', 'lbay', 'cornerwin', 'roller', 'elev', 'fwin', 'slid', 'sd', 'fold', 'yak', 'arch', 'niche', 'dble', 'zimu', 'hwin', 'dwin', 'hole', 'swin', 'room', 'entry', 'pillar', 'stair', 'stair2', 'stair3', 'stair3s', 'spiral', 'ramp', 'steps', 'esc', 'ladder', 'rail', 'part', 'drain', 'beam', 'level', 'slab', 'ceil', 'farea', 'topslab', 'stairwell', 'liftwell', 'slabhole', 'parapet', 'halfwall', 'canopy', 'balcony', 'ac', 'planter', 'well', 'flue', 'north', 'lift', 'text', 'dim', 'paint', 'axgrid', 'arcwall', 'roof', 'pergola', 'deck', 'pool', 'gate', 'park', 'pavilion', 'apron', 'retain', 'skylight', 'gutter', 'spout', 'drainpipe', 'dpTee', 'dpE45', 'dpE90', 'dpTrap', 'dpRoute', 'dpCross', 'dpReducer', 'dpCoupling', 'dpCleanout', 'dpExpansion', 'dpValve', 'dpMeter', 'rainInlet', 'waterRiser', 'hydrantIn', 'sprinkler', 'manifold', 'venthole', 'sqventhole', 'tiecol', 'lintel', 'seam', 'shaft', 'eave', 'sill', 'tree', 'path', 'lawn', 'well2', 'dormer', 'chimney', 'hatch', 'solar', 'equip', 'leader', 'section', 'auto', 'revolve', 'strip', 'seal', 'thresh', 'flash', 'band', 'signbd', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'carport', 'lampCh', 'lampCeil', 'lampDown', 'lampSpot', 'lampFloor', 'lampWall', 'lampTube', 'lampBulb', 'lampSocket', 'lampNetwork', 'lampFloorSock', 'lampTrackSock', 'lampDeskSock', 'lampWallSw', 'lampSw', 'lampFloorSw', 'pbox', 'wbox', 'fuelCanopy', 'fuelTank', 'dpCheck', 'dpButterfly', 'dpGate', 'dpPressure', 'dpFilter', 'dpBackflow', 'dpHammer', 'dpRubber', 'dpFlow', 'dpSanTee', 'dpObliqueTee', 'dpCap', 'dpFlange', 'dpUnion', 'firePumpAdapter', 'floorDrain', 'ventCap', 'dpTerminal']);
+    const DRAW_PLACE_TOOLS = new Set(['wall', 'door', 'win', 'louver', 'cwin', 'bay', 'lbay', 'cornerwin', 'roller', 'elev', 'fwin', 'slid', 'sd', 'fold', 'yak', 'arch', 'niche', 'dble', 'zimu', 'hwin', 'dwin', 'hole', 'swin', 'room', 'entry', 'pillar', 'stair', 'stair2', 'stair3', 'stair3s', 'spiral', 'ramp', 'steps', 'esc', 'ladder', 'rail', 'part', 'drain', 'beam', 'level', 'slab', 'ceil', 'farea', 'topslab', 'stairwell', 'liftwell', 'slabhole', 'parapet', 'halfwall', 'canopy', 'balcony', 'ac', 'planter', 'well', 'flue', 'north', 'lift', 'text', 'dim', 'paint', 'axgrid', 'arcwall', 'roof', 'pergola', 'deck', 'pool', 'gate', 'park', 'pavilion', 'apron', 'retain', 'skylight', 'gutter', 'spout', 'drainpipe', 'dpTee', 'dpE45', 'dpE90', 'dpTrap', 'dpRoute', 'dpCross', 'dpReducer', 'dpCoupling', 'dpCleanout', 'dpExpansion', 'dpValve', 'dpMeter', 'rainInlet', 'waterRiser', 'hydrantIn', 'sprinkler', 'manifold', 'venthole', 'sqventhole', 'tiecol', 'lintel', 'seam', 'shaft', 'eave', 'sill', 'tree', 'path', 'lawn', 'well2', 'dormer', 'chimney', 'hatch', 'solar', 'equip', 'leader', 'section', 'auto', 'revolve', 'strip', 'seal', 'thresh', 'flash', 'band', 'signbd', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'carport', 'lampCh', 'lampCeil', 'lampDown', 'lampSpot', 'lampFloor', 'lampWall', 'lampTube', 'lampBulb', 'lampSocket', 'lampNetwork', 'lampFloorSock', 'lampTrackSock', 'lampDeskSock', 'lampWallSw', 'lampSw', 'lampFloorSw', 'pbox', 'wbox', 'fuelCanopy', 'fuelTank', 'dpCheck', 'dpButterfly', 'dpGate', 'dpPressure', 'dpFilter', 'dpBackflow', 'dpHammer', 'dpRubber', 'dpFlow', 'dpSanTee', 'dpObliqueTee', 'dpCap', 'dpFlange', 'dpUnion', 'firePumpAdapter', 'floorDrain', 'ventCap', 'dpTerminal']);
     const BOX_NAME = { pbox: ['强电箱', 'Power box'], wbox: ['弱电箱', 'Weak-current box'] };
     const SOCKET_STYLES = {
       dual: ['二三插（五孔）', '2+3 pin (5-hole)'], two: ['二插（两孔）', '2 pin'], three: ['三插 10A', '3 pin 10A'],
@@ -4960,6 +4968,12 @@
           if (e.opDoor == null) e.opDoor = 90; if (e.opFront == null) e.opFront = 16;                                            // 旧方案补默认玻璃不透明度（%）
           if (e.opRear == null) e.opRear = 16; if (e.opSun == null) e.opSun = 16;
           ['winFL', 'winFR', 'winRL', 'winRR'].forEach(k => { e[k] = !!e[k]; });                                            // 旧方案补默认车窗升起
+          if (e.intColor == null && CAR_INTERIORS[e.int]) e.intColor = CAR_INTERIORS[e.int].seat;                             // 旧内饰样式迁移为颜色值
+        }
+        if (e.type === 'carTruck') {                                                                                       // 货箱颜色 / 材质 / 内饰旧存档补默认
+          if (e.boxColor == null) e.boxColor = '#dfe3e6';
+          if (e.boxMat == null) e.boxMat = 'metal';
+          if (e.intColor == null) e.intColor = '#3b4249';
         }
         if (['highway', 'road', 'cityroad', 'countryroad', 'trail', 'sidewalk'].includes(e.type)
           && Array.isArray(e.pts) && e.pts.length > 2 && e.fillet == null) e.fillet = 3000;
@@ -7179,7 +7193,7 @@
       tiecol: ['构造柱', 'Tie column'], chimney: ['烟囱', 'Chimney'], tree: ['景观树', 'Tree'],
       thresh: ['门槛石', 'Threshold'], flash: ['泛水线', 'Flashing'], band: ['檐口线脚', 'Cornice'], signbd: ['门头广告牌', 'Sign board'], flag: ['旗杆', 'Flagpole'], carport: ['电动车棚', 'Bike shed'],
       fuelCanopy: ['加油棚', 'Fuel canopy'], fuelTank: ['埋地储油罐', 'Fuel tank'],
-      barrier: ['路障', 'Barrier'], streetlamp: ['路灯', 'Street lamp'], solarlamp: ['太阳能路灯', 'Solar street lamp'],
+      barrier: ['路障', 'Barrier'], streetlamp: ['路灯', 'Street lamp'], solarlamp: ['太阳能路灯', 'Solar street lamp'], deskfan: ['台式风扇', 'Desk fan'],
       traflight: ['交通信号灯', 'Traffic light'], signdirect: ['交通指示牌', 'Traffic sign'], signspeed: ['限速标志', 'Speed limit sign'], signstop: ['停车让行', 'Stop sign'], signnoentry: ['禁止驶入', 'No entry'], signwarn: ['注意行人', 'Pedestrian warning'], signboard: ['指路牌', 'Guide board'],
       highway: ['高速公路', 'Highway'], road: ['公路', 'Highway road'], cityroad: ['城市道路', 'City road'],
       countryroad: ['乡村道路', 'Country road'], trail: ['小道', 'Footpath'], sidewalk: ['人行道', 'Sidewalk'],
@@ -7212,7 +7226,7 @@
     };
     /* 通用构件单独颜色：可设色类型 → 颜色选择器默认值（未设色时保持原外观，e.color 一旦写入则 2D / 3D 同步生效）。
        实时换色与撤销提交复用给排水的 #exColor 绑定与 dpMatId 材质标记机制。 */
-    const EXTRA_COLOR_DEFS = { streetlamp: '#5f666b', solarlamp: '#5f666b', pavilion: '#8d7a5f', carport: '#8a939b', lawn: '#7d9668' };
+    const EXTRA_COLOR_DEFS = { streetlamp: '#5f666b', solarlamp: '#5f666b', deskfan: '#d9d5cc', pavilion: '#8d7a5f', carport: '#8a939b', lawn: '#7d9668' };
     const EXTRA_COLOR_TYPES = Object.keys(ROAD_STYLES).concat(Object.keys(EXTRA_COLOR_DEFS));
     const exColorDefault = e => ROAD_STYLES[e.type]?.fill || EXTRA_COLOR_DEFS[e.type] || '#7a6a4f';
     /* 道路是否可并成一条：类型相同 + 实际宽度相同。绘制、拖端点、插拐点共用这一条规则，避免连接方式前后不一致。 */
@@ -7562,7 +7576,7 @@
           const fromNode = inc.orient > 0, offset = -(fromNode ? inc.sp : inc.sp - reach);
           const seg = (a, b, color, sw, d, off) => lines.push({ a: fromNode ? a : b, b: fromNode ? b : a, color, sw, ...(d ? { dash: d } : {}), ...(off != null ? { offset: off } : {}) });
           if (sty.centerStyle === 'dash') seg([n.x, n.y], q, sty.center, 1.6, dash, offset);
-          else [-100, 100].forEach(o => {
+          else[-100, 100].forEach(o => {
             const e = o * lay.scale;
             seg([n.x - inc.dir[1] * e, n.y + inc.dir[0] * e], [q[0] - inc.dir[1] * e, q[1] + inc.dir[0] * e], sty.center, 1.5, null, null);
           });
@@ -8124,37 +8138,44 @@
         nums: [['sunL', '天窗玻璃长 (mm)', 'Sunroof glass length', 300, 1200, 10], ['sunW', '天窗玻璃宽 (mm)', 'Sunroof glass width', 300, 1200, 10],
         ['opDoor', '四门玻璃不透明度 (%)', 'Door glass opacity', 5, 100, 5], ['opFront', '前挡玻璃不透明度 (%)', 'Front windshield opacity', 5, 100, 5],
         ['opRear', '后挡玻璃不透明度 (%)', 'Rear windshield opacity', 5, 100, 5], ['opSun', '天窗玻璃不透明度 (%)', 'Sunroof glass opacity', 5, 100, 5]],
-        cols: [['color', '车身色', 'Colour']],
-        sels: [['int', '内饰样式', 'Interior', [['black', '经典黑', 'Classic black'], ['beige', '米色', 'Beige'], ['grey', '浅灰', 'Light grey'], ['brown', '棕褐', 'Brown'], ['red', '运动红', 'Sport red']]]],
+        cols: [['color', '车身色', 'Colour'], ['intColor', '内饰颜色', 'Interior colour', '#3b4249']],
         chks: [['doorFL', '左前门', 'Front left door'], ['doorFR', '右前门', 'Front right door'], ['doorRL', '左后门', 'Rear left door'], ['doorRR', '右后门', 'Rear right door'], ['hood', '前引擎盖', 'Hood'], ['trunk', '后备箱门', 'Trunk'], ['sunroof', '天窗', 'Sunroof'], ['winFL', '左车窗降下', 'Front left window down'], ['winFR', '右车窗降下', 'Front right window down'], ['winRL', '左后窗降下', 'Rear left window down'], ['winRR', '右后窗降下', 'Rear right window down'], ['lights', '车灯', 'Headlights']],
-        def: { color: 'white', int: 'black', doorFL: false, doorFR: false, doorRL: false, doorRR: false, hood: false, trunk: false, sunroof: false, winFL: false, winFR: false, winRL: false, winRR: false, sunL: 740, sunW: 1100, opDoor: 90, opFront: 16, opRear: 16, opSun: 16, lights: true },
-        tip: ['轿车：点击放置的三厢小客车，四扇车门 / 前引擎盖 / 后备箱门 / 天窗可各自独立开合——3D 设计态点击车门内 / 外侧门把手开关四门（漫游瞄准把手按 E），机盖 / 尾门 / 天窗点本体即可，门内侧玻璃升降按钮可单独降下 / 升起该车窗，右侧属性面板也能勾选；天窗打开时玻璃后端上翘通风；前照灯带聚光照明，夜间照向前方；2D 俯视同步显示开启的门盖。车头朝本地朝向（0° 指向画面右方），可改车长 / 车宽 / 车高、车顶天窗玻璃的长 / 宽（默认长 740mm × 宽 1100mm，只改玻璃开口、不含整块车顶棚）、四门 / 前挡 / 后挡 / 天窗玻璃的不透明度可分别设置（5%~100%，越大越不透明）、车身色、内饰样式（经典黑 / 米色 / 浅灰 / 棕褐 / 运动红，影响座椅 / 地毯 / 仪表台 / 门内饰板）与朝向；车灯可开关——点前照灯（漫游按 E）或勾选面板「车灯」切换前照灯聚光与尾灯亮灭；漫游中走近车身按 F 可上车驾驶——WASD 行驶转向、Shift 加速、空格刹车，F 或屏幕「下车」按钮退出；按 C 切第一人称后 E 可开关车门 / 车窗，停稳后位置与朝向自动存回方案；整车挡人。', 'Sedan: click to place a three-box passenger car. All four doors, the hood, the trunk and the sunroof open independently — click either the inside or outside door handle in 3D design mode (E on the handle in walk); the hood / trunk / sunroof open by clicking the panel itself; the inside switch lowers / raises the window of that door; or tick them in the property panel. The open sunroof slides back along the roof as a clear glass panel. Headlights cast a real spotlight ahead. The 2D plan mirrors open panels. The nose follows the heading (0° = screen right); edit length / width / height, sunroof glass length / width (default 740×1100 mm — the glass opening only, not the whole roof), independent opacity for door / front / rear / sunroof glass (5–100%, higher = more opaque), body colour, interior style (classic black / beige / light grey / brown / sport red — seats, carpet, dashboard and door panels) and angle. Headlights toggle on/off — click a headlamp (E in walk) or tick “Headlights” in the panel to switch the spot beam and tail lamps. In walk mode press F near the body to get in and drive: WASD to steer and move, Shift to boost, Space to brake; press F or the on-screen Exit button to get out, and press C for 1st person to use E on the inside handles / window buttons — the final position and heading are saved back to the plan. Blocks walking in 3D.']
+        def: { color: 'white', intColor: '#3b4249', doorFL: false, doorFR: false, doorRL: false, doorRR: false, hood: false, trunk: false, sunroof: false, winFL: false, winFR: false, winRL: false, winRR: false, sunL: 740, sunW: 1100, opDoor: 90, opFront: 16, opRear: 16, opSun: 16, lights: true },
+        tip: ['轿车：点击放置的三厢小客车，四扇车门 / 前引擎盖 / 后备箱门 / 天窗可各自独立开合——3D 设计态点击车门内 / 外侧门把手开关四门（漫游瞄准把手按 E），机盖 / 尾门 / 天窗点本体即可，门内侧玻璃升降按钮可单独降下 / 升起该车窗，右侧属性面板也能勾选；天窗打开时玻璃后端上翘通风；前照灯带聚光照明，夜间照向前方；2D 俯视同步显示开启的门盖。车头朝本地朝向（0° 指向画面右方），可改车长 / 车宽 / 车高、车顶天窗玻璃的长 / 宽（默认长 740mm × 宽 1100mm，只改玻璃开口、不含整块车顶棚）、四门 / 前挡 / 后挡 / 天窗玻璃的不透明度可分别设置（5%~100%，越大越不透明）、车身色、内饰颜色（实时取色，影响座椅 / 地毯 / 仪表台 / 门内饰板）与朝向；车灯可开关——点前照灯（漫游按 E）或勾选面板「车灯」切换前照灯聚光与尾灯亮灭；漫游中走近车身按 F 可上车驾驶——WASD 行驶转向、Shift 加速、空格刹车，F 或屏幕「下车」按钮退出；按 C 切第一人称后 E 可开关车门 / 车窗，停稳后位置与朝向自动存回方案；整车挡人。', 'Sedan: click to place a three-box passenger car. All four doors, the hood, the trunk and the sunroof open independently — click either the inside or outside door handle in 3D design mode (E on the handle in walk); the hood / trunk / sunroof open by clicking the panel itself; the inside switch lowers / raises the window of that door; or tick them in the property panel. The open sunroof slides back along the roof as a clear glass panel. Headlights cast a real spotlight ahead. The 2D plan mirrors open panels. The nose follows the heading (0° = screen right); edit length / width / height, sunroof glass length / width (default 740×1100 mm — the glass opening only, not the whole roof), independent opacity for door / front / rear / sunroof glass (5–100%, higher = more opaque), body colour, interior colour (live colour picker for seats, carpet, dashboard and door panels) and angle. Headlights toggle on/off — click a headlamp (E in walk) or tick “Headlights” in the panel to switch the spot beam and tail lamps. In walk mode press F near the body to get in and drive: WASD to steer and move, Shift to boost, Space to brake; press F or the on-screen Exit button to get out, and press C for 1st person to use E on the inside handles / window buttons — the final position and heading are saved back to the plan. Blocks walking in 3D.']
       },
       carSuv: {
         wl: ['车长', 'Length'], wmin: 3800, wmax: 7000, hl: ['车高', 'Height'], hmin: 1500, hmax: 2500, dl: ['车宽', 'Width'], dmin: 1600, dmax: 2600,
         nums: [['sunL', '天窗玻璃长 (mm)', 'Sunroof glass length', 300, 1400, 10], ['sunW', '天窗玻璃宽 (mm)', 'Sunroof glass width', 300, 1300, 10],
         ['opDoor', '四门玻璃不透明度 (%)', 'Door glass opacity', 5, 100, 5], ['opFront', '前挡玻璃不透明度 (%)', 'Front windshield opacity', 5, 100, 5],
         ['opRear', '后挡玻璃不透明度 (%)', 'Rear windshield opacity', 5, 100, 5], ['opSun', '天窗玻璃不透明度 (%)', 'Sunroof glass opacity', 5, 100, 5]],
-        cols: [['color', '车身色', 'Colour']],
-        sels: [['int', '内饰样式', 'Interior', [['black', '经典黑', 'Classic black'], ['beige', '米色', 'Beige'], ['grey', '浅灰', 'Light grey'], ['brown', '棕褐', 'Brown'], ['red', '运动红', 'Sport red']]]],
+        cols: [['color', '车身色', 'Colour'], ['intColor', '内饰颜色', 'Interior colour', '#3b4249']],
         chks: [['doorFL', '左前门', 'Front left door'], ['doorFR', '右前门', 'Front right door'], ['doorRL', '左后门', 'Rear left door'], ['doorRR', '右后门', 'Rear right door'], ['hood', '前引擎盖', 'Hood'], ['trunk', '后备箱门', 'Trunk'], ['sunroof', '天窗', 'Sunroof'], ['winFL', '左车窗降下', 'Front left window down'], ['winFR', '右车窗降下', 'Front right window down'], ['winRL', '左后窗降下', 'Rear left window down'], ['winRR', '右后窗降下', 'Rear right window down'], ['lights', '车灯', 'Headlights']],
-        def: { color: 'white', int: 'black', doorFL: false, doorFR: false, doorRL: false, doorRR: false, hood: false, trunk: false, sunroof: false, winFL: false, winFR: false, winRL: false, winRR: false, sunL: 900, sunW: 1100, opDoor: 90, opFront: 16, opRear: 16, opSun: 16, lights: true },
-        tip: ['越野车：点击放置的高顶四驱车，共用轿车的全套交互——四扇车门 / 前引擎盖 / 后备箱门 / 天窗各自独立开合（3D 点门把手 / 本体或漫游按 E，也可勾选面板），门内侧按钮单独升降车窗，前照灯聚光可开关，漫游走近按 F 上车驾驶（WASD 行驶、Shift 加速、空格刹车、F 下车，按 C 切第一人称后 E 可开关车门 / 车窗，位置与朝向写回方案）。2D 俯视与 3D 均为方盒高顶车身：大尺寸越野轮胎、车顶行李架与射灯、侧踏板、尾门外挂备胎、较平直的前后风挡；2D 随朝向整体旋转并画出开启的门盖。车头朝本地朝向（0° 指向画面右方），可改车长 / 车宽 / 车高（默认 4800×1950×1850mm）、天窗玻璃长宽（默认 900×1100mm）、四组玻璃不透明度、车身色、内饰样式与朝向；整车挡人。', 'SUV / off-road vehicle: click to place a tall four-wheel-drive vehicle sharing all sedan interactions — four doors, hood, tailgate and sunroof open independently (click the handles / panel in 3D or press E in walk), inside buttons lower each window, headlights cast a spotlight, and F near the body gets in to drive (WASD, Shift boost, Space brake, F to exit; press C for 1st person to use E on the inside handles / window buttons; final position and heading are saved back). Both views show a boxy tall body: large off-road tyres, roof rack with spot lamps, side steps, a tailgate-mounted spare wheel and upright windshields. The nose follows the heading (0° = screen right); edit length / width / height (default 4800×1950×1850 mm), sunroof glass size (default 900×1100 mm), four glass opacities, body colour, interior and angle. Blocks walking in 3D.']
+        def: { color: 'white', intColor: '#3b4249', doorFL: false, doorFR: false, doorRL: false, doorRR: false, hood: false, trunk: false, sunroof: false, winFL: false, winFR: false, winRL: false, winRR: false, sunL: 900, sunW: 1100, opDoor: 90, opFront: 16, opRear: 16, opSun: 16, lights: true },
+        tip: ['越野车：点击放置的高顶四驱车，共用轿车的全套交互——四扇车门 / 前引擎盖 / 后备箱门 / 天窗各自独立开合（3D 点门把手 / 本体或漫游按 E，也可勾选面板），门内侧按钮单独升降车窗，前照灯聚光可开关，漫游走近按 F 上车驾驶（WASD 行驶、Shift 加速、空格刹车、F 下车，按 C 切第一人称后 E 可开关车门 / 车窗，位置与朝向写回方案）。2D 俯视与 3D 均为方盒高顶车身：大尺寸越野轮胎、车顶行李架与射灯、侧踏板、尾门外挂备胎、较平直的前后风挡；2D 随朝向整体旋转并画出开启的门盖。车头朝本地朝向（0° 指向画面右方），可改车长 / 车宽 / 车高（默认 4800×1950×1850mm）、天窗玻璃长宽（默认 900×1100mm）、四组玻璃不透明度、车身色、内饰颜色与朝向；整车挡人。', 'SUV / off-road vehicle: click to place a tall four-wheel-drive vehicle sharing all sedan interactions — four doors, hood, tailgate and sunroof open independently (click the handles / panel in 3D or press E in walk), inside buttons lower each window, headlights cast a spotlight, and F near the body gets in to drive (WASD, Shift boost, Space brake, F to exit; press C for 1st person to use E on the inside handles / window buttons; final position and heading are saved back). Both views show a boxy tall body: large off-road tyres, roof rack with spot lamps, side steps, a tailgate-mounted spare wheel and upright windshields. The nose follows the heading (0° = screen right); edit length / width / height (default 4800×1950×1850 mm), sunroof glass size (default 900×1100 mm), four glass opacities, body colour, interior colour and angle. Blocks walking in 3D.']
       },
       carTruck: {
         wl: ['车长', 'Length'], wmin: 4500, wmax: 11000, hl: ['车高', 'Height'], hmin: 2200, hmax: 4200, dl: ['车宽', 'Width'], dmin: 1900, dmax: 2600,
         nums: [['opDoor', '车门玻璃不透明度 (%)', 'Cab window opacity', 5, 100, 5], ['opFront', '前挡玻璃不透明度 (%)', 'Windshield opacity', 5, 100, 5]],
-        cols: [['color', '驾驶室车身色', 'Cab colour']],
+        cols: [['color', '驾驶室车身色', 'Cab colour'], ['boxColor', '货箱颜色', 'Cargo colour', '#dfe3e6'], ['intColor', '内饰颜色', 'Interior colour', '#3b4249']],
+        sels: [['boxMat', '货箱材质', 'Cargo material', [['metal', '金属', 'Metal'], ['glass', '玻璃（半透明）', 'Glass (translucent)'], ['wood', '木质', 'Wood']]]],
         chks: [['doorFL', '左车门', 'Left cab door'], ['doorFR', '右车门', 'Right cab door'], ['winFL', '左车窗降下', 'Left cab window down'], ['winFR', '右车窗降下', 'Right cab window down'], ['boxOpen', '货箱后门开', 'Cargo doors open'], ['lights', '车灯', 'Headlights']],
-        def: { color: 'white', doorFL: false, doorFR: false, winFL: false, winFR: false, boxOpen: false, opDoor: 90, opFront: 16, lights: true },
-        tip: ['卡车：点击放置的厢式货车——3D 为平头驾驶室（车身色车漆 / 透亮前风挡与侧窗 / 进气格栅与保险杠；点门外把手开关车门，门内侧琥珀色按钮升降车窗，开门可见内饰座椅与方向盘）+ 空腔货箱（后双开门可点击开合或勾选面板，开门可见木地板内衬）+ 车架与六轮，车灯可开关、漫游走近按 F 可上车驾驶（WASD 行驶，按 C 切第一人称后 E 可开关车门 / 车窗，位置与朝向写回方案）。2D 俯视同步画驾驶室 / 货箱 / 车轮 / 前后灯，车门 / 货箱门开启时同步画开门。车头朝本地朝向（0° 指向画面右方），可改车长 / 车宽 / 车高（默认 6800×2400×3100mm）、车门玻璃 / 前挡玻璃不透明度（5%~100%）、驾驶室车身色；整车挡人。', 'Truck: click to place a box-van truck — the 3D model has a cab-over cab (paint colour, clear windshield and side windows, grille and bumper; click the outer door handle to open / close, the amber inside button lowers / raises the window, open doors reveal seats and a steering wheel) and a hollow cargo box with double rear doors (click to open / close or tick the panel; open doors reveal the plywood floor), chassis and six wheels; headlights toggle and F near the cab gets in to drive (WASD, press C for 1st person to use E on the inside handles / window buttons, position and heading saved back). The 2D plan mirrors cab / box / wheels / lamps and open doors. The nose follows the heading (0° = screen right); edit length / width / height (default 6800×2400×3100 mm), cab window / windshield opacity (5–100%) and cab colour. Blocks walking in 3D.']
+        def: { color: 'white', boxColor: '#dfe3e6', boxMat: 'metal', intColor: '#3b4249', doorFL: false, doorFR: false, winFL: false, winFR: false, boxOpen: false, opDoor: 90, opFront: 16, lights: true },
+        tip: ['卡车：点击放置的厢式货车——3D 为平头驾驶室（车身色车漆 / 透亮前风挡与侧窗 / 进气格栅与保险杠；点门外把手开关车门，门内侧琥珀色按钮升降车窗，开门可见内饰座椅与方向盘）+ 空腔货箱（后双开门可点击开合或勾选面板，开门可见木地板内衬）+ 车架与六轮，车灯可开关、漫游走近按 F 可上车驾驶（WASD 行驶，按 C 切第一人称后 E 可开关车门 / 车窗，位置与朝向写回方案）。2D 俯视同步画驾驶室 / 货箱 / 车轮 / 前后灯，车门 / 货箱门开启时同步画开门。车头朝本地朝向（0° 指向画面右方），可改车长 / 车宽 / 车高（默认 6800×2400×3100mm）、车门玻璃 / 前挡玻璃不透明度（5%~100%）、驾驶室车身色、货箱颜色与材质（金属 / 玻璃半透明 / 木质，选色时 2D / 3D 同步实时预览）、驾驶室内饰颜色；整车挡人。', 'Truck: click to place a box-van truck — the 3D model has a cab-over cab (paint colour, clear windshield and side windows, grille and bumper; click the outer door handle to open / close, the amber inside button lowers / raises the window, open doors reveal seats and a steering wheel) and a hollow cargo box with double rear doors (click to open / close or tick the panel; open doors reveal the plywood floor), chassis and six wheels; headlights toggle and F near the cab gets in to drive (WASD, press C for 1st person to use E on the inside handles / window buttons, position and heading saved back). The 2D plan mirrors cab / box / wheels / lamps and open doors. The nose follows the heading (0° = screen right); edit length / width / height (default 6800×2400×3100 mm), cab window / windshield opacity (5–100%), cab colour and cargo colour / material (metal / translucent glass / wood, with live 2D / 3D preview while picking a colour) and cab interior colour. Blocks walking in 3D.']
       }
     };
     const CAR_COLORS = { white: '#e9ecee', black: '#2b3035', silver: '#b8c0c6', grey: '#79848c', blue: '#2c4f78', red: '#ae3030' };   // 轿车车身色：2D 填充与 3D 车漆共用
     const carColor = e => CAR_COLORS[e.color] || e.color || CAR_COLORS.white;   // 车身色：旧方案枚举键映射色板，新值（面板颜色选择器写入的 hex）直接使用
+    const boxColor = e => CAR_COLORS[e.boxColor] || e.boxColor || '#dfe3e6';    // 货箱颜色：旧枚举键兼容，新值为面板写入的 hex
+    const cargoMat = e => ['metal', 'glass', 'wood'].includes(e.boxMat) ? e.boxMat : 'metal';   // 货箱材质：金属 / 玻璃 / 木质，旧方案默认金属
     const CAR_INTERIORS = {                                                                  // 轿车内饰样式：座椅 / 仪表台 / 门板主色 + 地毯色
       black: { seat: '#3b4249', carpet: '#252a2f' }, beige: { seat: '#b9aa91', carpet: '#8f8270' },
       grey: { seat: '#8b9196', carpet: '#666c71' }, brown: { seat: '#7a5a44', carpet: '#513c2e' }, red: { seat: '#7e3036', carpet: '#522127' }
+    };
+    const intColor = e => /^#[0-9a-f]{6}$/i.test(e.intColor || '') ? e.intColor : (CAR_INTERIORS[e.int] || CAR_INTERIORS.black).seat;   // 内饰颜色：面板 hex 优先，旧内饰样式兼容映射到色板
+    const intDark = hex => {                                                                                                      // 地毯 / 内衬：主色压暗（纯 hex 运算，模块外的本脚本拿不到 THREE）
+      const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#252a2f';
+      const n = parseInt(m[1], 16), f = v => Math.max(0, Math.min(255, Math.round(v * .72))).toString(16).padStart(2, '0');
+      return '#' + f(n >> 16 & 255) + f(n >> 8 & 255) + f(n & 255);
     };
     function parkRows(e) {                                                       // 停车场配套的通用属性行（尺寸 / 参数 / 开关 / 朝向 / 位置）
       const p = PARK_EXT[e.type]; if (!p) return '';
@@ -8168,7 +8189,7 @@
         boards.forEach((b, i) => { os += `<option value="${b.id}" ${String(e.linkBoard || '') === String(b.id) ? 'selected' : ''}>${tr('油价牌', 'Price board')} ${i + 1}</option>`; });
         r += `<label>${tr('联动油价牌', 'Linked price board')}<select id="fx_linkBoard">${os}</select></label>`;
       }
-      (p.cols || []).forEach(([k, zh, en]) => r += `<label title="${tr('单独颜色：2D 俯视与 3D 车漆同步换色', 'Custom paint: both the 2D plan and the 3D body follow')}">${tr(zh, en)}<input type="color" id="fx_${k}" value="${carColor(e)}"></label>`);
+      (p.cols || []).forEach(([k, zh, en, dft]) => { const cv = k === 'color' ? carColor(e) : (CAR_COLORS[e[k]] || e[k] || dft || '#dfe3e6'); r += `<label title="${tr('单独颜色：拖动即时预览，2D 与 3D 同步换色', 'Custom colour: drag to preview, both 2D and 3D follow')}">${tr(zh, en)}<input type="color" id="fx_${k}" value="${cv}"></label>`; });
       (p.sels || []).forEach(([k, zh, en, opts]) => {
         r += `<label>${tr(zh, en)}<select id="fx_${k}">${opts.map(([v, z2, e2]) => `<option value="${v}" ${(e[k] || opts[0][0]) === v ? 'selected' : ''}>${tr(z2, e2)}</option>`).join('')}</select></label>`;
       });
@@ -8203,19 +8224,20 @@
           mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e[k] = Math.max(mn, Math.min(mx, v)); });
         };
       });
-      (p.cols || []).forEach(([k]) => {                              // 车身色：拖动选色即时预览——直接改带标记的车漆材质 + 刷新 2D，松手才固化进撤销历史
+      (p.cols || []).forEach(([k]) => {                              // 颜色：拖动选色即时预览——直接改带标记的专属材质 + 刷新 2D，松手才固化进撤销历史
         const el = $('#fx_' + k); if (!el) return;
+        const tag = k === 'boxColor' ? 'cargoPaintId' : k === 'intColor' ? 'intPaintId' : 'carPaintId';   // 货箱 / 内饰 / 车漆分开标记，互不串色
         let before = null;
         el.oninput = () => {
           const e = (state.extras || []).find(x => x.id === id); if (!e) return;
           if (!before) before = snap();
           e[k] = el.value; markDirty(); scheduleAutoSave(); renderNotes(); renderSel();   // renderNotes 才真正把 renderExtras2 的 SVG 写进 DOM，2D 才能跟着实时变色
           const sc = window.View3D?.__dbg?.scene;
-          if (sc) sc.traverse(o => { const m = o.material; if (m && m.carPaintId === id) m.color.set(el.value); });   // 只换车漆材质，不整场景重建
+          if (sc) sc.traverse(o => { const m = o.material; if (m && m[tag] === id) m.color.set(k === 'intColor' && m.intShade ? intDark(el.value) : el.value); });   // 只换标记材质；深色内衬按同色系压暗，拖动预览与重建后一致
         };
         el.onchange = () => { if (before) { commit(before); before = null; } renderNotes(); renderSel(); };   // 选定后进撤销历史并 bump stateRev（3D 重建归一化材质）
       });
-      (p.sels || []).forEach(([k]) => { const el = $('#fx_' + k); if (el) el.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e[k] = el.value; }); });
+      (p.sels || []).forEach(([k]) => { const el = $('#fx_' + k); if (el) el.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e[k] = el.value; }); });   // 货箱材质等离散选项：mutate 走正常撤销 + 3D 重建
       if (e0.type === 'facFuelPump') { const el = $('#fx_linkBoard'); if (el) el.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.linkBoard = el.value; }); }
       (p.texts || []).forEach(([k]) => { const el = $('#fx_' + k); if (el) el.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e[k] = (el.value || 'A').slice(0, 3); }); });
       (p.chks || []).forEach(([k]) => {
@@ -8286,7 +8308,7 @@
     const dpSizeRange = t => t === 'sprinkler' ? [20, 80] : t === 'waterRiser' ? [5, 2000] : t === 'hydrantIn' ? [400, 1500]
       : t === 'floorDrain' ? [40, 150] : t === 'ventCap' ? [50, 200] : t === 'dpTerminal' ? [20, 150]
         : t === 'manifold' ? [200, 3000] : t === 'drainpipe' ? [5, 2000] : t === 'spout' || DP_FIT_TYPES.includes(t) || t === 'dpRoute' ? [60, 400] : [40, 400];   // 水管管径放开为 5–2000（与属性面板输入一致）
-    const isExtraPt = t => ['spout', 'tiecol', 'chimney', 'tree', 'flag', 'barrier', 'streetlamp', 'solarlamp'].includes(t) || DP_WALL_TYPES.includes(t) || DP_POINT_TYPES.includes(t) || isTraffic(t) || isSecurity(t) || isFacility(t);
+    const isExtraPt = t => ['spout', 'tiecol', 'chimney', 'tree', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan'].includes(t) || DP_WALL_TYPES.includes(t) || DP_POINT_TYPES.includes(t) || isTraffic(t) || isSecurity(t) || isFacility(t);
     const extraRot = e => e && (e.type === 'park' || isCar(e.type) || ['ac', 'solar', 'equip', 'fuelCanopy', 'fuelTank'].includes(e.type)) ? ((+e.rot || 0) % 360) : 0;   // 车位 / 车辆 / 设备平台 / 太阳能 / 设备基础 / 加油棚 / 储油罐：随朝向旋转（包围盒 / 手柄同步）
     function unrotPoint(x, y, cx, cy, deg) {                                                  // 屏幕坐标逆旋转到构件局部坐标（SVG 屏幕 y 向下）
       if (!deg) return { x, y };
@@ -8823,6 +8845,26 @@
             inner = `<circle cx="${e.x}" cy="${e.y}" r="${Math.max(30, r * .5)}" fill="${col}" stroke="none"/>
               <line x1="${e.x}" y1="${e.y}" x2="${e.x}" y2="${e.y - fs2}" stroke="${col}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
               <polygon points="${ox},${oy} ${p1[0]},${p1[1]} ${p2[0]},${p2[1]}" fill="${col}" fill-opacity=".55" stroke="${col}" stroke-width=".8" vector-effect="non-scaling-stroke"/>`;
+          } else if (e.type === 'deskfan') {                 // 台式风扇俯视：圆形网罩 + 三叶转子 + 底座 + 机头开关按钮（开 / 关一眼可见，转子随开关与风速转动）
+            const R = Math.max(150, (+e.w || 320) / 2);
+            const a = Math.round((+e.rot || 0) % 360), rad = a * Math.PI / 180;
+            const on2 = e.on !== false, spd = Math.max(1, Math.min(3, +e.speed || 2));
+            const swCol = on2 ? '#3cc46e' : '#9a958a';
+            const ux = Math.cos(rad), uy = Math.sin(rad);
+            const bx = e.x - ux * R * 1.35, by = e.y - uy * R * 1.35;
+            const blades = [0, 120, 240].map(k => {
+              const c2 = Math.cos((a + k) * Math.PI / 180), s2 = Math.sin((a + k) * Math.PI / 180);
+              const pt = (u, v) => `${(e.x + u * c2 - v * s2).toFixed(1)},${(e.y + u * s2 + v * c2).toFixed(1)}`;
+              return `<polygon points="${pt(R * .12, -R * .1)} ${pt(R * .8, -R * .2)} ${pt(R * .72, R * .16)} ${pt(R * .12, R * .1)}" fill="${col}" fill-opacity=".7" stroke="${col}" stroke-width=".8" vector-effect="non-scaling-stroke"/>`;
+            }).join('');
+            inner = `<circle cx="${e.x}" cy="${e.y}" r="${R * 1.5}" fill="transparent" stroke="none"/>`
+              + `<ellipse cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" rx="${(R * .72).toFixed(1)}" ry="${(R * .42).toFixed(1)}" fill="${col}" fill-opacity=".2" stroke="${col}" stroke-width="1" transform="rotate(${a} ${bx.toFixed(1)} ${by.toFixed(1)})" vector-effect="non-scaling-stroke"/>`
+              + `<circle cx="${e.x}" cy="${e.y}" r="${R}" fill="${on2 ? col : '#8d8b85'}" fill-opacity=".1" stroke="${col}" stroke-width="${on ? 2 : 1.2}" vector-effect="non-scaling-stroke"/>`
+              + `<circle cx="${e.x}" cy="${e.y}" r="${R * .88}" fill="none" stroke="${col}" stroke-opacity=".55" stroke-width=".9" vector-effect="non-scaling-stroke"/>`
+              + `<g pointer-events="none">${blades}${on2 ? `<animateTransform attributeName="transform" type="rotate" from="${a} ${e.x} ${e.y}" to="${a + 360} ${e.x} ${e.y}" dur="${(2.4 / spd).toFixed(2)}s" repeatCount="indefinite"/>` : ''}</g>`
+              + `<circle cx="${e.x}" cy="${e.y}" r="${(R * .17).toFixed(1)}" fill="${col}" stroke="#fff" stroke-width=".8" vector-effect="non-scaling-stroke"/>`
+              + `<circle cx="${(e.x + ux * R * 1.12).toFixed(1)}" cy="${(e.y + uy * R * 1.12).toFixed(1)}" r="${(R * .16).toFixed(1)}" fill="${swCol}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>`
+              + `<text x="${(e.x + ux * R * 1.12).toFixed(1)}" y="${(e.y + uy * R * 1.12 - R * .3).toFixed(1)}" font-size="${Math.max(60, R * .32).toFixed(0)}" text-anchor="middle" fill="${swCol}" pointer-events="none">${on2 ? '开' : '关'}</text>`;
           } else if (e.type === 'streetlamp' || e.type === 'solarlamp') {   // 路灯 / 太阳能路灯俯视：底座圆 + 悬臂 + 灯头（按样式，亮 / 灭两态）
             const st = e.style || 'single', a = ((+e.rot || 0) % 360) * Math.PI / 180;
             const R = Math.max(150, r * 1.5), lit = e.on !== false && (!isSolarLamp(e.type) || (e.battery ?? 0) > 0);
@@ -8965,12 +9007,15 @@
                 const A0 = Pxy(x1, y1), B0 = Pxy(x2, y2);
                 return `<line x1="${A0[0].toFixed(1)}" y1="${A0[1].toFixed(1)}" x2="${B0[0].toFixed(1)}" y2="${B0[1].toFixed(1)}" stroke="${stroke}" stroke-width="${sw}"${op != null ? ` stroke-opacity="${op}"` : ''} vector-effect="non-scaling-stroke"/>`;
               };
-              const paint = carColor(e), glass = '#3d5b73', boxCol = '#dfe3e6';
+              const paint = carColor(e), glass = '#3d5b73';
               const edge = on ? '#b5653a' : '#4b565e', ew = on ? 2 : 1.3;
+              const bm = cargoMat(e), boxCol = boxColor(e), boxFo = bm === 'glass' ? .5 : .97, boxEdge = bm === 'glass' ? '#6f93a8' : edge;
               const cabL = Math.max(1600, Math.min(L * .3, 2300)), cabX0 = L2 - cabL, gap = 120;
               inner = face([[-L2 - 160, -W2 - 160], [L2 + 160, -W2 - 160], [L2 + 160, W2 + 160], [-L2 - 160, W2 + 160]], 'transparent', 0, null)   // 透明命中带
                 + face([[-L2 + 70, -W2 + 90], [L2 + 70, -W2 + 90], [L2 + 70, W2 + 90], [-L2 + 70, W2 + 90]], '#000', .10, null);              // 落影
-              inner += rect((-L2 + cabX0 - gap) / 2, 0, cabX0 - gap + L2, Wd * .96, boxCol, .97, edge, ew)                          // 厢式货箱
+              inner += rect((-L2 + cabX0 - gap) / 2, 0, cabX0 - gap + L2, Wd * .96, boxCol, boxFo, boxEdge, ew)               // 厢式货箱：颜色 / 材质由面板决定（玻璃半透明）
+                + (bm === 'wood' ? [-1, 0, 1].map(i => line(-L2 + 200, i * Wd * .26, cabX0 - gap - 120, i * Wd * .26, '#7b5a3c', 1, .42)).join('') : '')   // 木质：顺车身方向板缝
+                + (bm === 'metal' ? line(-L2 + 240, -W2 * .42, cabX0 - gap - 140, -W2 * .42, '#ffffff', 1.4, .38) : '')      // 金属：一条高光
                 + line(-L2 + 300, 0, -L2 + 70, 0, '#4b565e', 1.2, .8)                                                        // 货箱后双开门中缝
                 + face([[cabX0, -W2 * .94], [L2 - 90, -W2 * .94], [L2, -W2 * .78], [L2, W2 * .78], [L2 - 90, W2 * .94], [cabX0, W2 * .94]], paint, .96, edge, ew)   // 平头驾驶室：前角略收
                 + line(L2 - 280, -W2 * .88, L2 - 280, W2 * .88, '#2f383f', 1.6, .85);                                            // 前风挡
@@ -10182,6 +10227,10 @@
           } else if (isExtraPt(it.type) && !isCar(it.type)) {   // 轿车 / 越野车按旋转矩形走下面的四角手柄分支（与「车位」一致）
             const r = Math.max(60, (+it.w || 100) / 2);
             s += `<circle cx="${it.x}" cy="${it.y}" r="${r}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
+            if (it.type === 'deskfan') {                           // 台式风扇：虚线指示送风朝向，开关按钮状态已在 2D 符号上标出
+              const fa = ((+it.rot || 0) % 360) * Math.PI / 180, fr = r + 150;
+              s += `<line x1="${it.x}" y1="${it.y}" x2="${(it.x + Math.cos(fa) * fr).toFixed(1)}" y2="${(it.y + Math.sin(fa) * fr).toFixed(1)}" ${A} stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>`;
+            }
             if (isStreetLamp(it.type)) {                           // 路灯：高亮圈覆盖悬臂，并画一个端点手柄指示朝向
               const arm = Math.max(200, +it.arm || 2000), a = ((+it.rot || 0) % 360) * Math.PI / 180;
               const rr = Math.max(arm, r) + 120;
@@ -10597,6 +10646,7 @@
       if (t === 'barrier') return { ...base, w: 500, h: 750, style: 'cone', rot: 0 };   // 路障：默认交通锥（底宽 500 / 高 750），样式与朝向可在面板改
       if (t === 'streetlamp') { const s = LAMP_STYLES.single; return { ...base, w: s.w, h: s.h, arm: s.arm, style: 'single', rot: 0, on: true, r: 12000 }; }   // 路灯：默认单臂路灯、默认开灯，r=夜景照亮半径（mm）；样式 / 尺寸 / 朝向 / 开关可在面板改
       if (t === 'solarlamp') { const s = SOLAR_LAMP; return { ...base, w: s.w, h: s.h, arm: s.arm, style: 'single', rot: 0, on: true, r: s.r, battery: s.battery, charge: s.charge, drain: s.drain }; }   // 太阳能路灯：额外带电量 / 充放电速度（%/秒）
+      if (t === 'deskfan') return { ...base, w: 320, h: 780, rot: 0, on: true, speed: 2 };   // 台式风扇：网罩直径 w、机头中心高 h、朝向 rot、开关 on、风速 1~3 档
       if (t === 'traflight') return { ...base, w: 140, h: 4500, rot: 0, sig: 'red', auto: true };   // 交通信号灯：杆径 / 杆高 / 朝向 / 当前信号 / 自动轮播
       if (t === 'facCrosswalk') return { ...base, w: FACILITY_DEFS[t].w, d: FACILITY_DEFS[t].h, h: 12, n: 6, rot: 0 };   // 斑马线：宽 w × 进深 d、条纹数 n，h=标线厚度（12mm）
       if (t === 'facFlashBeacon') { const s = SOLAR_BEACON; return { ...base, w: FACILITY_DEFS[t].w, h: FACILITY_DEFS[t].h, rot: 0, battery: s.battery, charge: s.charge, drain: s.drain }; }   // 太阳能爆闪灯：带电量 / 充放电速度（%/秒）
@@ -10691,10 +10741,10 @@
       } else if (isFacility(e.type) && PARK_EXT[e.type]) {          // 停车场配套：通用面板（尺寸 / 参数 / 开关 / 朝向 / 位置）
         rows += parkRows(e);
       } else if (pt) {
-        const wl = e.type === 'manifold' ? tr('集管长', 'Header length') : e.type === 'tree' ? tr('冠幅', 'Canopy') : e.type === 'flag' ? tr('杆径', 'Pole ⌀') : e.type === 'barrier' ? tr('底宽', 'Base width') : isStreetLamp(e.type) ? tr('杆径', 'Pole ⌀') : e.type === 'traflight' ? tr('杆径', 'Pole ⌀') : isTrafficSign(e.type) ? tr('板宽', 'Board width') : isFacility(e.type) ? (e.type === 'facCrosswalk' || e.type === 'facGuardBooth' || e.type === 'facLoopDetector' ? tr('宽度', 'Width') : e.type === 'facBarrierGate' ? tr('闸杆长', 'Arm length') : e.type === 'facPayMachine' ? tr('机身宽', 'Width') : e.type === 'facPlateCam' || e.type === 'facLaneLight' ? tr('杆径', 'Pole ⌀') : e.type === 'facHeightGate' || e.type === 'facSpeedBump' ? tr('长度', 'Length') : e.type === 'facBusStop' ? tr('站牌宽', 'Board width') : tr('直径', 'Diameter')) : e.type === 'tiecol' ? tr('长（X 向）', 'Length (X)') : e.type === 'chimney' ? tr('边长', 'Size') : tr('直径', 'Diameter');
-        const hl = e.type === 'tree' ? tr('树高', 'Tree height') : e.type === 'chimney' ? tr('出屋面高', 'Above roof') : e.type === 'facGuardBooth' ? tr('高度', 'Height') : e.type === 'facBarrierGate' ? tr('机箱高', 'Box height') : e.type === 'facPayMachine' ? tr('高度', 'Height') : e.type === 'facLoopDetector' ? tr('线框厚', 'Loop thickness') : isStreetLamp(e.type) || isTraffic(e.type) ? tr('杆高', 'Pole height') : tr('高度', 'Height');
+        const wl = e.type === 'deskfan' ? tr('网罩直径', 'Head ⌀') : e.type === 'manifold' ? tr('集管长', 'Header length') : e.type === 'tree' ? tr('冠幅', 'Canopy') : e.type === 'flag' ? tr('杆径', 'Pole ⌀') : e.type === 'barrier' ? tr('底宽', 'Base width') : isStreetLamp(e.type) ? tr('杆径', 'Pole ⌀') : e.type === 'traflight' ? tr('杆径', 'Pole ⌀') : isTrafficSign(e.type) ? tr('板宽', 'Board width') : isFacility(e.type) ? (e.type === 'facCrosswalk' || e.type === 'facGuardBooth' || e.type === 'facLoopDetector' ? tr('宽度', 'Width') : e.type === 'facBarrierGate' ? tr('闸杆长', 'Arm length') : e.type === 'facPayMachine' ? tr('机身宽', 'Width') : e.type === 'facPlateCam' || e.type === 'facLaneLight' ? tr('杆径', 'Pole ⌀') : e.type === 'facHeightGate' || e.type === 'facSpeedBump' ? tr('长度', 'Length') : e.type === 'facBusStop' ? tr('站牌宽', 'Board width') : tr('直径', 'Diameter')) : e.type === 'tiecol' ? tr('长（X 向）', 'Length (X)') : e.type === 'chimney' ? tr('边长', 'Size') : tr('直径', 'Diameter');
+        const hl = e.type === 'deskfan' ? tr('机头高度', 'Head height') : e.type === 'tree' ? tr('树高', 'Tree height') : e.type === 'chimney' ? tr('出屋面高', 'Above roof') : e.type === 'facGuardBooth' ? tr('高度', 'Height') : e.type === 'facBarrierGate' ? tr('机箱高', 'Box height') : e.type === 'facPayMachine' ? tr('高度', 'Height') : e.type === 'facLoopDetector' ? tr('线框厚', 'Loop thickness') : isStreetLamp(e.type) || isTraffic(e.type) ? tr('杆高', 'Pole height') : tr('高度', 'Height');
         rows += `${e.type === 'streetlamp' ? `<label>${tr('路灯类型', 'Lamp type')}<select id="exLampType">${STREET_LAMP_TYPES.map(([v, zh, en]) => `<option value="${v}" ${(e.style || 'single') === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('')}</select></label>` : ''}
-          <label>${wl} (mm)<input type="number" id="exW" value="${Math.round(e.w ?? 100)}" min="${e.type === 'drainpipe' || e.type === 'waterRiser' ? 5 : e.type === 'sprinkler' ? 20 : e.type === 'hydrantIn' ? 400 : e.type === 'manifold' ? 200 : 60}" max="${isStreetLamp(e.type) ? 800 : isFacility(e.type) ? 20000 : e.type === 'drainpipe' || e.type === 'waterRiser' ? 2000 : e.type === 'hydrantIn' ? 1500 : e.type === 'manifold' ? 3000 : 4000}" step="10"></label>
+          <label>${wl} (mm)<input type="number" id="exW" value="${Math.round(e.w ?? 100)}" min="${e.type === 'drainpipe' || e.type === 'waterRiser' ? 5 : e.type === 'sprinkler' ? 20 : e.type === 'hydrantIn' ? 400 : e.type === 'manifold' ? 200 : 60}" max="${e.type === 'deskfan' ? 1200 : isStreetLamp(e.type) ? 800 : isFacility(e.type) ? 20000 : e.type === 'drainpipe' || e.type === 'waterRiser' ? 2000 : e.type === 'hydrantIn' ? 1500 : e.type === 'manifold' ? 3000 : 4000}" step="10"></label>
           ${e.type === 'tiecol' ? `<label>${tr('宽（Y 向）', 'Width (Y)')} (mm)<input type="number" id="exD" value="${Math.round(e.d ?? e.w ?? 240)}" min="60" max="4000" step="10"></label>` : ''}
           ${e.type === 'facCrosswalk' || e.type === 'facGuardBooth' || e.type === 'facLoopDetector' ? `<label>${tr('进深', 'Depth')} (mm)<input type="number" id="exD" value="${Math.round(e.d ?? (e.type === 'facGuardBooth' ? 2000 : 3000))}" min="${e.type === 'facLoopDetector' ? 400 : 500}" max="20000" step="100"></label>` : ''}
           ${e.type === 'facCrosswalk' ? `<label>${tr('条纹数', 'Stripes')}<input type="number" id="exN" value="${Math.round(e.n ?? 6)}" min="2" max="20" step="1"></label>`
@@ -10714,6 +10764,9 @@
               <label>${tr('夜晚耗电速度', 'Night drain rate')} (%/s)<input type="number" id="exDrain" value="${+(e.drain ?? 1.2)}" min="0.1" max="20" step="0.1"></label>
             </div>`;
             })() : ''}` : ''}
+          ${e.type === 'deskfan' ? `<label>${tr('风速', 'Speed')}<select id="exFanSpeed">${[[1, tr('1 档 · 柔风', '1 · Low')], [2, tr('2 档 · 中风', '2 · Medium')], [3, tr('3 档 · 强风', '3 · High')]].map(([v, t]) => `<option value="${v}" ${(+e.speed || 2) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+            <label title="${tr('送风朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Airflow direction; press R to rotate 90° when selected (Shift reverses)')}">${tr('转向', 'Angle')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+            <label class="chk"><input type="checkbox" id="exOn" ${e.on !== false ? 'checked' : ''}> ${tr('风扇开关（3D 点机头顶部开关按钮也可切换）', 'Fan on (click the switch on the head in 3D)')}</label>` : ''}
           ${e.type === 'facFlashBeacon' ? (() => {
             const b = Math.max(0, Math.min(100, +e.battery ?? 60)), bc = b < 20 ? '#e5484d' : b < 50 ? '#e8b44a' : '#3cc46e'; return `<div class="full" style="margin-top:6px">
             <div style="display:flex;justify-content:space-between;align-items:center"><b>${tr('电池电量', 'Battery')}</b><span id="exBatteryVal">${Math.round(b)}%</span></div>
@@ -10832,16 +10885,17 @@
                                                                     : e.type === 'facPayMachine' ? tr('收费/刷卡机点击放置：3D 为立柱机箱 + 操作屏，2D 俯视为机箱方块；右侧可改机身宽 / 高 / 朝向。', 'Payment machine: a pedestal box with a screen in 3D, box symbol in 2D; edit width / height / angle in the panel.')
                                                                       : e.type === 'barrier' ? tr('路障点击放置，右侧可切换交通锥 / 水马 / 铁马 / 石墩；2D 按样式画符号，3D 生成对应模型并可设朝向，四种样式在漫游中均可挡人。', 'Barrier: click to place, switch cone / water / steel horse / concrete block in the panel; 2D symbols and 3D models follow the style, all four block walking.')
                                                                         : e.type === 'solarlamp' ? tr('太阳能路灯白天靠顶部光伏板充电，切入夜景自动开灯并持续耗电，电量耗尽自动熄灭（白天可再充满）；红色指示灯一直闪烁。3D 点灯杆可手动开 / 关，没电时无法开灯。右侧可改当前电量、白天充电速度与夜晚耗电速度，以及杆高 / 杆径 / 悬臂长 / 朝向 / 照亮半径。', 'Solar street lamp charges through the roof panel by day, switches on automatically at night and drains the battery, then switches off when empty (rechargeable next day). The red indicator keeps blinking. Click the pole in 3D to toggle; it cannot be switched on with an empty battery. Edit battery level, day charge / night drain rates, height / pole / arm / angle / light radius in the panel.')
-                                                                          : e.type === 'streetlamp' ? tr('路灯点击放置，右侧可切换单臂 / 双臂 / 庭院灯 / 高杆灯；2D 俯视画底座与悬臂灯头（亮灯暖黄、灭灯灰暗），3D 生成锥形灯杆与发光灯头。3D 里点击灯杆可开 / 关，切换到夜景会自动开灯并照亮周围（夜景中仍可手动关）；杆高 / 杆径 / 悬臂长 / 朝向 / 照亮半径均可改。', 'Street lamp: click to place, switch single-arm / double-arm / courtyard / high-mast; 2D plan shows base and glowing head, 3D builds a tapered pole with glowing head. Click the pole in 3D to toggle; switching to night mode automatically turns lamps on and lights the surroundings (can still be switched off manually at night). Edit height / pole / arm / angle / light radius.')
-                                                                            : e.type === 'traflight' ? tr('交通信号灯点击放置，默认每 4 秒自动轮播红 / 绿 / 黄（面板可关）。3D 里点击灯杆可立即切换信号，杆顶灯箱三灯与 2D 俯视状态点同步显示当前信号。杆径 / 杆高 / 朝向 / 当前信号均可在右侧改。', 'Traffic light: click to place; auto-cycles red / green / yellow every 4s (toggle in panel). Click the pole in 3D to cycle the signal immediately; the three-lamp head and the 2D status dots follow. Edit pole / height / angle / signal in the panel.')
-                                                                              : isTrafficSign(e.type) ? tr('交通标志点击放置：杆顶挂图形牌面，牌面图案按类型绘制（直行 / 左转 / 右转 / 掉头箭头、限速值、停车让行、禁止驶入、注意行人、蓝底指路文字）。2D 俯视画杆点与牌面条带及示意字符。杆高 / 板宽 / 朝向在右侧改，限速标志可改限速值，指路牌可改牌面文字。', 'Traffic sign: click to place; a graphic plate on a pole, the face drawn by type (straight / left / right / U-turn arrows, speed value, stop, no entry, pedestrian warning, blue guide text). 2D shows the pole and the plate band with a glyph. Edit height / width / angle; speed limit value and board text are editable.')
-                                                                                : e.type === 'tree' ? tr('景观树点击放置，2D 画双层树冠，3D 为树干与球状树冠。', 'Landscape tree with a spherical canopy in 3D.')
-                                                                                  : PARK_EXT[e.type] ? tr(...PARK_EXT[e.type].tip)
-                                                                                    : e.type === 'dpRoute' ? tr('连续画管：点起点后逐点拐弯，双击 / Enter 结束；2D 按管径画折线管路并在转角画接头圆点，3D 生成空心管段并按坡度抬升。右侧可改管径 / 底标高 / 坡度，长度按折线逐段计算并计入工程量表。', 'Pipe run: click the start, then each corner, double-click / Enter to finish; 2D shows the polyline with joint dots, 3D builds hollow segments rising with the slope. Edit diameter / base level / slope; total length is counted in the quantity table.')
-                                                                                      : DP_WALL_TYPES.includes(e.type) || DP_POINT_TYPES.includes(e.type) ? tr('给排水构件：贴墙类自动吸附距墙面 30mm，尺寸 / 底标高可改；雨水斗自动关联最近雨水管，分水器可改支路数。面板下方显示净高（不足 100mm 会提示），工程量表按管径分类统计。', 'Plumbing object: wall-mounted types snap 30 mm off the wall; edit size / base level. Rain inlets link to the nearest downspout, manifolds have editable branch counts. Clearance is shown below (warning under 100 mm), and lengths are counted by diameter in the quantity table.')
-                                                                                        : DP_FIT_TYPES.includes(e.type) ? tr('管件点击墙边放置，强制吸附到距墙面 30mm 处，支管 / 出水口朝墙外：三通带水平支管、90°弯上竖后转横、45°弯斜向上、蓄水弯为 S 弯水封。直径 / 高度在右侧改，拖动时保持贴墙滑动。', 'Fitting: click beside a wall to place — always snaps 30 mm off the wall, branch / outlet facing away: tee has a horizontal branch, 90° turns up then out, 45° angles up diagonally, trap is an S-bend water seal. Edit diameter / height in the panel; dragging keeps it sliding along walls.')
-                                                                                          : e.type === 'drainpipe' ? tr('水管点击墙边放置，强制吸附到距墙面 30mm 处，每隔 1 米一道固定卡扣（卡箍 + 连接臂 + 墙面背板），卡扣始终朝墙。竖向立管默认与所在墙同高。给水 / 排水通用，直径 / 高度 / 底标高 / 俯仰在右侧改，拖动时保持贴墙滑动。', 'Water pipe: click to place — always snaps 30 mm off the nearest wall face, a fixing clamp (ring + arm + wall plate) every 1 m facing the wall. Vertical riser matches the wall height by default. Edit diameter / height / base level / pitch in the panel; dragging keeps it sliding along walls.')
-                                                                                            : tr('雨水管贴墙布置，2D 为圆加十字，3D 为竖向落水管；可拖动整体移动。', 'Downspout: circle in 2D, vertical pipe in 3D.');
+                                                                          : e.type === 'deskfan' ? tr('台式风扇点击放置：2D 俯视画圆形网罩与旋转三叶扇，机头旁的绿色 / 灰色圆点显示开 / 关；3D 为圆盘底座 + 立柱 + 网罩机头 + 三叶转子，机头顶部有开关按钮，点机头顶部开关按钮开 / 关（漫游按 E），扇叶按风速转动。右侧可改风速 / 网罩直径 / 机头高度 / 朝向 / 开关 / 颜色。', 'Desk fan: click to place; 2D plan shows a round grille, spinning three-blade rotor and a green / grey switch dot; 3D builds a disc base, stem, grille head and rotor with a switch on top of the head. Click the switch on the head to toggle (E in walk); blades spin at the chosen speed. Edit speed / head diameter / height / angle / on-off / colour in the panel.')
+                                                                            : e.type === 'streetlamp' ? tr('路灯点击放置，右侧可切换单臂 / 双臂 / 庭院灯 / 高杆灯；2D 俯视画底座与悬臂灯头（亮灯暖黄、灭灯灰暗），3D 生成锥形灯杆与发光灯头。3D 里点击灯杆可开 / 关，切换到夜景会自动开灯并照亮周围（夜景中仍可手动关）；杆高 / 杆径 / 悬臂长 / 朝向 / 照亮半径均可改。', 'Street lamp: click to place, switch single-arm / double-arm / courtyard / high-mast; 2D plan shows base and glowing head, 3D builds a tapered pole with glowing head. Click the pole in 3D to toggle; switching to night mode automatically turns lamps on and lights the surroundings (can still be switched off manually at night). Edit height / pole / arm / angle / light radius.')
+                                                                              : e.type === 'traflight' ? tr('交通信号灯点击放置，默认每 4 秒自动轮播红 / 绿 / 黄（面板可关）。3D 里点击灯杆可立即切换信号，杆顶灯箱三灯与 2D 俯视状态点同步显示当前信号。杆径 / 杆高 / 朝向 / 当前信号均可在右侧改。', 'Traffic light: click to place; auto-cycles red / green / yellow every 4s (toggle in panel). Click the pole in 3D to cycle the signal immediately; the three-lamp head and the 2D status dots follow. Edit pole / height / angle / signal in the panel.')
+                                                                                : isTrafficSign(e.type) ? tr('交通标志点击放置：杆顶挂图形牌面，牌面图案按类型绘制（直行 / 左转 / 右转 / 掉头箭头、限速值、停车让行、禁止驶入、注意行人、蓝底指路文字）。2D 俯视画杆点与牌面条带及示意字符。杆高 / 板宽 / 朝向在右侧改，限速标志可改限速值，指路牌可改牌面文字。', 'Traffic sign: click to place; a graphic plate on a pole, the face drawn by type (straight / left / right / U-turn arrows, speed value, stop, no entry, pedestrian warning, blue guide text). 2D shows the pole and the plate band with a glyph. Edit height / width / angle; speed limit value and board text are editable.')
+                                                                                  : e.type === 'tree' ? tr('景观树点击放置，2D 画双层树冠，3D 为树干与球状树冠。', 'Landscape tree with a spherical canopy in 3D.')
+                                                                                    : PARK_EXT[e.type] ? tr(...PARK_EXT[e.type].tip)
+                                                                                      : e.type === 'dpRoute' ? tr('连续画管：点起点后逐点拐弯，双击 / Enter 结束；2D 按管径画折线管路并在转角画接头圆点，3D 生成空心管段并按坡度抬升。右侧可改管径 / 底标高 / 坡度，长度按折线逐段计算并计入工程量表。', 'Pipe run: click the start, then each corner, double-click / Enter to finish; 2D shows the polyline with joint dots, 3D builds hollow segments rising with the slope. Edit diameter / base level / slope; total length is counted in the quantity table.')
+                                                                                        : DP_WALL_TYPES.includes(e.type) || DP_POINT_TYPES.includes(e.type) ? tr('给排水构件：贴墙类自动吸附距墙面 30mm，尺寸 / 底标高可改；雨水斗自动关联最近雨水管，分水器可改支路数。面板下方显示净高（不足 100mm 会提示），工程量表按管径分类统计。', 'Plumbing object: wall-mounted types snap 30 mm off the wall; edit size / base level. Rain inlets link to the nearest downspout, manifolds have editable branch counts. Clearance is shown below (warning under 100 mm), and lengths are counted by diameter in the quantity table.')
+                                                                                          : DP_FIT_TYPES.includes(e.type) ? tr('管件点击墙边放置，强制吸附到距墙面 30mm 处，支管 / 出水口朝墙外：三通带水平支管、90°弯上竖后转横、45°弯斜向上、蓄水弯为 S 弯水封。直径 / 高度在右侧改，拖动时保持贴墙滑动。', 'Fitting: click beside a wall to place — always snaps 30 mm off the wall, branch / outlet facing away: tee has a horizontal branch, 90° turns up then out, 45° angles up diagonally, trap is an S-bend water seal. Edit diameter / height in the panel; dragging keeps it sliding along walls.')
+                                                                                            : e.type === 'drainpipe' ? tr('水管点击墙边放置，强制吸附到距墙面 30mm 处，每隔 1 米一道固定卡扣（卡箍 + 连接臂 + 墙面背板），卡扣始终朝墙。竖向立管默认与所在墙同高。给水 / 排水通用，直径 / 高度 / 底标高 / 俯仰在右侧改，拖动时保持贴墙滑动。', 'Water pipe: click to place — always snaps 30 mm off the nearest wall face, a fixing clamp (ring + arm + wall plate) every 1 m facing the wall. Vertical riser matches the wall height by default. Edit diameter / height / base level / pitch in the panel; dragging keeps it sliding along walls.')
+                                                                                              : tr('雨水管贴墙布置，2D 为圆加十字，3D 为竖向落水管；可拖动整体移动。', 'Downspout: circle in 2D, vertical pipe in 3D.');
       return `<section><h3>${nm}</h3>
     <div class="form">${nameField(e, nm + ' ' + objNo(state.extras, e, q => q.type))}${rows}</div>
     <div class="muted" style="margin-top:8px">${tip}</div>
@@ -10978,6 +11032,11 @@
         upd('exY', (e, v) => e.y = v);
         upd('exArm', (e, v) => e.arm = v, 0, 8000);
         upd('exLR', (e, v) => e.r = v, 500, 60000);
+        if (e0.type === 'deskfan') {
+          const fsel = $('#exFanSpeed'); if (fsel) fsel.onchange = () => mutate(() => {
+            const e = (state.extras || []).find(x => x.id === id); if (e) e.speed = Math.max(1, Math.min(3, +fsel.value || 2));
+          });
+        }
         const eo = $('#exOn'); if (eo) eo.onchange = () => mutate(() => {
           const e = (state.extras || []).find(x => x.id === id); if (!e) return;
           if (eo.checked && isSolarLamp(e.type) && (e.battery ?? 0) <= 0) { eo.checked = false; toast(tr('电量不足，无法开灯', 'Battery empty — cannot switch on')); return; }
@@ -13771,7 +13830,7 @@
           return [Math.min(...xs) - p, Math.min(...ys) - p, Math.max(...xs) + p, Math.max(...ys) + p];
         }
         if (isExtraPt(e.type)) {
-          const r = isStreetLamp(e.type) ? Math.max(600, (+e.arm || 2000) + 400) : Math.max(300, (+e.w || 100) / 2 + 200);
+          const r = e.type === 'deskfan' ? Math.max(400, (+e.w || 320) / 2 + 240) : isStreetLamp(e.type) ? Math.max(600, (+e.arm || 2000) + 400) : Math.max(300, (+e.w || 100) / 2 + 200);
           return [e.x - r, e.y - r, e.x + r, e.y + r];
         }
         return extraBBox(e);
@@ -15990,7 +16049,7 @@
           ui.exClick = now; ui.exPts.push([x, y]); ui.exA = q; ui.exCur = q;
           renderNotes(); return;
         }
-        if (['spout', 'drainpipe', 'tiecol', 'chimney', 'tree', 'flag', 'barrier', 'streetlamp', 'solarlamp'].includes(ui.drawTool) || DP_WALL_TYPES.includes(ui.drawTool) || DP_POINT_TYPES.includes(ui.drawTool) || isTraffic(ui.drawTool) || isSecurity(ui.drawTool) || isFacility(ui.drawTool)) {  // 点式扩展构件：点击放置
+        if (['spout', 'drainpipe', 'tiecol', 'chimney', 'tree', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan'].includes(ui.drawTool) || DP_WALL_TYPES.includes(ui.drawTool) || DP_POINT_TYPES.includes(ui.drawTool) || isTraffic(ui.drawTool) || isSecurity(ui.drawTool) || isFacility(ui.drawTool)) {  // 点式扩展构件：点击放置
           const kind = ui.drawTool, id = uid();
           let q = snapPoint(p, e.shiftKey), wallH = null;
           if (DP_WALL_TYPES.includes(kind)) {                        // 给排水贴墙构件：强制吸附墙体、距墙面 30mm；立管默认与所在墙同高
@@ -16012,15 +16071,16 @@
                   : kind === 'barrier' ? tr('已放路障 · 样式（锥桶 / 水马 / 铁马 / 石墩）/ 尺寸 / 朝向在右侧改', 'Barrier placed · switch style (cone / water / steel horse / concrete block), size and angle in the panel')
                     : kind === 'streetlamp' ? tr('已放路灯 · 切夜景自动开灯，3D 点灯杆可开 / 关；样式 / 杆径 / 杆高 / 悬臂长 / 朝向 / 照亮半径在右侧改', 'Street lamp placed · automatically switches on in night mode, click the pole in 3D to toggle; edit style / pole / height / arm / angle / light radius in the panel')
                       : kind === 'solarlamp' ? tr('已放太阳能路灯 · 白天充电、夜景自动开灯耗电，没电自动灭；红色指示灯闪烁，3D 点灯杆可开 / 关；电量与充放电速度在右侧改', 'Solar street lamp placed · charges by day, auto-on and drains battery at night, switches off when empty; blinking red indicator, click pole in 3D to toggle; edit battery and charge / drain rates in the panel')
-                        : isFacility(kind) ? tr(`已放${extraName({ type: kind })} · 尺寸 / 朝向在右侧改`, `Placed ${extraName({ type: kind })} · edit size / angle in the panel`)
-                          : isSecurity(kind) ? tr(`已放${extraName({ type: kind })} · ${isNVR(kind) ? '在右侧勾选添加的摄像机与连接的显示器' : isMonitor(kind) ? '3D 屏幕会显示所连录像机的实时画面' : '加入录像机后 3D 可实时取景'}`, `Placed ${extraName({ type: kind })} · ${isNVR(kind) ? 'check cameras and monitors in the panel' : isMonitor(kind) ? '3D screen shows live feeds from the connected NVR' : 'add to an NVR for live 3D view'}`)
-                            : isTraffic(kind) ? tr(`已放${extraName({ type: kind })} · 杆高 / 板宽 / 朝向在右侧改` + (kind === 'traflight' ? '，3D 点击信号灯可切换信号' : ''), `Placed ${extraName({ type: kind })} · edit height / width / angle in the panel` + (kind === 'traflight' ? '; click the light in 3D to cycle the signal' : ''))
-                              : kind === 'drainpipe' ? tr('已放水管 · 吸附距墙 30mm，与所在墙同高，每米一道卡扣；直径 / 高度在右侧改', 'Water pipe placed · 30 mm off the wall, wall height by default, a clamp every 1 m; edit diameter / height in the panel')
-                                : DP_FIT_TYPES.includes(kind) ? tr(`已放${extraName({ type: kind })} · 吸附距墙 30mm，支管朝墙外；直径 / 底标高 / 转向在右侧改`, `Placed · snapped 30 mm off the wall, branch facing away; edit diameter / base level / turn in the panel`)
-                                  : kind === 'waterRiser' ? tr('已放给水立管 · 吸附距墙 30mm、与墙同高；管径 / 底标高在右侧改', 'Water riser placed · 30 mm off the wall, wall height by default; edit diameter / base level in the panel')
-                                    : kind === 'rainInlet' && dpLink ? tr('已放雨水斗 · 已自动关联最近的雨水管；口径 / 标高在右侧改', 'Rain inlet placed · linked to nearest downspout; edit size / level in the panel')
-                                      : DP_POINT_TYPES.includes(kind) ? tr(`已放${extraName({ type: kind })} · 尺寸 / 底标高在右侧改`, `Placed · edit size / base level in the panel`)
-                                        : tr('已放雨水管 · 直径 / 高度在右侧改', 'Downspout placed · edit diameter / height in the panel'));
+                        : kind === 'deskfan' ? tr('已放台式风扇 · 3D 点机头顶部开关按钮开 / 关，扇叶随风速转动；风速 / 尺寸 / 朝向在右侧改', 'Desk fan placed · click the head switch in 3D to toggle, blades spin by speed; edit speed / size / angle in the panel')
+                          : isFacility(kind) ? tr(`已放${extraName({ type: kind })} · 尺寸 / 朝向在右侧改`, `Placed ${extraName({ type: kind })} · edit size / angle in the panel`)
+                            : isSecurity(kind) ? tr(`已放${extraName({ type: kind })} · ${isNVR(kind) ? '在右侧勾选添加的摄像机与连接的显示器' : isMonitor(kind) ? '3D 屏幕会显示所连录像机的实时画面' : '加入录像机后 3D 可实时取景'}`, `Placed ${extraName({ type: kind })} · ${isNVR(kind) ? 'check cameras and monitors in the panel' : isMonitor(kind) ? '3D screen shows live feeds from the connected NVR' : 'add to an NVR for live 3D view'}`)
+                              : isTraffic(kind) ? tr(`已放${extraName({ type: kind })} · 杆高 / 板宽 / 朝向在右侧改` + (kind === 'traflight' ? '，3D 点击信号灯可切换信号' : ''), `Placed ${extraName({ type: kind })} · edit height / width / angle in the panel` + (kind === 'traflight' ? '; click the light in 3D to cycle the signal' : ''))
+                                : kind === 'drainpipe' ? tr('已放水管 · 吸附距墙 30mm，与所在墙同高，每米一道卡扣；直径 / 高度在右侧改', 'Water pipe placed · 30 mm off the wall, wall height by default, a clamp every 1 m; edit diameter / height in the panel')
+                                  : DP_FIT_TYPES.includes(kind) ? tr(`已放${extraName({ type: kind })} · 吸附距墙 30mm，支管朝墙外；直径 / 底标高 / 转向在右侧改`, `Placed · snapped 30 mm off the wall, branch facing away; edit diameter / base level / turn in the panel`)
+                                    : kind === 'waterRiser' ? tr('已放给水立管 · 吸附距墙 30mm、与墙同高；管径 / 底标高在右侧改', 'Water riser placed · 30 mm off the wall, wall height by default; edit diameter / base level in the panel')
+                                      : kind === 'rainInlet' && dpLink ? tr('已放雨水斗 · 已自动关联最近的雨水管；口径 / 标高在右侧改', 'Rain inlet placed · linked to nearest downspout; edit size / level in the panel')
+                                        : DP_POINT_TYPES.includes(kind) ? tr(`已放${extraName({ type: kind })} · 尺寸 / 底标高在右侧改`, `Placed · edit size / base level in the panel`)
+                                          : tr('已放雨水管 · 直径 / 高度在右侧改', 'Downspout placed · edit diameter / height in the panel'));
           checkDpClash(id);
           return;
         }
@@ -17719,6 +17779,7 @@
       if (isSecurity(dt)) toast(tr(`${EXTRA_NAME[dt][0]}：点击放置；${isNVR(dt) ? '右侧勾选要添加的摄像机与要连接的显示器，3D 屏幕将实时显示这些摄像机的画面' : isMonitor(dt) ? '3D 屏幕真实显示所连录像机的摄像机实时画面（分屏 + 通道 / 时间），可改宽高 / 标高 / 朝向' : '安装高度 / 朝向 / 视场角在右侧改，加入录像机后 3D 可实时取景'}`, `${EXTRA_NAME[dt][1]}: click to place; ${isNVR(dt) ? 'check cameras to add and monitors to connect in the panel; 3D screens show their live feeds' : isMonitor(dt) ? '3D screen shows live feeds from the connected NVR (split-screen + channel / time); edit size / height / angle' : 'edit mount height / angle / FOV in the panel; add to an NVR for live 3D view'}`));
       if (dt === 'streetlamp') toast(tr('路灯：点击放置；切夜景自动开灯，3D 点灯杆可开 / 关；右侧切换单臂 / 双臂 / 庭院灯 / 高杆灯，改杆径 / 杆高 / 悬臂长 / 朝向 / 照亮半径', 'Street lamp: click to place; automatically switches on in night mode, click pole in 3D to toggle; switch single-arm / double-arm / courtyard / high-mast, edit pole / height / arm / angle / light radius in the panel'));
       if (dt === 'solarlamp') toast(tr('太阳能路灯：点击放置；白天充电、夜景自动开灯耗电，没电自动灭；红色指示灯闪烁，3D 点灯杆可开 / 关；右侧可改电量、充 / 放电速度', 'Solar street lamp: click to place; charges by day, auto-on and drains battery at night, switches off when empty; blinking red indicator, click pole in 3D to toggle; edit battery and charge / drain rates in the panel'));
+      if (dt === 'deskfan') toast(tr('台式风扇：点击放置；3D 点机头顶部开关按钮开 / 关风扇，扇叶随风速转动（漫游按 E）；右侧可改风速 / 网罩直径 / 机头高度 / 朝向 / 颜色', 'Desk fan: click to place; click the switch on the head in 3D to toggle (E in walk); blades spin at the chosen speed; edit speed / head diameter / height / angle / colour in the panel'));
       if (dt === 'traflight') toast(tr('交通信号灯：点击放置；3D 点灯杆切换红 / 绿 / 黄，默认每 4 秒自动轮播（面板可关）；右侧可改杆径 / 杆高 / 朝向 / 当前信号', 'Traffic light: click to place; click the pole in 3D to cycle red / green / yellow; auto-cycles every 4s (toggle in panel); edit pole / height / angle / signal in the panel'));
       if (dt === 'signdirect') toast(tr('交通指示牌：点击放置；蓝底箭头牌面，右侧可切直行 / 左转 / 右转 / 掉头，改杆高 / 板宽 / 朝向', 'Traffic sign: click to place; blue arrow plate, switch straight / left / right / U-turn and edit height / width / angle in the panel'));
       if (dt === 'signspeed') toast(tr('限速标志：点击放置；牌面显示限速值（默认 60），右侧可改限速值 / 杆高 / 板径 / 朝向', 'Speed limit sign: click to place; the face shows the limit (60 by default); edit limit / height / diameter / angle in the panel'));
@@ -17736,7 +17797,7 @@
       else if (dt === 'facCarWash') toast(tr('自动洗车机：点击放置；放好后按 Esc 退出放置工具，再在 3D 点击机体（漫游按 E）启动洗车流程——预湿 / 泡沫 / 滚刷 / 冲净 / 风干；清洗时长 8~60 秒可在右侧面板设置，机长 / 机高 / 轨道宽可改', 'Auto car wash: click to place, press Esc to leave placement mode, then click it in 3D (E in walk) to run the wash cycle — pre-rinse / foam / brushes / rinse / dry; wash duration 8–60 s in the panel; edit size too'));
       else if (dt === 'carSedan') toast(tr('轿车：点击放置；车头朝当前「朝向」（0° 指向画面右方），右侧可改车长 / 车宽 / 车高 / 车身色 / 朝向，按 R 或拖动四角手柄调整', 'Sedan: click to place; the nose follows the heading (0° = screen right); edit length / width / height / colour / angle in the panel, press R or drag corner handles'));
       else if (dt === 'carSuv') toast(tr('越野车：点击放置；车头朝当前「朝向」（0° 指向画面右方），右侧可改车长 / 车宽 / 车高 / 天窗玻璃 / 车身色 / 朝向，按 R 或拖动四角手柄调整', 'SUV: click to place; the nose follows the heading (0° = screen right); edit length / width / height / sunroof / colour / angle in the panel, press R or drag corner handles'));
-      else if (dt === 'carTruck') toast(tr('卡车：点击放置；车头朝当前「朝向」（0° 指向画面右方），右侧可改车长 / 车宽 / 车高 / 车身色 / 货箱后门 / 朝向，按 R 或拖动四角手柄调整', 'Truck: click to place; the nose follows the heading (0° = screen right); edit length / width / height / cab colour / cargo doors / angle in the panel, press R or drag corner handles'));
+      else if (dt === 'carTruck') toast(tr('卡车：点击放置；车头朝当前「朝向」（0° 指向画面右方），右侧可改车长 / 车宽 / 车高 / 车身色 / 货箱颜色与材质（金属 / 玻璃 / 木质）/ 货箱后门 / 朝向，按 R 或拖动四角手柄调整', 'Truck: click to place; the nose follows the heading (0° = screen right); edit length / width / height / cab colour / cargo colour and material (metal / glass / wood) / cargo doors / angle in the panel, press R or drag corner handles'));
       else if (PARK_EXT[dt]) toast(tr(`${FACILITY_DEFS[dt].zh}：点击放置；右侧可改尺寸 / 参数 / 朝向${PARK_EXT[dt].chks ? '，状态可在 3D 点击（漫游按 E）切换' : ''}`, `${FACILITY_DEFS[dt].en}: click to place; edit size / parameters / angle in the panel${PARK_EXT[dt].chks ? ', toggle its state in 3D (E in walk)' : ''}`));
       else if (isFacility(dt)) toast(tr(`${extraName({ type: dt })}：点击放置；3D 单独建模，右侧可改尺寸 / 朝向`, `${extraName({ type: dt })}: click to place; dedicated 3D model, edit size / angle in the panel`));
       if (dt === 'tiecol') toast(tr('构造柱：点击墙端 / 墙角放置；长 / 宽 / 高度在右侧改', 'Tie column: click a wall end or corner; edit length / width / height in the panel'));
@@ -18352,12 +18413,12 @@
 
     let inited = false, active = false, raf = 0, anim = null, fly = null;
     let renderer, labelRenderer, scene, camera, orbit, walkCtl, hemi, sun, ground, glassMat, wallMat, capMat, frameMat, casingMat, steelMat, entryCasingMat;
-    let archFloor, archUp, furnG, labelG, lampG, colliders = [], barriers = [], sills = [], revolveSpins = [], revolveHit = [], escSteps = [], furnCols = [], selKey = null, selHelpers = [], lampGlowMats = [];   // sills：电梯门抬高门槛的可踩踏台面（不挡人）；barriers：扶手/围栏的带高度线段碰撞（漫游挡人）；revolveSpins：旋转门旋翼组（主循环持续转动）；revolveHit：旋转门三翼的随动线段碰撞数据；escSteps：自动扶梯梯级组（主循环沿斜坡循环平移）；furnCols：家具外接盒碰撞（buildFurn 独立重建，与 colliders 清空时机解耦）；lampGlowMats：自建灯具的发光材质（applyLight 按夜景与开关状态统一点亮）
+    let archFloor, archUp, furnG, labelG, lampG, colliders = [], barriers = [], sills = [], revolveSpins = [], revolveHit = [], escSteps = [], furnCols = [], selKey = null, selHelpers = [], lampGlowMats = [], fanSpins = [];   // sills：电梯门抬高门槛的可踩踏台面（不挡人）；barriers：扶手/围栏的带高度线段碰撞（漫游挡人）；revolveSpins：旋转门旋翼组（主循环持续转动）；revolveHit：旋转门三翼的随动线段碰撞数据；escSteps：自动扶梯梯级组（主循环沿斜坡循环平移）；furnCols：家具外接盒碰撞（buildFurn 独立重建，与 colliders 清空时机解耦）；lampGlowMats：自建灯具的发光材质（applyLight 按夜景与开关状态统一点亮）
     let floorGroup = null;                                // 当前（激活）楼层组容器：整栋按层堆叠，漫游 / 拾取只针对激活层
     const floorY = () => { const f = (state.floors || []).find(x => x.id === state.activeFloor); return f ? f.z / 1000 : 0; };   // 当前层基准标高（米）
     let sigArch = '', sigFurn = '', sigLabels = '', sigStack = '', grow = 1, furnGrow = 1;
     let floorWorlds = [], extraGroups = [], skipLift3D = false;   // 全楼层漫游：其它楼层的完整几何 / 碰撞数据，以及是否跳过重复轿厢
-    let activeDoors = [], activeLampGlowMats = [], activeEscSteps = [], activeRevolveSpins = [];   // 当前层的门 / 灯 / 动画对象（不含其它楼层合并进来的对象）
+    let activeDoors = [], activeLampGlowMats = [], activeEscSteps = [], activeRevolveSpins = [], activeFanSpins = [];   // 当前层的门 / 灯 / 动画对象（不含其它楼层合并进来的对象）
     const normColsY = (arr, top) => (arr || []).map(c => { const n = c.length >= 6 ? c.slice() : [c[0], c[1], c[2], c[3], 0, top]; Object.assign(n, c); return n; });   // 4 元素旧式碰撞补 y 区间；完整复制 carId / obb / liftId / 动态构件标记等自定义字段，避免整栋模式副本丢属性
     let primaryCols = null;                                       // 整栋模式下当前层碰撞的 0~层高规范化副本；null = 单层模式直接用 colliders
     const eachColliderCopy = (pred, fn) => {                     // 动态碰撞体同步：原始数组与整栋模式副本一起更新（副本由 normColsY 复制，数组本体不是同一引用）
@@ -18751,7 +18812,7 @@
           if (!f) return;
           fdrag = { id: f.id, floor: fl, gy0: dragY0(fl), pid: e.pointerId, sx: e.clientX, sy: e.clientY, ox: g.x - f.cx, oy: g.y - f.cy, before: snap(), moved: false };
         } else {
-          const lampPick = (h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight') && ui.sel.kind === 'extra';   // 路灯 / 太阳能路灯 / 信号灯 / 车道灯：pick3d 用 type 作 kind，选中记为 extra，这里对齐后按 extra 拖动
+          const lampPick = (h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.kind === 'deskfan') && ui.sel.kind === 'extra';   // 路灯 / 太阳能路灯 / 信号灯 / 车道灯：pick3d 用 type 作 kind，选中记为 extra，这里对齐后按 extra 拖动
           if (!h?.kind || String(h.id) !== String(ui.sel.id) || (h.kind !== ui.sel.kind && !lampPick)) return;
           const dfl = h.floor ?? ui.sel.floor, dst = floored(dfl);
           const selObj = ui.sel.kind === 'extra' ? (dst.extras || []).find(x => x.id === ui.sel.id) : null;
@@ -18772,7 +18833,7 @@
             kind: dkind, id: h.id, floor: dfl, gy0: dragY0(dfl), pid: e.pointerId, sx: e.clientX, sy: e.clientY, gx: g.x, gy: g.y, dx: 0, dy: 0, moved: false, openInfo: info,
             targets: (egFor(dfl)?.archUp || archUp).children.filter(o => {
               const t = o.userData.pick3d; if (!t || String(t.id) !== String(h.id)) return false;
-              return t.kind === h.kind || (lampPick && (t.kind === 'streetlamp' || t.kind === 'solarlamp' || t.kind === 'traflight' || t.kind === 'facLaneLight'));
+              return t.kind === h.kind || (lampPick && (t.kind === 'streetlamp' || t.kind === 'solarlamp' || t.kind === 'traflight' || t.kind === 'facLaneLight' || t.kind === 'deskfan'));
             }).map(o => ({ o, x: o.position.x, z: o.position.z }))
           };
         }
@@ -18964,7 +19025,7 @@
             if (tap) { const h = pick(e); if (h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); }
             return;
           }
-          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 3.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (carEntryId(h) != null && h.dist < 3.5) startCarEnter(carEntryId(h), h); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 车身（上车）；点别处 = 射击；键盘上车用 F
+          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 3.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (carEntryId(h) != null && h.dist < 3.5) startCarEnter(carEntryId(h), h); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 车身（上车）；点别处 = 射击；键盘上车用 F
           return;
         }
         if (anim || opt.mode !== 'orbit' || !tap) return;
@@ -19001,6 +19062,7 @@
           else if (h?.flagSel || h?.flagHandle) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle)));
           else if (h?.kind === 'lamp') toggleLamp(h.id, h.gang);
           else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp')) toggleStreetLamp(h.id, false);   // 预览态：只开关不选中
+          else if (h?.fanSwitch) toggleDeskFan(h.id, false);                                          // 预览态：只有点开关按钮才动作、不选中；点机身无反应
           else if (h?.kind === 'traflight') cycleTrafficLight(h.id);   // 预览态：信号灯只切换信号不选中
           else if (h?.kind === 'facLaneLight') cycleLaneLight(h.id);   // 预览态：车道灯只切信号不选中
           else if (h?.room) window.select({ kind: 'room', id: h.room });
@@ -19023,6 +19085,7 @@
         }
         else if (h?.kind === 'lamp') { toggleLamp(h.id, h.gang); window.select({ kind: 'lamp', id: h.id }); }   // 灯具 / 灯开关：点亮 + 选中（面板可改半径 / 高度）
         else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp')) toggleStreetLamp(h.id);   // 路灯：点亮 + 选中（面板可改灯型 / 高度 / 开关）
+        else if (h?.fanSwitch) toggleDeskFan(h.id);                                                // 设计态：只有点开关按钮才动作 + 选中；点机身走下面的普通选中
         else if (h?.kind === 'traflight') cycleTrafficLight(h.id, true);   // 信号灯：切换信号 + 选中（面板可改信号 / 自动轮播）
         else if (h?.kind === 'facLaneLight') cycleLaneLight(h.id, true);   // 车道灯：切红/绿 + 选中
         else if (h?.flagSel || h?.flagHandle) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle)));
@@ -19162,7 +19225,7 @@
           doorTip.textContent = dpActionTip(h.dpAction, ex, false);
           doorTip.classList.add('open');
           doorTip.style.left = e.clientX + 'px'; doorTip.style.top = e.clientY + 'px';
-        } else if (h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.gateArm || h?.park) {   // 路灯 / 信号灯 / 车道灯 / 道闸 / 停车场设备：整体高亮 + 动作提示
+        } else if (h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.fanSwitch || h?.gateArm || h?.park) {   // 路灯 / 风扇按钮 / 信号灯 / 车道灯 / 道闸 / 停车场设备：高亮 + 动作提示
           const ex = (state.extras || []).find(x => String(x.id) === String(h.id || h.gateArm || h.park?.id));
           const gl = ex && archUp.children.find(o => o.userData.pick3d && String(o.userData.pick3d.id) === String(ex.id) && (o.userData.pick3d.kind === ex.type || o.userData.pick3d.kind === 'extra'));
           if (!gl) { clearDoorHover(); return; }
@@ -19170,11 +19233,12 @@
             doorHover = gl;
             if (opt.hi !== false) {                                     // 「交互高亮」关闭时只出气泡、不挂高亮框
               const bb = new THREE.Box3();
-              gl.children.forEach(c => { if (!c.isSprite) bb.expandByObject(c); });
+              if (ex.type === 'deskfan') gl.traverse(c => { if (String(c.userData.fanSwitch) === String(ex.id)) bb.expandByObject(c); });   // 风扇：只高亮机壳顶部的开关按钮，不框整机
+              else gl.children.forEach(c => { if (!c.isSprite) bb.expandByObject(c); });
               if (bb.isEmpty()) { clearDoorHover(); return; }
-              const s = bb.getSize(new THREE.Vector3());
+              const s = bb.getSize(new THREE.Vector3()), hiK = ex.type === 'deskfan' ? 2.2 : 1.08;
               doorHi.removeFromParent(); doorHi.visible = true;
-              doorHi.scale.set(Math.max(.05, s.x) * 1.08, Math.max(.05, s.y) * 1.08, Math.max(.05, s.z) * 1.08);
+              doorHi.scale.set(Math.max(.05, s.x) * hiK, Math.max(.05, s.y) * hiK, Math.max(.05, s.z) * hiK);
               bb.getCenter(doorHi.position); scene.add(doorHi);
             }
           }
@@ -19226,6 +19290,8 @@
                                       : k === 'tanklid' ? (ex.lidOpen ? tr('点击关上人孔盖', 'Click to close the manhole cover') : tr('点击打开人孔盖', 'Click to open the manhole cover'))
                                         : k === 'unloadlid' ? (ex.lidOpen ? tr('点击关上卸油口井盖', 'Click to close the unloading cover') : tr('点击打开卸油口井盖', 'Click to open the unloading cover'))
                                           : (ex.busy ? tr('点击切为空闲 · 绿灯', 'Click to set idle · green') : tr('点击切为充电中 · 蓝灯', 'Click to set charging · blue'));
+          } else if (ex.type === 'deskfan') {
+            doorTip.textContent = ex.on === false ? tr('点机头开关按钮打开风扇', 'Click the head switch to turn on') : tr('点机头开关按钮关闭风扇', 'Click the head switch to turn off');
           } else {
             const empty = ex.type === 'solarlamp' && (ex.battery ?? 0) <= 0;
             doorTip.textContent = ex.on === false
@@ -21858,8 +21924,10 @@
             mk.position.set(sx + (j - (marks - 1) / 2) * .011, Y + .031, .055); g.add(mk);
           }
         }
-        { const a = (l.rot || 0) * Math.PI / 180, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)), hw = (W * ca + D * sa) / 2, hd = (W * sa + D * ca) / 2;   // 面板 4.5cm 高：贴地可踩踏，随转向精确判定
-          const c = [X - hw, Z - hd, X + hw, Z + hd, Y, Y + .045]; if (l.rot) c.obb = { x: X, z: Z, hl: W / 2, hw: D / 2, a }; colliders.push(c); }
+        {
+          const a = (l.rot || 0) * Math.PI / 180, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)), hw = (W * ca + D * sa) / 2, hd = (W * sa + D * ca) / 2;   // 面板 4.5cm 高：贴地可踩踏，随转向精确判定
+          const c = [X - hw, Z - hd, X + hw, Z + hd, Y, Y + .045]; if (l.rot) c.obb = { x: X, z: Z, hl: W / 2, hw: D / 2, a }; colliders.push(c);
+        }
         tagPick(g, 'lamp', l.id); archUp.add(g);
         return;
       }
@@ -21930,6 +21998,22 @@
       if (sel) window.select?.({ kind: 'extra', id: e.id });     // 设计态顺带选中，面板可继续改灯型 / 尺寸 / 开关；漫游 / 预览态不选中
       const nm = solar ? tr('太阳能路灯', 'Solar lamp') : tr('路灯', 'Street lamp');
       toast(tr(`${nm}已${e.on ? '打开' : '关闭'}`, `${nm} ${e.on ? 'on' : 'off'}`));
+    }
+    function applyFanVisual(e) {                                 // 风扇顶部开关按钮：开绿 / 关灰（重建、点击、面板勾选后统一同步颜色）
+      scene?.traverse(o => {
+        if (o.userData.fanSwitch !== e.id || !o.material?.color) return;
+        o.material.color.setHex(e.on === false ? 0x9a958a : 0x3cc46e);
+        if (o.material.emissive) {
+          o.material.emissive.setHex(e.on === false ? 0x000000 : 0x1c7a3d);
+          o.material.emissiveIntensity = e.on === false ? 0 : .6;
+        }
+      });
+    }
+    function toggleDeskFan(id, sel = true) {                     // 3D 点击风扇机身 / 机头顶部开关按钮：切换开 / 关（漫游 / 预览传 sel=false 只动作不选中）
+      const e = (state.extras || []).find(x => x.id === id && x.type === 'deskfan'); if (!e) return;
+      mutate(() => e.on = e.on === false);                       // 进撤销历史：2D 俯视开 / 关状态与 3D 绿色开关按钮同步刷新
+      if (sel) window.select?.({ kind: 'extra', id: e.id });
+      toast(tr(`台式风扇已${e.on ? '打开' : '关闭'}`, `Desk fan ${e.on ? 'on' : 'off'}`));
     }
     function autoLightStreetlamps() {                            // 切入夜景时把手动关掉的路灯重新打开（夜景中仍可手动再关）
       const off = (state.extras || []).filter(e =>
@@ -23467,7 +23551,7 @@
     function buildArch() {
       window.clearDoorHover?.();                                   // 门被重建后悬停高亮引用已失效，立即清除
       selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selKey = null; selMeshes = [];
-      clearGroup(archFloor); clearGroup(archUp); lampG.clear(); doors.length = 0; gateArms.length = 0; parkAnims.length = 0; parkLamps.clear(); stackCells.clear(); stackOps.length = 0; sanVisuals.clear(); wtVisuals.clear(); wtRuns.length = 0; washVisuals.clear(); pumpScreens.forEach(s => s.tex?.dispose()); pumpScreens.clear(); colliders = []; barriers = []; sills = []; revolveSpins = []; revolveHit = []; escSteps = []; lampGlowMats.length = 0; liftRides.clear(); liftDisp.clear();   // washRuns 保留：洗车流程跨重建续播，其余碰撞 / 动画登记必须随重建清空，否则其它楼层的碰撞会串到当前层挡人
+      clearGroup(archFloor); clearGroup(archUp); lampG.clear(); doors.length = 0; gateArms.length = 0; parkAnims.length = 0; parkLamps.clear(); stackCells.clear(); stackOps.length = 0; sanVisuals.clear(); wtVisuals.clear(); wtRuns.length = 0; washVisuals.clear(); pumpScreens.forEach(s => s.tex?.dispose()); pumpScreens.clear(); colliders = []; barriers = []; sills = []; revolveSpins = []; revolveHit = []; escSteps = []; lampGlowMats.length = 0; fanSpins = []; liftRides.clear(); liftDisp.clear();   // washRuns 保留：洗车流程跨重建续播，其余碰撞 / 动画登记必须随重建清空，否则其它楼层的碰撞会串到当前层挡人
       survRigs.forEach(r => r.rt && r.rt.dispose()); survRigs = []; survScreens = []; survScreenMeshes = []; survTexs.forEach(t => t.dispose()); survTexs = [];   // 安防监控：释放上一轮离屏渲染目标 / 屏幕纹理
       const top = opt.cut;
       allRooms().forEach(r => {
@@ -25203,7 +25287,16 @@
           const paint = uMat(mat(paintHex, { metalness: .35, roughness: .32 }), e.id), paintDim = uMat(mat(paintHex, { metalness: .28, roughness: .45 }), e.id);   // 克隆打标记：选色拖动时直接改色刷新，同色车辆互不影响
           const black = mat('#20242a', { roughness: .9 }), chrome = mat('#c6ced5', { metalness: .85, roughness: .18 });
           const tire = mat('#171a1d', { roughness: .98 }), rimM = mat('#adb6bd', { metalness: .82, roughness: .28 });
-          const boxM = mat('#dde2e5', { metalness: .12, roughness: .55 }), boxDim = mat('#c8cdd1', { metalness: .12, roughness: .6 });
+          const cargoHex = boxColor(e), cargoKind = cargoMat(e);   // 货箱颜色 / 材质：金属反光、玻璃半透、木质哑光
+          const intHex = intColor(e);
+          const uInt = m => { const c = m.clone(); c.intPaintId = e.id; return c; };   // 内饰专属克隆材质：选色拖动只改本车内饰
+          const cargoDimHex = '#' + new THREE.Color(cargoHex).multiplyScalar(.82).getHexString();
+          const uCargo = m => { const c = m.clone(); c.cargoPaintId = e.id; return c; };   // 货箱专属克隆材质：选色拖动只改本车，不与驾驶室串色
+          const cargoGlass = oneMat(new THREE.MeshPhysicalMaterial({ color: cargoHex, transparent: true, opacity: .36, roughness: .06, metalness: .02, side: THREE.DoubleSide, depthWrite: false }));
+          cargoGlass.cargoPaintId = e.id;
+          const cargoRib = cargoGlass.clone(); cargoRib.opacity = .55; cargoRib.userData._disposable = true; cargoRib.cargoPaintId = e.id;
+          const boxM = cargoKind === 'glass' ? cargoGlass : uCargo(mat(cargoHex, cargoKind === 'metal' ? { metalness: .62, roughness: .3 } : { roughness: .86 }));
+          const boxDim = cargoKind === 'glass' ? cargoRib : uCargo(mat(cargoDimHex, cargoKind === 'metal' ? { metalness: .5, roughness: .42 } : { roughness: .9 }));
           const mkCabGlass = (col, k, dft, rough, metal) => oneMat(new THREE.MeshPhysicalMaterial({ color: col, transparent: true, opacity: Math.max(.05, Math.min(1, (+e[k] || dft) / 100)), roughness: rough, metalness: metal, side: THREE.DoubleSide }));
           const windGlass = mkCabGlass(0x8fb2c6, 'opFront', 16, .06, .02), cabGlass = mkCabGlass(0x22384a, 'opDoor', 90, .14, .08);   // 前挡默认透亮 16%，侧窗 / 车门玻璃深色贴膜（与轿车同款材质参数）
           const lightsOn = e.lights !== false;
@@ -25250,8 +25343,9 @@
             P(new THREE.BoxGeometry(cabL * .10, cabH * .33, .05), paint, L * .5 - cabL * .05, floorY + cabH * .715, sd * (Wd * .45));         // A 柱上段（喷漆，不透）
             P(new THREE.BoxGeometry(cabL, cabH * .12, .05), paint, cabCx, floorY + cabH * .94, sd * (Wd * .45));                      // 顶部侧檐条
           });
-          P(new THREE.BoxGeometry(.16, .44, Wd * .78), trimM, L * .5 - .24, floorY + .62, 0);                                     // 仪表台（台面约 1.5m）
-          [-1, 1].forEach(sd => { const seatKey = sd < 0 ? 'frontL' : 'frontR'; const seatPart = o => { o.userData.carSeat = seatKey; return o; }; seatPart(P(new THREE.BoxGeometry(.34, .54, .40), mat('#3b4249', { roughness: .94 }), cabCx - .05, floorY + .30, sd * Wd * .23)); seatPart(P(new THREE.BoxGeometry(.44, .16, .44), mat('#3b4249', { roughness: .94 }), cabCx - .05, floorY + .65, sd * Wd * .23)); const truckBack = seatPart(P(new THREE.BoxGeometry(.10, .95, .44), mat('#3b4249', { roughness: .94 }), cabCx - .26, floorY + 1.045, sd * Wd * .23)); truckBack.userData.carSeatBack = true; });   // 双座椅：底座 + 坐垫（坐面约 1.38m）+ 高靠背（顶约 2.2m，齐窗带上段）；按上车门坐对应位并幽灵透视
+          const intTrim = uInt(mat(intDark(intHex), { roughness: .85 })); intTrim.intShade = true;                                      // 仪表台深色内衬：拖动选色时按同色系压暗
+          P(new THREE.BoxGeometry(.16, .44, Wd * .78), intTrim, L * .5 - .24, floorY + .62, 0);                                        // 仪表台（台面约 1.5m）：随内饰颜色压暗
+          [-1, 1].forEach(sd => { const seatKey = sd < 0 ? 'frontL' : 'frontR'; const seatPart = o => { o.userData.carSeat = seatKey; return o; }; seatPart(P(new THREE.BoxGeometry(.34, .54, .40), uInt(mat(intHex, { roughness: .94 })), cabCx - .05, floorY + .30, sd * Wd * .23)); seatPart(P(new THREE.BoxGeometry(.44, .16, .44), uInt(mat(intHex, { roughness: .94 })), cabCx - .05, floorY + .65, sd * Wd * .23)); const truckBack = seatPart(P(new THREE.BoxGeometry(.10, .95, .44), uInt(mat(intHex, { roughness: .94 })), cabCx - .26, floorY + 1.045, sd * Wd * .23)); truckBack.userData.carSeatBack = true; });   // 双座椅：底座 + 坐垫（坐面约 1.38m）+ 高靠背（顶约 2.2m，齐窗带上段）；按上车门坐对应位并幽灵透视
           const sw = P(new THREE.CylinderGeometry(.19, .19, .025, 18), black, L * .5 - .34, floorY + .95, -Wd * .24); sw.rotation.z = 1.25;   // 方向盘（随座椅抬高）
           const trkLampSwPos = [L * .5 - .33, floorY + .53, -Wd * .30];                                                  // 车内灯光按钮：仪表台正面（朝驾驶员）左侧立面
           const trkLampSwBase = new THREE.Mesh(new THREE.BoxGeometry(.03, .10, .10), black); trkLampSwBase.position.set(...trkLampSwPos); grp.add(trkLampSwBase);
@@ -25332,8 +25426,10 @@
           const chrome = mat('#c6ced5', { metalness: .85, roughness: .18 }), black = mat('#20242a', { roughness: .9 });
           const winBtnMat = oneMat(new THREE.MeshStandardMaterial({ color: 0xffc94d, roughness: .35, metalness: .25 }));          // 玻璃升降按钮：琥珀色，深色内饰里更显眼
           const tire = mat('#171a1d', { roughness: .98 }), rimM = mat('#adb6bd', { metalness: .82, roughness: .28 });
-          const it = CAR_INTERIORS[e.int] || CAR_INTERIORS.black;
-          const innerM = mat(it.seat, { roughness: .94 }), carpetM = mat(it.carpet, { roughness: 1 }), engineM = mat('#5b646b', { metalness: .55, roughness: .5 });
+          const intHex = intColor(e);
+          const uInt = m => { const c = m.clone(); c.intPaintId = e.id; return c; };   // 内饰专属克隆材质：选色拖动只改本车内饰，不碰车漆
+          const innerM = uInt(mat(intHex, { roughness: .94 })), carpetM = uInt(mat(intDark(intHex), { roughness: 1 })), engineM = mat('#5b646b', { metalness: .55, roughness: .5 });
+          carpetM.intShade = true;   // 地毯是内饰色的压暗色，拖动选色时同步压暗
           const wr = suv ? Math.min(.42, BH * .25) : Math.min(.33, BH * .22), y0 = wr * .82, belt = Math.min(BH * .63, y0 + (suv ? .78 : .60)), top = BH - .02, ar = wr * 1.14, halfW = Wd * .46, wall = .07;   // 越野车大轮胎；轮拱半径 ar 随轮半径同步放大
           const sunL = Math.max(.30, Math.min(L * .28, M(e.sunL || L * 140))), sunW = Math.max(.30, Math.min(Wd * .80, M(e.sunW || Wd * 360)));  // 天窗玻璃长 / 宽（米）：只控制玻璃开口，车顶棚随开口重新拼装
           const sunX = -L * .07, sunFront = sunX + sunL / 2, sunRear = sunX - sunL / 2;                                          // 天窗开口中心 / 前后沿
@@ -25858,6 +25954,63 @@
                 back.rotation.y = -Math.PI / 2;
                 back.castShadow = false;
               }
+              return;
+            }
+            if (T3 === 'deskfan') {                                 // 台式风扇：底座→立柱→连接颈→电机壳→径向支撑→网罩笼→前后网按同一连接链建模，各部件不再浮空
+              const R = Math.max(.12, M(e.w || 320) / 2), hy = Math.max(.35, M(e.h || 780));
+              const ang = ((+e.rot || 0) % 360) * Math.PI / 180;
+              const grp = new THREE.Group(); grp.position.set(px, 0, pz); grp.rotation.y = -ang;
+              grp.userData.pick3d = { kind: e.type, id: e.id };
+              archUp.add(grp);
+              const part = (geo, m, x, y, z, parent = grp) => {
+                const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o;
+              };
+              const bodyM = uMat(mat(e.color || '#d9d5cc', { metalness: .25, roughness: .55 }), e.id);   // 克隆打标记：选色拖动实时换色
+              const bladeM = uMat(mat(e.color || '#d9d5cc', { metalness: .12, roughness: .48, side: THREE.DoubleSide }), e.id);
+              const darkM = mat('#4b5157', { metalness: .4, roughness: .5 }), meshM = mat('#b9bfc4', { metalness: .6, roughness: .35 });
+              part(new THREE.CylinderGeometry(R * .72, R * .82, .05, 24), darkM, 0, .025, 0);
+              part(new THREE.CylinderGeometry(R * .6, R * .68, .035, 24), bodyM, 0, .065, 0);            // 底座：防滑圈 + 上盖
+              // 连接链：立柱顶端 → 连接颈 → 电机壳底部，三段首尾相接
+              const motorFrontR = R * .58, motorBackR = R * .45, neckY = hy - motorFrontR - .03;
+              const poleH = Math.max(.12, neckY - .03 - .08);
+              part(new THREE.CylinderGeometry(.026, .038, poleH, 12), bodyM, 0, .08 + poleH / 2, 0);
+              part(new THREE.CylinderGeometry(.042, .05, .06, 12), darkM, 0, neckY, 0);                   // 连接颈：套住立柱顶与机壳底
+              const head = new THREE.Group(); head.position.set(0, hy, 0); grp.add(head);                // 机头：网罩平面为 XY，法向 +Z
+              const motor = part(new THREE.CylinderGeometry(motorFrontR, motorBackR, .16, 24), bodyM, 0, 0, -.1, head);   // 锥形电机壳：前端 z=-.02、后端 z=-.18
+              motor.rotation.x = Math.PI / 2;
+              // 后网罩：紧贴电机壳后端
+              part(new THREE.CylinderGeometry(motorBackR, motorBackR, .014, 24), darkM, 0, 0, -.187, head).rotation.x = Math.PI / 2;
+              part(new THREE.TorusGeometry(motorBackR * .95, .008, 6, 28), meshM, 0, 0, -.196, head);
+              for (let k = 0; k < 6; k++) { const bar = part(new THREE.BoxGeometry(motorBackR * 1.9, .005, .005), meshM, 0, 0, -.196, head); bar.rotation.z = k * Math.PI / 6; }
+              // 网罩笼：笼后圈与电机壳前端同平面，8 根径向支撑把两者接死；前后圈之间 16 根侧向连条
+              const cageBackZ = -.02, cageFrontZ = .09, cageR = R * .9;
+              part(new THREE.TorusGeometry(cageR, .01, 8, 40), meshM, 0, 0, cageBackZ, head);
+              for (let k = 0; k < 8; k++) {
+                const a2 = k * Math.PI / 4;
+                part(new THREE.BoxGeometry(cageR - motorFrontR, .007, .007), meshM, Math.cos(a2) * (motorFrontR + cageR) / 2, Math.sin(a2) * (motorFrontR + cageR) / 2, cageBackZ, head).rotation.z = a2;
+              }
+              part(new THREE.TorusGeometry(cageR * 1.03, .012, 8, 40), meshM, 0, 0, cageFrontZ, head);
+              for (let k = 0; k < 16; k++) {
+                const a2 = k * Math.PI / 8;
+                part(new THREE.BoxGeometry(.005, .005, cageFrontZ - cageBackZ), meshM, Math.cos(a2) * cageR, Math.sin(a2) * cageR, (cageFrontZ + cageBackZ) / 2, head);
+              }
+              [.35, .55, .75].forEach(f => part(new THREE.TorusGeometry(cageR * f, .005, 6, 32), meshM, 0, 0, cageFrontZ, head));
+              for (let k = 0; k < 20; k++) { const bar = part(new THREE.BoxGeometry(cageR * 2, .004, .004), meshM, 0, 0, cageFrontZ, head); bar.rotation.z = k * Math.PI / 10; }
+              // 电机轴：贯穿转子，从电机壳前端接到前网中心帽
+              part(new THREE.CylinderGeometry(.012, .012, cageFrontZ - cageBackZ, 10), darkM, 0, 0, (cageFrontZ + cageBackZ) / 2, head).rotation.x = Math.PI / 2;
+              const rotor = new THREE.Group(); rotor.position.set(0, 0, .035); head.add(rotor);           // 三叶转子：在网罩笼内部绕 Z 轴送风
+              for (let k = 0; k < 3; k++) {
+                const b = new THREE.Group(); b.rotation.z = k * Math.PI * 2 / 3; rotor.add(b);
+                const blade = part(new THREE.BoxGeometry(R * .76, R * .2, .014), bladeM, R * .4, 0, 0, b); blade.rotation.z = .22;
+              }
+              part(new THREE.CylinderGeometry(R * .17, R * .17, .09, 16), darkM, 0, 0, cageFrontZ, head).rotation.x = Math.PI / 2;   // 中心帽：压在轴端
+              const swM = oneMat(new THREE.MeshStandardMaterial({ color: e.on === false ? 0x9a958a : 0x3cc46e, emissive: e.on === false ? 0x000000 : 0x1c7a3d, emissiveIntensity: e.on === false ? 0 : .6, roughness: .5 }));
+              part(new THREE.CylinderGeometry(.034, .034, .014, 16), darkM, 0, (motorFrontR + motorBackR) / 2, -.1, head);            // 开关底座：嵌在电机壳顶部
+              const swb = part(new THREE.CylinderGeometry(.026, .026, .02, 16), swM, 0, (motorFrontR + motorBackR) / 2 + .012, -.1, head);
+              swb.userData.fanSwitch = e.id;                                                              // 机壳顶部开关按钮：开绿 / 关灰
+              fanSpins.push({ id: e.id, rotor, cur: 0 });
+              applyFanVisual(e);
+              colliders.push([px - R * .8, pz - R * .8, px + R * .8, pz + R * .8, 0, .12]);                // 只挡底座，机头悬空不挡人
               return;
             }
             if (T3 === 'streetlamp' || T3 === 'solarlamp') {       // 路灯 / 太阳能路灯：底座 + 锥形灯杆 + 悬臂 / 灯盘 + 发光灯头
@@ -26606,8 +26759,10 @@
               }
               const paveM = uMat(mat(e.color || st.fill, { roughness: .95 }), e.id);   // 克隆打标记：选色拖动实时换色
               box(L, h, w, mx, h / 2, mz, paveM, rot);
-              { const ca = Math.abs(Math.cos(rot)), sa = Math.abs(Math.sin(rot)), hw = (L * ca + w * sa) / 2, hd = (L * sa + w * ca) / 2;   // 路面碰撞：AABB 粗筛 + 本体 OBB 精确判定，顶面 h 可站立
-                const c = [mx - hw, mz - hd, mx + hw, mz + hd, 0, h]; c.obb = { x: mx, z: mz, hl: L / 2, hw: w / 2, a: -rot }; colliders.push(c); }
+              {
+                const ca = Math.abs(Math.cos(rot)), sa = Math.abs(Math.sin(rot)), hw = (L * ca + w * sa) / 2, hd = (L * sa + w * ca) / 2;   // 路面碰撞：AABB 粗筛 + 本体 OBB 精确判定，顶面 h 可站立
+                const c = [mx - hw, mz - hd, mx + hw, mz + hd, 0, h]; c.obb = { x: mx, z: mz, hl: L / 2, hw: w / 2, a: -rot }; colliders.push(c);
+              }
               const u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], n = [-u[1], u[0]];
               const pos = (t, off) => [mx + u[0] * t + n[0] * off, mz + u[1] * t + n[1] * off];
               const dash = st.dash ? [st.dash[0] / 1000, st.dash[1] / 1000] : null;
@@ -27178,7 +27333,7 @@
       syncCeilSide(opt.mode);                                        // 重建后按当前模式设置天花单 / 双面
       doors.forEach(d => { if (!d.win && d.y0 === undefined) { d.y0 = 0; d.y1 = H; } });   // 门扇缺 y 区间时补成本层 0~层高：整栋漫游下配合数据集 ±0.6m 窗口，防止门扇全高串层挡人
       activeDoors = doors.slice(); activeLampGlowMats = lampGlowMats.slice();
-      activeEscSteps = escSteps.slice(); activeRevolveSpins = revolveSpins.slice();   // 供整栋视图重建时还原当前层，再合并其它层
+      activeEscSteps = escSteps.slice(); activeRevolveSpins = revolveSpins.slice(); activeFanSpins = fanSpins.slice();   // 供整栋视图重建时还原当前层，再合并其它层
     }
 
     function buildFurn() {
@@ -27279,7 +27434,7 @@
         GHOST_FLOOR_KEYS.forEach(k => { state[k] = data[k] !== undefined ? data[k] : Array.isArray(saved[k]) ? [] : (k === 'bover' || k === 'roomsExtra' ? {} : saved[k]); });
         // 完整快照全局状态，临时换成本层之外的数据跑一次 buildArch，生成参照层全部真实几何
         const savedArchFloor = archFloor, savedArchUp = archUp, savedLampG = lampG;
-        const savedColliders = colliders, savedBarriers = barriers, savedSills = sills, savedSpins = revolveSpins, savedHit = revolveHit, savedEsc = escSteps;
+        const savedColliders = colliders, savedBarriers = barriers, savedSills = sills, savedSpins = revolveSpins, savedHit = revolveHit, savedEsc = escSteps, savedFanSpins = fanSpins;
         const savedSurvRigs = survRigs, savedSurvScreens = survScreens, savedSurvMeshes = survScreenMeshes, savedSurvTexs = survTexs;
         const savedH = H, savedCut = opt.cut, savedBFH = window.__buildFloorH, savedMode = opt.mode;
         const savedDoors = doors.length, savedGates = gateArms.length, savedGlow = lampGlowMats.length, savedParkAnims = parkAnims.length;
@@ -27288,7 +27443,7 @@
         const ghostFloor = new THREE.Group(), ghostArchUp = new THREE.Group(), ghostLamp = new THREE.Group();
         try {
           archFloor = ghostFloor; archUp = ghostArchUp; lampG = ghostLamp;
-          colliders = []; barriers = []; sills = []; revolveSpins = []; revolveHit = []; escSteps = [];
+          colliders = []; barriers = []; sills = []; revolveSpins = []; revolveHit = []; escSteps = []; fanSpins = [];
           survRigs = []; survScreens = []; survScreenMeshes = []; survTexs = [];
           doors.length = 0; gateArms.length = 0; lampGlowMats.length = 0; parkAnims.length = 0; stackOps.length = 0; wtRuns.length = 0;
           [parkLamps, stackCells, sanVisuals, wtVisuals, washVisuals].forEach(m => m.clear());
@@ -27303,7 +27458,7 @@
         } finally {
           GHOST_FLOOR_KEYS.forEach(k => { state[k] = saved[k]; });
           archFloor = savedArchFloor; archUp = savedArchUp; lampG = savedLampG;
-          colliders = savedColliders; barriers = savedBarriers; sills = savedSills; revolveSpins = savedSpins; revolveHit = savedHit; escSteps = savedEsc;
+          colliders = savedColliders; barriers = savedBarriers; sills = savedSills; revolveSpins = savedSpins; revolveHit = savedHit; escSteps = savedEsc; fanSpins = savedFanSpins;
           survRigs = savedSurvRigs; survScreens = savedSurvScreens; survScreenMeshes = savedSurvMeshes; survTexs = savedSurvTexs;
           H = savedH; opt.cut = savedCut; window.__buildFloorH = savedBFH; opt.mode = savedMode;
           doors.length = savedDoors; gateArms.length = savedGates; lampGlowMats.length = savedGlow; parkAnims.length = savedParkAnims; stackOps.length = savedStackOps; wtRuns.length = savedWtRuns;
@@ -27369,7 +27524,7 @@
       const ss = {}; FLOOR_KEYS.forEach(k => ss[k] = state[k]);
       const sH = H, sCut = opt.cut, sGrow = grow, sFGrow = furnGrow, sSkip = skipLift3D;
       const sBuildFH = window.__buildFloorH || 0;                 // 构建其它楼层期间「跟随层高」的取值基准，finally 还原为 0（当前层按 state.activeFloor）
-      const sDoors = activeDoors, sLampGlowMats = activeLampGlowMats, sEscSteps = activeEscSteps, sRevolveSpins = activeRevolveSpins;
+      const sDoors = activeDoors, sLampGlowMats = activeLampGlowMats, sEscSteps = activeEscSteps, sRevolveSpins = activeRevolveSpins, sFanSpins = activeFanSpins;
       const sCols = colliders, sFurnCols = furnCols, sBarriers = barriers, sSills = sills, sRevHit = revolveHit;   // buildArch / buildFurn 会重置这些全局碰撞数组，构建其它层后必须还原，否则当前层碰撞被其它层墙体覆盖（1F 被 2F 宽度挡住的根因）
       const sRides = new Map(liftRides), sDisp = new Map(liftDisp);   // buildArch 里 liftRides.clear() 会清掉电梯运行态，一并保住
       try {
@@ -27401,7 +27556,7 @@
             barriers: barriers.slice(), sills: sills.slice(), revolveHit: revolveHit.slice(),
             rooms: fpRooms(), areaRects: fpRects(), topRects: fpTopRects(), balc: fpBalconies(), holes: fpHoles(),   // 该层足迹（地板 / 层顶楼板 / 房间多边形 / 阳台 / 楼梯电梯井洞口），此时 state 已换成该层
             doors: doors.slice(), lampGlowMats: lampGlowMats.slice(),
-            escSteps: escSteps.slice(), revolveSpins: revolveSpins.slice(), groups: ag
+            escSteps: escSteps.slice(), revolveSpins: revolveSpins.slice(), fanSpins: fanSpins.slice(), groups: ag
           });
           extraGroups.push(ag);
           const b = stackFloorBounds(data);
@@ -27420,7 +27575,7 @@
         liftRides.clear(); sRides.forEach((v, k) => liftRides.set(k, v));
         liftDisp.clear(); sDisp.forEach((v, k) => liftDisp.set(k, v));
         activeDoors = sDoors; activeLampGlowMats = sLampGlowMats;
-        activeEscSteps = sEscSteps; activeRevolveSpins = sRevolveSpins;   // buildArch 生成其它层会覆盖这些记录；退出整栋模式必须还原当前层
+        activeEscSteps = sEscSteps; activeRevolveSpins = sRevolveSpins; activeFanSpins = sFanSpins;   // buildArch 生成其它层会覆盖这些记录；退出整栋模式必须还原当前层
         stackDefaultFloors = false;
       }
     }
@@ -27439,10 +27594,11 @@
       lampGlowMats.length = 0; lampGlowMats.push(...activeLampGlowMats);
       escSteps.length = 0; escSteps.push(...activeEscSteps);
       revolveSpins.length = 0; revolveSpins.push(...activeRevolveSpins);
+      fanSpins.length = 0; fanSpins.push(...activeFanSpins);
       if (!floorWorlds.length) return;
       floorWorlds.forEach(w => {
         doors.push(...w.doors); lampGlowMats.push(...w.lampGlowMats);
-        escSteps.push(...w.escSteps); revolveSpins.push(...w.revolveSpins);
+        escSteps.push(...w.escSteps); revolveSpins.push(...w.revolveSpins); fanSpins.push(...(w.fanSpins || []));
       });
     }
     /* 楼层切换后由 2D 侧调用：重置签名强制 3D 重建（新层的构件 / 层高不同） */
@@ -27618,6 +27774,7 @@
         if (o.userData.park) return { park: o.userData.park, dist: h.distance, mesh: o, id: o.userData.park.id, ...(sel || {}) };   // 停车场设备：升降柱 / 伸缩门 / 车位灯 / 充电桩
         if (o.userData.liftBtn) return { liftBtn: o.userData.liftBtn, dist: h.distance, mesh: o, ...(sel || {}) };   // 电梯呼叫面板按钮：楼层直达 / 开 / 关门
         if (o.userData.carWin) return { carWin: o.userData.carWin, dist: h.distance, mesh: o, ...(sel || {}) };   // 车门内侧玻璃升降按钮
+        if (o.userData.fanSwitch) return { fanSwitch: o.userData.fanSwitch, dist: h.distance, mesh: o, ...(sel || {}) };   // 台式风扇：只有机壳顶部的开关按钮算交互目标，点机身只选中不动作
         if (o.userData.dpAction) return { dpAction: o.userData.dpAction, dist: h.distance, mesh: o, ...(sel || {}) };   // 给排水可交互构件：阀门开合 / 盖板掀开 / 水表读数 / 喷头试水
         if (o.userData.door) return { door: o.userData.door, dist: h.distance, mesh: o, ...(sel || {}) };   // 门扇：开合同时带回所属门窗 / 电梯 / 院门，供选中
         if (o.userData.room) return { room: o.userData.room };
@@ -27965,7 +28122,7 @@
             const g = (eg ? eg.furnG : furnG).children.find(g => g.userData.fid === sel.id);
             if (g) targets.push(g);
           } else if (sel.id != null) {
-            const lampKind = sel.kind === 'extra' && ['streetlamp', 'solarlamp', 'traflight', 'facLaneLight'].includes(st.extras?.find(x => String(x.id) === String(sel.id))?.type);   // 路灯 / 太阳能路灯 / 信号灯 / 车道灯：pick3d 用 type 作 kind，选中却是 extra，这里对齐
+            const lampKind = sel.kind === 'extra' && ['streetlamp', 'solarlamp', 'traflight', 'facLaneLight', 'deskfan'].includes(st.extras?.find(x => String(x.id) === String(sel.id))?.type);   // 路灯 / 太阳能路灯 / 信号灯 / 车道灯：pick3d 用 type 作 kind，选中却是 extra，这里对齐
             (eg ? eg.archUp : archUp).children.forEach(o => {    // 墙段可能有多块，全部高亮
               const t = o.userData.pick3d;
               if (t && String(t.id) === String(sel.id) && (t.kind === sel.kind || (lampKind && t.kind === st.extras.find(x => String(x.id) === String(sel.id)).type))) targets.push(o);
@@ -28475,14 +28632,16 @@
         a.path = [[from.x, from.y, from.z], [d.sx, d.sy, szo * .82], [d.sx, d.sy, d.sz]];   // 车外 → 侧身进门洞 → 落座
         a.look = [d.grp.localToWorld(new THREE.Vector3(doorX, d.sy, d.sz)), d.grp.localToWorld(new THREE.Vector3(d.sx + 1, d.sy, d.sz))];
       }
-      else if (a.stage === 1) { carCamPath(a, now); if (now - a.t0 >= a.dur) {   // 落座完成：切第三人称，相机平滑收到车后追尾位
-        a.stage = 2; a.t0 = now;
-        const d = a.car; setCarSeatGhost(d.grp, false, d.seatKey);
-        const from = d.grp.worldToLocal(camera.position.clone());
-        a.path = [[from.x, from.y, from.z], [-d.L * .75 - 5.8, d.y0 + 5.8, 0]];
-        a.look = [d.grp.localToWorld(new THREE.Vector3(d.sx + 1, d.sy, d.sz)), d.grp.localToWorld(new THREE.Vector3(d.L * .4, d.y0 + 3.4, 0))];
-        a.dur = 500;
-      } }
+      else if (a.stage === 1) {
+        carCamPath(a, now); if (now - a.t0 >= a.dur) {   // 落座完成：切第三人称，相机平滑收到车后追尾位
+          a.stage = 2; a.t0 = now;
+          const d = a.car; setCarSeatGhost(d.grp, false, d.seatKey);
+          const from = d.grp.worldToLocal(camera.position.clone());
+          a.path = [[from.x, from.y, from.z], [-d.L * .75 - 5.8, d.y0 + 5.8, 0]];
+          a.look = [d.grp.localToWorld(new THREE.Vector3(d.sx + 1, d.sy, d.sz)), d.grp.localToWorld(new THREE.Vector3(d.L * .4, d.y0 + 3.4, 0))];
+          a.dur = 500;
+        }
+      }
       else if (a.stage === 2) { carCamPath(a, now); if (now - a.t0 >= a.dur) { a.stage = 3; a.t0 = now; } }
       else if (a.stage === 3 && now - a.t0 >= 450) { if (a.wasClosed) a.door.open = false; carEnterAnim = null; }
     }
@@ -28560,19 +28719,23 @@
         a.path = [[d.sx, d.sy, d.sz], [d.sx, d.sy, d.sz]];        // 转头阶段位置钉在座位，只转视线（不重设会沿用上一段路径飞回追尾位）
         a.look = [d.grp.localToWorld(new THREE.Vector3(d.L * .55, d.sy, d.sz)), a.outW];
       }
-      else if (a.stage === 2) { carCamPath(a, now); if (now - a.t0 >= a.dur) {    // 转头完成：侧身穿出门洞到车外
-        a.stage = 3; a.t0 = now; const d = a.car;
-        const from = d.grp.worldToLocal(camera.position.clone());
-        a.path = [[from.x, from.y, from.z], [a.nearX, d.sy, a.szo]];
-        a.look = [a.outW, a.outW];                                // 侧身移动时保持看向门外
-        a.dur = 600;
-      } }
-      else if (a.stage === 3) { carCamPath(a, now); if (now - a.t0 >= a.dur) {    // 出车完成：站定并转向车
-        a.stage = 4; a.t0 = now; const d = a.car;
-        a.path = [[a.nearX, d.sy, a.szo], [a.nearX, EYE_STAND, a.szo]];
-        a.look = [a.outW, new THREE.Vector3(d.cx, EYE_STAND, d.cz)];
-        a.dur = 400;
-      } }
+      else if (a.stage === 2) {
+        carCamPath(a, now); if (now - a.t0 >= a.dur) {    // 转头完成：侧身穿出门洞到车外
+          a.stage = 3; a.t0 = now; const d = a.car;
+          const from = d.grp.worldToLocal(camera.position.clone());
+          a.path = [[from.x, from.y, from.z], [a.nearX, d.sy, a.szo]];
+          a.look = [a.outW, a.outW];                                // 侧身移动时保持看向门外
+          a.dur = 600;
+        }
+      }
+      else if (a.stage === 3) {
+        carCamPath(a, now); if (now - a.t0 >= a.dur) {    // 出车完成：站定并转向车
+          a.stage = 4; a.t0 = now; const d = a.car;
+          a.path = [[a.nearX, d.sy, a.szo], [a.nearX, EYE_STAND, a.szo]];
+          a.look = [a.outW, new THREE.Vector3(d.cx, EYE_STAND, d.cz)];
+          a.dur = 400;
+        }
+      }
       else if (a.stage === 4) { carCamPath(a, now); if (now - a.t0 >= a.dur) { exitCar(); a.stage = 5; a.t0 = now; } }
       else if (a.stage === 5 && now - a.t0 >= 450) { if (a.wasClosed) a.door.open = false; carExitAnim = null; }
     }
@@ -28980,7 +29143,7 @@
       if (opt.mode === 'walk' && e.code === 'KeyR') unstickWalk();         // R 脱离卡死：附近找空位，找不到回入户门
       if (opt.mode === 'walk' && (e.ctrlKey || e.metaKey) && /^(Key[WASD]|Arrow)/.test(e.code)) e.preventDefault();   // 漫游下蹲时按 WASD 移动：尽力阻止触发浏览器快捷键
       keys[e.code] = true;
-      if (opt.mode === 'walk' && e.code === 'KeyE') { const h = pick(); if (driveCar && h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.liftBtn && h.dist < 2.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 2.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); }   // E 只做设施动作，不再上下车（上下车用 F）；驾驶中瞄靠背换座，空白 / 车身不触发
+      if (opt.mode === 'walk' && e.code === 'KeyE') { const h = pick(); if (driveCar && h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.liftBtn && h.dist < 2.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 2.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); }   // E 只做设施动作，不再上下车（上下车用 F）；驾驶中瞄靠背换座，空白 / 车身不触发
     });
     addEventListener('keydown', e => {                            // F：驾驶时下车；漫游瞄准车身时上车（上下车专用键，E 只负责车门 / 车窗等设施动作）
       if (opt.mode !== 'walk') return;
@@ -29050,8 +29213,10 @@
     const driveExit = document.createElement('button'); driveExit.id = 'driveExitBtn'; driveExit.textContent = tr('下车', 'Exit car'); document.body.appendChild(driveExit);
     driveExit.onclick = () => startCarExit();                     // 驾驶中触屏下车（与键盘 F 同源，同样走开车门动画）
     const driveCamBtn = document.createElement('button'); driveCamBtn.id = 'driveCamBtn'; driveCamBtn.textContent = tr('第三人称', '3rd person'); document.body.appendChild(driveCamBtn);
-    driveCamBtn.onclick = () => { if (!driveCar) return; driveCar.cam3p = !driveCar.cam3p; driveCar.lookYaw = 0; driveCar.lookAt = performance.now();   // 第三人称视角锁定跟车，切换时复位左右看角度
-      setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); driveCamBtn.textContent = driveCar.cam3p ? tr('第一人称', '1st person') : tr('第三人称', '3rd person'); };   // 触屏切换视角（与键盘 C 同源）
+    driveCamBtn.onclick = () => {
+      if (!driveCar) return; driveCar.cam3p = !driveCar.cam3p; driveCar.lookYaw = 0; driveCar.lookAt = performance.now();   // 第三人称视角锁定跟车，切换时复位左右看角度
+      setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); driveCamBtn.textContent = driveCar.cam3p ? tr('第一人称', '1st person') : tr('第三人称', '3rd person');
+    };   // 触屏切换视角（与键盘 C 同源）
     const applyHydrantVisual = id => {                            // 消火栓箱门：state → 运行时 doors[]（不重建 3D，保留开门动画）
       const e = (state.extras || []).find(x => String(x.id) === String(id));
       const d = doors.find(x => x.kind === 'hydrant' && String(x.id) === String(id));
@@ -29480,18 +29645,19 @@
             walkTip.classList.add('open');
           } else { doorHiRef.removeFromParent(); doorHiRef.visible = false; walkTip.classList.remove('open'); }
         } else { doorHiRef.removeFromParent(); doorHiRef.visible = false; walkTip.classList.remove('open'); }
-      } else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.gateArm || h?.park) && h.dist < 3.5 && doorHiRef) {   // 瞄准路灯 / 信号灯 / 车道灯 / 道闸 / 停车场设备：整体高亮 + 动作提示（3.5m 与点按 / E 的判定距离一致）
+      } else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.fanSwitch || h?.gateArm || h?.park) && h.dist < (h?.fanSwitch ? 2.5 : 3.5) && doorHiRef) {   // 瞄准路灯 / 风扇按钮 / 信号灯 / 车道灯 / 道闸 / 停车场设备：高亮 + 动作提示（风扇按钮 2.5m，其余 3.5m，与点按 / E 判定一致）
         const ex = (state.extras || []).find(x => String(x.id) === String(h.id || h.gateArm || h.park?.id));
         const gl = ex && archUp.children.find(o => o.userData.pick3d && String(o.userData.pick3d.id) === String(ex.id) && (o.userData.pick3d.kind === ex.type || o.userData.pick3d.kind === 'extra'));
         let shown = false;
         if (gl) {
           const bb = _tipBB.makeEmpty();                             // 排除光晕精灵，高亮框只框住杆 / 悬臂 / 灯头（复用临时包围盒）
-          gl.children.forEach(c => { if (!c.isSprite) bb.expandByObject(c); });
+          if (ex.type === 'deskfan') gl.traverse(c => { if (String(c.userData.fanSwitch) === String(ex.id)) bb.expandByObject(c); });   // 风扇：准星只高亮开关按钮
+          else gl.children.forEach(c => { if (!c.isSprite) bb.expandByObject(c); });
           if (!bb.isEmpty()) {
             if (hiOn) {
-              const s = bb.getSize(_tipV);
+              const s = bb.getSize(_tipV), hiK = ex.type === 'deskfan' ? 2.2 : 1.08;
               doorHiRef.removeFromParent(); doorHiRef.visible = true;
-              doorHiRef.scale.set(Math.max(.05, s.x) * 1.08, Math.max(.05, s.y) * 1.08, Math.max(.05, s.z) * 1.08);
+              doorHiRef.scale.set(Math.max(.05, s.x) * hiK, Math.max(.05, s.y) * hiK, Math.max(.05, s.z) * hiK);
               bb.getCenter(doorHiRef.position); scene.add(doorHiRef);
             }
             shown = true;
@@ -29547,6 +29713,9 @@
                                         : k === 'tanklid' ? (ex.lidOpen ? (tap ? tr('点按关上人孔盖', 'Tap: close manhole') : tr('E 关上人孔盖', 'E: close manhole')) : (tap ? tr('点按打开人孔盖', 'Tap: open manhole') : tr('E 打开人孔盖', 'E: open manhole')))
                                           : k === 'unloadlid' ? (ex.lidOpen ? (tap ? tr('点按关上卸油口井盖', 'Tap: close unloading cover') : tr('E 关上卸油口井盖', 'E: close unloading cover')) : (tap ? tr('点按打开卸油口井盖', 'Tap: open unloading cover') : tr('E 打开卸油口井盖', 'E: open unloading cover')))
                                             : (ex.busy ? (tap ? tr('点按切为空闲 · 绿灯', 'Tap to set idle · green') : tr('E 切为空闲 · 绿灯', 'Press E to set idle · green')) : (tap ? tr('点按切为充电中 · 蓝灯', 'Tap to set charging · blue') : tr('E 切为充电中 · 蓝灯', 'Press E to set charging · blue')));
+          }
+          else if (ex.type === 'deskfan') {
+            walkTip.textContent = ex.on === false ? (touchWalk ? tr('点按开关按钮打开风扇', 'Tap the switch to turn on') : tr('E 开风扇', 'Press E to turn on (aim at the switch)')) : (touchWalk ? tr('点按开关按钮关闭风扇', 'Tap the switch to turn off') : tr('E 关风扇', 'Press E to turn off (aim at the switch)'));
           }
           else {
             const empty = ex.type === 'solarlamp' && (ex.battery ?? 0) <= 0;
@@ -29630,6 +29799,12 @@
       carWashStep(now, dt);                                     // 自动洗车机：按洗车时间轴驱动龙门 / 滚刷 / 水雾 / 车辆
       for (let i = stackOps.length - 1; i >= 0; i--) { const o = stackOps[i]; o.t += dt; const k = Math.min(1, o.t / o.dur); stackApply(o, k); if (k >= 1) stackOps.splice(i, 1); }   // 立体车库：载车板下降换车再升回
       revolveSpins.forEach(g => { g.rotation.y += dt * .7; });   // 旋转门三翼持续匀速转动（约 9 秒一圈），鸟瞰 / 漫游均生效
+      fanSpins.forEach(f => {                                   // 台式风扇：扇叶按开关与 1~3 档风速旋转，关电平滑减速停下
+        const e = (state.extras || []).find(x => x.id === f.id);
+        const tgt = !e || e.on === false ? 0 : Math.max(1, Math.min(3, +e.speed || 2));
+        f.cur += (tgt - f.cur) * Math.min(1, dt * 5);
+        f.rotor.rotation.z += dt * f.cur * 3.4;
+      });
       escSteps.forEach(st => {                                  // 自动扶梯梯级闭环循环（沿路径约 0.35 m/s 匀速）：骑行斜面梯面保持水平，两端沿圆弧回转翻转 180°沉入端部平台下方，斜面下方倒挂平行回程，形成真实连贯的循环转动；单跑 / 多跑每跑按各自闭环参数取位
         const e = st.userData.esc, t = ((e.i + .5) * e.pitch + (now * .00035) % e.pitch) % e.S;
         const q = escLoopPos(e, t);
