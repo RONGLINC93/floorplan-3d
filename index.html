@@ -3662,6 +3662,10 @@
               title="台式风扇：点击放置；3D 点机头顶部开关按钮开 / 关，扇叶随开关与风速转动（漫游按 E）；右侧可改风速 / 尺寸 / 朝向 / 颜色"
               data-en-title="Desk fan: click to place; click the switch button on the head in 3D to toggle (E in walk); blades spin by on/off and speed; edit speed / size / angle / colour in the panel"
               data-en="Desk fan"><i data-lucide="fan"></i>台式风扇</button>
+            <button class="btn chip" data-dt="serverrack"
+              title="服务器机柜：点击放置；默认 6U，右侧可选 3U~48U（1U=44.45mm），宽 / 深 / 颜色 / 朝向可改，3D 点击柜门开合（漫游按 E）"
+              data-en-title="Server rack: click to place; 6U by default, choose 3U–48U in the panel (1U=44.45mm); edit width / depth / colour / angle, click the door in 3D to open (E in walk)"
+              data-en="Server rack"><i data-lucide="server"></i>服务器机柜</button>
           </div>
           <div class="dtg">
             <div class="dth" data-en="Plumbing &amp; HVAC">给排水与暖通</div>
@@ -4769,7 +4773,7 @@
     /* 整体拖动类 drag.kind 白名单（svg pointermove 的轴锁判定用） */
     const MOVE_DRAG_KINDS = new Set(['move', 'multiMove', 'noteMove', 'dimMove', 'railMove', 'beamMove', 'levelMove', 'liftMove', 'northMove', 'slabMove', 'stairMove', 'pillarMove']);
     /* 2D 落点处「创建新构件」的绘制工具白名单（onSvgPointerDown 用）：提为 Set 常量，避免每次点击重建 130+ 项数组字面量；新增点式 / 绘制工具记得同步补进来 */
-    const DRAW_PLACE_TOOLS = new Set(['wall', 'door', 'win', 'louver', 'cwin', 'bay', 'lbay', 'cornerwin', 'roller', 'elev', 'fwin', 'slid', 'sd', 'fold', 'yak', 'arch', 'niche', 'dble', 'zimu', 'hwin', 'dwin', 'hole', 'swin', 'room', 'entry', 'pillar', 'stair', 'stair2', 'stair3', 'stair3s', 'spiral', 'ramp', 'steps', 'esc', 'ladder', 'rail', 'part', 'drain', 'beam', 'level', 'slab', 'ceil', 'farea', 'topslab', 'stairwell', 'liftwell', 'slabhole', 'parapet', 'halfwall', 'canopy', 'balcony', 'ac', 'planter', 'well', 'flue', 'north', 'lift', 'text', 'dim', 'paint', 'axgrid', 'arcwall', 'roof', 'pergola', 'deck', 'pool', 'gate', 'park', 'pavilion', 'apron', 'retain', 'skylight', 'gutter', 'spout', 'drainpipe', 'dpTee', 'dpE45', 'dpE90', 'dpTrap', 'dpRoute', 'dpCross', 'dpReducer', 'dpCoupling', 'dpCleanout', 'dpExpansion', 'dpValve', 'dpMeter', 'rainInlet', 'waterRiser', 'hydrantIn', 'sprinkler', 'manifold', 'venthole', 'sqventhole', 'tiecol', 'lintel', 'seam', 'shaft', 'eave', 'sill', 'tree', 'path', 'lawn', 'well2', 'dormer', 'chimney', 'hatch', 'solar', 'equip', 'leader', 'section', 'auto', 'revolve', 'strip', 'seal', 'thresh', 'flash', 'band', 'signbd', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'carport', 'lampCh', 'lampCeil', 'lampDown', 'lampSpot', 'lampFloor', 'lampWall', 'lampTube', 'lampBulb', 'lampSocket', 'lampNetwork', 'lampFloorSock', 'lampTrackSock', 'lampDeskSock', 'lampWallSw', 'lampSw', 'lampFloorSw', 'pbox', 'wbox', 'fuelCanopy', 'fuelTank', 'dpCheck', 'dpButterfly', 'dpGate', 'dpPressure', 'dpFilter', 'dpBackflow', 'dpHammer', 'dpRubber', 'dpFlow', 'dpSanTee', 'dpObliqueTee', 'dpCap', 'dpFlange', 'dpUnion', 'firePumpAdapter', 'floorDrain', 'ventCap', 'dpTerminal']);
+    const DRAW_PLACE_TOOLS = new Set(['wall', 'door', 'win', 'louver', 'cwin', 'bay', 'lbay', 'cornerwin', 'roller', 'elev', 'fwin', 'slid', 'sd', 'fold', 'yak', 'arch', 'niche', 'dble', 'zimu', 'hwin', 'dwin', 'hole', 'swin', 'room', 'entry', 'pillar', 'stair', 'stair2', 'stair3', 'stair3s', 'spiral', 'ramp', 'steps', 'esc', 'ladder', 'rail', 'part', 'drain', 'beam', 'level', 'slab', 'ceil', 'farea', 'topslab', 'stairwell', 'liftwell', 'slabhole', 'parapet', 'halfwall', 'canopy', 'balcony', 'ac', 'planter', 'well', 'flue', 'north', 'lift', 'text', 'dim', 'paint', 'axgrid', 'arcwall', 'roof', 'pergola', 'deck', 'pool', 'gate', 'park', 'pavilion', 'apron', 'retain', 'skylight', 'gutter', 'spout', 'drainpipe', 'dpTee', 'dpE45', 'dpE90', 'dpTrap', 'dpRoute', 'dpCross', 'dpReducer', 'dpCoupling', 'dpCleanout', 'dpExpansion', 'dpValve', 'dpMeter', 'rainInlet', 'waterRiser', 'hydrantIn', 'sprinkler', 'manifold', 'venthole', 'sqventhole', 'tiecol', 'lintel', 'seam', 'shaft', 'eave', 'sill', 'tree', 'path', 'lawn', 'well2', 'dormer', 'chimney', 'hatch', 'solar', 'equip', 'leader', 'section', 'auto', 'revolve', 'strip', 'seal', 'thresh', 'flash', 'band', 'signbd', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'serverrack', 'carport', 'lampCh', 'lampCeil', 'lampDown', 'lampSpot', 'lampFloor', 'lampWall', 'lampTube', 'lampBulb', 'lampSocket', 'lampNetwork', 'lampFloorSock', 'lampTrackSock', 'lampDeskSock', 'lampWallSw', 'lampSw', 'lampFloorSw', 'pbox', 'wbox', 'fuelCanopy', 'fuelTank', 'dpCheck', 'dpButterfly', 'dpGate', 'dpPressure', 'dpFilter', 'dpBackflow', 'dpHammer', 'dpRubber', 'dpFlow', 'dpSanTee', 'dpObliqueTee', 'dpCap', 'dpFlange', 'dpUnion', 'firePumpAdapter', 'floorDrain', 'ventCap', 'dpTerminal']);
     const BOX_NAME = { pbox: ['强电箱', 'Power box'], wbox: ['弱电箱', 'Weak-current box'] };
     const SOCKET_STYLES = {
       dual: ['二三插（五孔）', '2+3 pin (5-hole)'], two: ['二插（两孔）', '2 pin'], three: ['三插 10A', '3 pin 10A'],
@@ -7193,7 +7197,7 @@
       tiecol: ['构造柱', 'Tie column'], chimney: ['烟囱', 'Chimney'], tree: ['景观树', 'Tree'],
       thresh: ['门槛石', 'Threshold'], flash: ['泛水线', 'Flashing'], band: ['檐口线脚', 'Cornice'], signbd: ['门头广告牌', 'Sign board'], flag: ['旗杆', 'Flagpole'], carport: ['电动车棚', 'Bike shed'],
       fuelCanopy: ['加油棚', 'Fuel canopy'], fuelTank: ['埋地储油罐', 'Fuel tank'],
-      barrier: ['路障', 'Barrier'], streetlamp: ['路灯', 'Street lamp'], solarlamp: ['太阳能路灯', 'Solar street lamp'], deskfan: ['台式风扇', 'Desk fan'],
+      barrier: ['路障', 'Barrier'], streetlamp: ['路灯', 'Street lamp'], solarlamp: ['太阳能路灯', 'Solar street lamp'], deskfan: ['台式风扇', 'Desk fan'], serverrack: ['服务器机柜', 'Server rack'],
       traflight: ['交通信号灯', 'Traffic light'], signdirect: ['交通指示牌', 'Traffic sign'], signspeed: ['限速标志', 'Speed limit sign'], signstop: ['停车让行', 'Stop sign'], signnoentry: ['禁止驶入', 'No entry'], signwarn: ['注意行人', 'Pedestrian warning'], signboard: ['指路牌', 'Guide board'],
       highway: ['高速公路', 'Highway'], road: ['公路', 'Highway road'], cityroad: ['城市道路', 'City road'],
       countryroad: ['乡村道路', 'Country road'], trail: ['小道', 'Footpath'], sidewalk: ['人行道', 'Sidewalk'],
@@ -7226,7 +7230,7 @@
     };
     /* 通用构件单独颜色：可设色类型 → 颜色选择器默认值（未设色时保持原外观，e.color 一旦写入则 2D / 3D 同步生效）。
        实时换色与撤销提交复用给排水的 #exColor 绑定与 dpMatId 材质标记机制。 */
-    const EXTRA_COLOR_DEFS = { streetlamp: '#5f666b', solarlamp: '#5f666b', deskfan: '#d9d5cc', pavilion: '#8d7a5f', carport: '#8a939b', lawn: '#7d9668' };
+    const EXTRA_COLOR_DEFS = { streetlamp: '#5f666b', solarlamp: '#5f666b', deskfan: '#d9d5cc', serverrack: '#3f474e', pavilion: '#8d7a5f', carport: '#8a939b', lawn: '#7d9668' };
     const EXTRA_COLOR_TYPES = Object.keys(ROAD_STYLES).concat(Object.keys(EXTRA_COLOR_DEFS));
     const exColorDefault = e => ROAD_STYLES[e.type]?.fill || EXTRA_COLOR_DEFS[e.type] || '#7a6a4f';
     /* 道路是否可并成一条：类型相同 + 实际宽度相同。绘制、拖端点、插拐点共用这一条规则，避免连接方式前后不一致。 */
@@ -8308,7 +8312,7 @@
     const dpSizeRange = t => t === 'sprinkler' ? [20, 80] : t === 'waterRiser' ? [5, 2000] : t === 'hydrantIn' ? [400, 1500]
       : t === 'floorDrain' ? [40, 150] : t === 'ventCap' ? [50, 200] : t === 'dpTerminal' ? [20, 150]
         : t === 'manifold' ? [200, 3000] : t === 'drainpipe' ? [5, 2000] : t === 'spout' || DP_FIT_TYPES.includes(t) || t === 'dpRoute' ? [60, 400] : [40, 400];   // 水管管径放开为 5–2000（与属性面板输入一致）
-    const isExtraPt = t => ['spout', 'tiecol', 'chimney', 'tree', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan'].includes(t) || DP_WALL_TYPES.includes(t) || DP_POINT_TYPES.includes(t) || isTraffic(t) || isSecurity(t) || isFacility(t);
+    const isExtraPt = t => ['spout', 'tiecol', 'chimney', 'tree', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'serverrack'].includes(t) || DP_WALL_TYPES.includes(t) || DP_POINT_TYPES.includes(t) || isTraffic(t) || isSecurity(t) || isFacility(t);
     const extraRot = e => e && (e.type === 'park' || isCar(e.type) || ['ac', 'solar', 'equip', 'fuelCanopy', 'fuelTank'].includes(e.type)) ? ((+e.rot || 0) % 360) : 0;   // 车位 / 车辆 / 设备平台 / 太阳能 / 设备基础 / 加油棚 / 储油罐：随朝向旋转（包围盒 / 手柄同步）
     function unrotPoint(x, y, cx, cy, deg) {                                                  // 屏幕坐标逆旋转到构件局部坐标（SVG 屏幕 y 向下）
       if (!deg) return { x, y };
@@ -8845,6 +8849,30 @@
             inner = `<circle cx="${e.x}" cy="${e.y}" r="${Math.max(30, r * .5)}" fill="${col}" stroke="none"/>
               <line x1="${e.x}" y1="${e.y}" x2="${e.x}" y2="${e.y - fs2}" stroke="${col}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
               <polygon points="${ox},${oy} ${p1[0]},${p1[1]} ${p2[0]},${p2[1]}" fill="${col}" fill-opacity=".55" stroke="${col}" stroke-width=".8" vector-effect="non-scaling-stroke"/>`;
+          } else if (e.type === 'serverrack') {                 // 服务器机柜俯视：矩形柜体 + 门开合弧线 + 内部设备条 + U 数标注
+            const w = Math.max(300, +e.w || 600), d = Math.max(300, +e.d || 600);
+            const x0 = e.x - w / 2, y0 = e.y - d / 2, x1 = e.x + w / 2;
+            const hng = (+e.hinge ?? 1) === -1 ? -1 : 1;
+            const hx = hng === 1 ? x0 + 12 : x1 - 12, len = w - 24;
+            const rad = Math.max(30, Math.min(170, +e.ang || 110)) * Math.PI / 180;
+            const y1 = y0 + d, yb = e.y + d / 2;                                                        // 3D 本地 +Z 对应平面 +Y：玻璃前门在下边缘（yb），格栅后门在上边缘（y0）
+            const ex2 = hx + hng * Math.cos(rad) * len, ey2 = yb + Math.sin(rad) * len;
+            const door = e.doorOpen
+              ? `<path d="M ${(hx + hng * len).toFixed(1)} ${yb.toFixed(1)} A ${len.toFixed(1)} ${len.toFixed(1)} 0 0 ${hng > 0 ? 1 : 0} ${ex2.toFixed(1)} ${ey2.toFixed(1)}" fill="none" stroke="${col}" stroke-width=".8" stroke-dasharray="40 30" stroke-opacity=".55" pointer-events="none"/>
+                 <line x1="${hx.toFixed(1)}" y1="${yb.toFixed(1)}" x2="${ex2.toFixed(1)}" y2="${ey2.toFixed(1)}" stroke="${col}" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`
+              : `<line x1="${hx.toFixed(1)}" y1="${yb.toFixed(1)}" x2="${(hx + hng * len).toFixed(1)}" y2="${yb.toFixed(1)}" stroke="${col}" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+            const rx = hng === 1 ? x1 - 12 : x0 + 12;                                                   // 后门：与前门对侧铰链，从上边缘向外开
+            const exR = rx - hng * Math.cos(rad) * len, eyR = y0 - Math.sin(rad) * len;
+            const door2 = e.doorOpen2
+              ? `<path d="M ${(rx - hng * len).toFixed(1)} ${y0.toFixed(1)} A ${len.toFixed(1)} ${len.toFixed(1)} 0 0 ${hng > 0 ? 0 : 1} ${exR.toFixed(1)} ${eyR.toFixed(1)}" fill="none" stroke="${col}" stroke-width=".8" stroke-dasharray="20 24" stroke-opacity=".55" pointer-events="none"/>
+                 <line x1="${rx.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${exR.toFixed(1)}" y2="${eyR.toFixed(1)}" stroke="${col}" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`
+              : `<line x1="${rx.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${(rx - hng * len).toFixed(1)}" y2="${y0.toFixed(1)}" stroke="${col}" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+            const bars = [1, 2, 3].map(k => `<line x1="${(x0 + 20).toFixed(1)}" y1="${(y0 + d * k / 4).toFixed(1)}" x2="${(x1 - 20).toFixed(1)}" y2="${(y0 + d * k / 4).toFixed(1)}" stroke="${col}" stroke-opacity=".45" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`).join('');
+            inner = `<rect x="${x0}" y="${y0}" width="${w}" height="${d}" fill="transparent" stroke="none"/>`
+              + `<rect x="${x0}" y="${y0}" width="${w}" height="${d}" fill="${col}" fill-opacity=".14" stroke="${col}" stroke-width="${on ? 2 : 1.2}" vector-effect="non-scaling-stroke" pointer-events="none"/>${bars}${door}${door2}`
+              + `<circle cx="${hx.toFixed(1)}" cy="${yb.toFixed(1)}" r="12" fill="${col}" stroke="none" pointer-events="none"/>`
+              + `<circle cx="${rx.toFixed(1)}" cy="${y0.toFixed(1)}" r="12" fill="${col}" stroke="none" pointer-events="none"/>`
+              + `<text x="${e.x}" y="${e.y}" font-size="${Math.max(110, w * .22).toFixed(0)}" text-anchor="middle" dominant-baseline="central" fill="${col}" font-weight="600" pointer-events="none">${e.u || 6}U</text>`;
           } else if (e.type === 'deskfan') {                 // 台式风扇俯视：圆形网罩 + 三叶转子 + 底座 + 机头开关按钮（开 / 关一眼可见，转子随开关与风速转动）
             const R = Math.max(150, (+e.w || 320) / 2);
             const a = Math.round((+e.rot || 0) % 360), rad = a * Math.PI / 180;
@@ -10225,8 +10253,17 @@
               }
             }
           } else if (isExtraPt(it.type) && !isCar(it.type)) {   // 轿车 / 越野车按旋转矩形走下面的四角手柄分支（与「车位」一致）
+            if (it.type === 'serverrack') {                       // 服务器机柜：矩形构件按四角手柄缩放，与其它矩形扩展构件一致
+              const rw = Math.max(100, it.w || 600), rd = Math.max(100, it.d || 600);
+              const x0 = it.x - rw / 2, y0 = it.y - rd / 2, x1 = it.x + rw / 2, y1 = it.y + rd / 2;
+              let box = `<rect x="${x0}" y="${y0}" width="${rw}" height="${rd}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
+              [['nw', x0, y0], ['ne', x1, y0], ['sw', x0, y1], ['se', x1, y1]].forEach(([corner, hx, hy]) => {
+                box += `<rect data-handle="extraCorner" data-corner="${corner}" x="${hx - 6 * hs * k}" y="${hy - 6 * hs * k}" width="${12 * hs * k}" height="${12 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整机柜宽深', 'Drag to resize the rack')}</title></rect>`;
+              });
+              s += box;
+            }
             const r = Math.max(60, (+it.w || 100) / 2);
-            s += `<circle cx="${it.x}" cy="${it.y}" r="${r}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
+            if (it.type !== 'serverrack') s += `<circle cx="${it.x}" cy="${it.y}" r="${r}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;   // 机柜已画矩形框，不再叠圆圈
             if (it.type === 'deskfan') {                           // 台式风扇：虚线指示送风朝向，开关按钮状态已在 2D 符号上标出
               const fa = ((+it.rot || 0) % 360) * Math.PI / 180, fr = r + 150;
               s += `<line x1="${it.x}" y1="${it.y}" x2="${(it.x + Math.cos(fa) * fr).toFixed(1)}" y2="${(it.y + Math.sin(fa) * fr).toFixed(1)}" ${A} stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>`;
@@ -10647,6 +10684,7 @@
       if (t === 'streetlamp') { const s = LAMP_STYLES.single; return { ...base, w: s.w, h: s.h, arm: s.arm, style: 'single', rot: 0, on: true, r: 12000 }; }   // 路灯：默认单臂路灯、默认开灯，r=夜景照亮半径（mm）；样式 / 尺寸 / 朝向 / 开关可在面板改
       if (t === 'solarlamp') { const s = SOLAR_LAMP; return { ...base, w: s.w, h: s.h, arm: s.arm, style: 'single', rot: 0, on: true, r: s.r, battery: s.battery, charge: s.charge, drain: s.drain }; }   // 太阳能路灯：额外带电量 / 充放电速度（%/秒）
       if (t === 'deskfan') return { ...base, w: 320, h: 780, rot: 0, on: true, speed: 2 };   // 台式风扇：网罩直径 w、机头中心高 h、朝向 rot、开关 on、风速 1~3 档
+      if (t === 'serverrack') return { ...base, u: 6, w: 600, d: 600, h: Math.round(6 * 44.45 + 60), rot: 0, doorOpen: false, doorOpen2: false, sideLOff: false, sideROff: false, devN: 6, devH: [1, 1, 1, 1, 1, 1], hinge: 1, ang: 110 };   // 默认 6 台 1U 设备   // 服务器机柜：U 数 3~12（1U=44.45mm），高 = U×44.45+60；宽深默认 600×600，门可开合
       if (t === 'traflight') return { ...base, w: 140, h: 4500, rot: 0, sig: 'red', auto: true };   // 交通信号灯：杆径 / 杆高 / 朝向 / 当前信号 / 自动轮播
       if (t === 'facCrosswalk') return { ...base, w: FACILITY_DEFS[t].w, d: FACILITY_DEFS[t].h, h: 12, n: 6, rot: 0 };   // 斑马线：宽 w × 进深 d、条纹数 n，h=标线厚度（12mm）
       if (t === 'facFlashBeacon') { const s = SOLAR_BEACON; return { ...base, w: FACILITY_DEFS[t].w, h: FACILITY_DEFS[t].h, rot: 0, battery: s.battery, charge: s.charge, drain: s.drain }; }   // 太阳能爆闪灯：带电量 / 充放电速度（%/秒）
@@ -10741,14 +10779,14 @@
       } else if (isFacility(e.type) && PARK_EXT[e.type]) {          // 停车场配套：通用面板（尺寸 / 参数 / 开关 / 朝向 / 位置）
         rows += parkRows(e);
       } else if (pt) {
-        const wl = e.type === 'deskfan' ? tr('网罩直径', 'Head ⌀') : e.type === 'manifold' ? tr('集管长', 'Header length') : e.type === 'tree' ? tr('冠幅', 'Canopy') : e.type === 'flag' ? tr('杆径', 'Pole ⌀') : e.type === 'barrier' ? tr('底宽', 'Base width') : isStreetLamp(e.type) ? tr('杆径', 'Pole ⌀') : e.type === 'traflight' ? tr('杆径', 'Pole ⌀') : isTrafficSign(e.type) ? tr('板宽', 'Board width') : isFacility(e.type) ? (e.type === 'facCrosswalk' || e.type === 'facGuardBooth' || e.type === 'facLoopDetector' ? tr('宽度', 'Width') : e.type === 'facBarrierGate' ? tr('闸杆长', 'Arm length') : e.type === 'facPayMachine' ? tr('机身宽', 'Width') : e.type === 'facPlateCam' || e.type === 'facLaneLight' ? tr('杆径', 'Pole ⌀') : e.type === 'facHeightGate' || e.type === 'facSpeedBump' ? tr('长度', 'Length') : e.type === 'facBusStop' ? tr('站牌宽', 'Board width') : tr('直径', 'Diameter')) : e.type === 'tiecol' ? tr('长（X 向）', 'Length (X)') : e.type === 'chimney' ? tr('边长', 'Size') : tr('直径', 'Diameter');
-        const hl = e.type === 'deskfan' ? tr('机头高度', 'Head height') : e.type === 'tree' ? tr('树高', 'Tree height') : e.type === 'chimney' ? tr('出屋面高', 'Above roof') : e.type === 'facGuardBooth' ? tr('高度', 'Height') : e.type === 'facBarrierGate' ? tr('机箱高', 'Box height') : e.type === 'facPayMachine' ? tr('高度', 'Height') : e.type === 'facLoopDetector' ? tr('线框厚', 'Loop thickness') : isStreetLamp(e.type) || isTraffic(e.type) ? tr('杆高', 'Pole height') : tr('高度', 'Height');
+        const wl = e.type === 'serverrack' ? tr('柜体宽', 'Rack width') : e.type === 'deskfan' ? tr('网罩直径', 'Head ⌀') : e.type === 'manifold' ? tr('集管长', 'Header length') : e.type === 'tree' ? tr('冠幅', 'Canopy') : e.type === 'flag' ? tr('杆径', 'Pole ⌀') : e.type === 'barrier' ? tr('底宽', 'Base width') : isStreetLamp(e.type) ? tr('杆径', 'Pole ⌀') : e.type === 'traflight' ? tr('杆径', 'Pole ⌀') : isTrafficSign(e.type) ? tr('板宽', 'Board width') : isFacility(e.type) ? (e.type === 'facCrosswalk' || e.type === 'facGuardBooth' || e.type === 'facLoopDetector' ? tr('宽度', 'Width') : e.type === 'facBarrierGate' ? tr('闸杆长', 'Arm length') : e.type === 'facPayMachine' ? tr('机身宽', 'Width') : e.type === 'facPlateCam' || e.type === 'facLaneLight' ? tr('杆径', 'Pole ⌀') : e.type === 'facHeightGate' || e.type === 'facSpeedBump' ? tr('长度', 'Length') : e.type === 'facBusStop' ? tr('站牌宽', 'Board width') : tr('直径', 'Diameter')) : e.type === 'tiecol' ? tr('长（X 向）', 'Length (X)') : e.type === 'chimney' ? tr('边长', 'Size') : tr('直径', 'Diameter');
+        const hl = e.type === 'serverrack' ? tr('柜体高', 'Rack height') : e.type === 'deskfan' ? tr('机头高度', 'Head height') : e.type === 'tree' ? tr('树高', 'Tree height') : e.type === 'chimney' ? tr('出屋面高', 'Above roof') : e.type === 'facGuardBooth' ? tr('高度', 'Height') : e.type === 'facBarrierGate' ? tr('机箱高', 'Box height') : e.type === 'facPayMachine' ? tr('高度', 'Height') : e.type === 'facLoopDetector' ? tr('线框厚', 'Loop thickness') : isStreetLamp(e.type) || isTraffic(e.type) ? tr('杆高', 'Pole height') : tr('高度', 'Height');
         rows += `${e.type === 'streetlamp' ? `<label>${tr('路灯类型', 'Lamp type')}<select id="exLampType">${STREET_LAMP_TYPES.map(([v, zh, en]) => `<option value="${v}" ${(e.style || 'single') === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('')}</select></label>` : ''}
           <label>${wl} (mm)<input type="number" id="exW" value="${Math.round(e.w ?? 100)}" min="${e.type === 'drainpipe' || e.type === 'waterRiser' ? 5 : e.type === 'sprinkler' ? 20 : e.type === 'hydrantIn' ? 400 : e.type === 'manifold' ? 200 : 60}" max="${e.type === 'deskfan' ? 1200 : isStreetLamp(e.type) ? 800 : isFacility(e.type) ? 20000 : e.type === 'drainpipe' || e.type === 'waterRiser' ? 2000 : e.type === 'hydrantIn' ? 1500 : e.type === 'manifold' ? 3000 : 4000}" step="10"></label>
           ${e.type === 'tiecol' ? `<label>${tr('宽（Y 向）', 'Width (Y)')} (mm)<input type="number" id="exD" value="${Math.round(e.d ?? e.w ?? 240)}" min="60" max="4000" step="10"></label>` : ''}
           ${e.type === 'facCrosswalk' || e.type === 'facGuardBooth' || e.type === 'facLoopDetector' ? `<label>${tr('进深', 'Depth')} (mm)<input type="number" id="exD" value="${Math.round(e.d ?? (e.type === 'facGuardBooth' ? 2000 : 3000))}" min="${e.type === 'facLoopDetector' ? 400 : 500}" max="20000" step="100"></label>` : ''}
           ${e.type === 'facCrosswalk' ? `<label>${tr('条纹数', 'Stripes')}<input type="number" id="exN" value="${Math.round(e.n ?? 6)}" min="2" max="20" step="1"></label>`
-            : `<label>${hl} (mm)<input type="number" id="exH" value="${Math.round(e.h ?? 2800)}" min="${isFacility(e.type) || e.type === 'sprinkler' || e.type === 'rainInlet' ? 40 : 300}" max="${DP_FIT_TYPES.includes(e.type) ? 3000 : 30000}" step="${isFacility(e.type) ? 10 : 50}"></label>`}
+            : `<label>${hl} (mm)<input type="number" id="exH" value="${Math.round(e.h ?? 2800)}" min="${e.type === 'serverrack' ? 100 : isFacility(e.type) || e.type === 'sprinkler' || e.type === 'rainInlet' ? 40 : 300}" max="${DP_FIT_TYPES.includes(e.type) ? 3000 : 30000}" step="${isFacility(e.type) ? 10 : 50}"></label>`}
           ${e.type === 'facBarrierGate' ? `<label class="chk"><input type="checkbox" id="exOpen" ${e.open !== false ? 'checked' : ''}> ${tr('闸杆抬起（3D 点击闸杆 / 机箱也可切换）', 'Arm raised (click the arm / box in 3D to toggle)')}</label>` : ''}
           ${e.type === 'facLaneLight' ? `<label>${tr('当前信号', 'Signal')}<select id="exSig">${[['red', tr('红灯 · 禁行', 'Red · stop')], ['green', tr('绿灯 · 通行', 'Green · go')]].map(([v, t]) => `<option value="${v}" ${(e.sig || 'red') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
           ${isStreetLamp(e.type) ? `<label>${tr('悬臂长', 'Arm length')} (mm)<input type="number" id="exArm" value="${Math.round(e.arm ?? 0)}" min="0" max="8000" step="100"></label>
@@ -10764,6 +10802,22 @@
               <label>${tr('夜晚耗电速度', 'Night drain rate')} (%/s)<input type="number" id="exDrain" value="${+(e.drain ?? 1.2)}" min="0.1" max="20" step="0.1"></label>
             </div>`;
             })() : ''}` : ''}
+          ${e.type === 'serverrack' ? `<label title="${tr('1U = 44.45mm；机柜高度自动 = U×44.45 + 60mm 框余量', '1U = 44.45 mm; rack height = U×44.45 + 60 mm frame')}">${tr('U 数', 'Rack units')}<select id="exRackU">${Array.from({ length: 46 }, (_, i) => i + 3).map(v => `<option value="${v}" ${(+e.u || 6) === v ? 'selected' : ''}>${v}U · ${Math.round(v * 44.45)}mm</option>`).join('')}</select></label>
+            <label>${tr('柜体进深', 'Depth')} (mm)<input type="number" id="exRackD" value="${Math.round(e.d || 600)}" min="300" max="1500" step="10"></label>
+            <label title="${tr('柜体朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Rack heading; press R to rotate 90° when selected (Shift reverses)')}">${tr('朝向', 'Angle')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+            ${(() => {
+              const uu = Math.max(3, Math.min(48, Math.round(+e.u || 6)));
+              const dn = Math.max(1, Math.min(uu, Math.round(+e.devN || Math.min(6, uu))));
+              const hs = Array.from({ length: dn }, (_, k) => Math.max(1, Math.round(+(e.devH || [])[k] || 1)));
+              const used = hs.reduce((a, b) => a + b, 0);
+              return `<label title="${tr('机柜内服务器 / 交换机数量，1~U 数', 'Number of servers / switches, 1 to the rack units')}">${tr('设备数量', 'Devices')}<input type="number" id="exDevN" value="${dn}" min="1" max="${uu}" step="1"></label>
+              <div class="full muted" style="margin:-2px 0 4px">${tr('设备从柜底向上排列，单台高度独立设置', 'Devices stack from the bottom; set each height separately')} · ${tr('已用', 'Used')} <b>${used}U</b> / ${uu}U</div>
+              ${hs.map((h, k) => `<label>${tr('设备', 'Device')} ${k + 1} ${tr('高度', 'height')} (U)<input type="number" id="exDevH${k}" value="${h}" min="1" max="${uu}" step="1"></label>`).join('')}`;
+            })()}
+            <label class="chk"><input type="checkbox" id="exDoorOpen" ${e.doorOpen ? 'checked' : ''}> ${tr('前门打开（玻璃门，3D 点门也可开合）', 'Front door open (glass; click the door in 3D)')}</label>
+            <label class="chk"><input type="checkbox" id="exDoorOpen2" ${e.doorOpen2 ? 'checked' : ''}> ${tr('后门打开（格栅门，3D 点门也可开合）', 'Rear door open (grille; click the door in 3D)')}</label>
+            <label class="chk"><input type="checkbox" id="exSideL" ${e.sideLOff ? 'checked' : ''}> ${tr('左侧板已取下（3D 点侧板也可取下 / 装回）', 'Left side panel removed (click the panel in 3D)')}</label>
+            <label class="chk"><input type="checkbox" id="exSideR" ${e.sideROff ? 'checked' : ''}> ${tr('右侧板已取下（3D 点侧板也可取下 / 装回）', 'Right side panel removed (click the panel in 3D)')}</label>` : ''}
           ${e.type === 'deskfan' ? `<label>${tr('风速', 'Speed')}<select id="exFanSpeed">${[[1, tr('1 档 · 柔风', '1 · Low')], [2, tr('2 档 · 中风', '2 · Medium')], [3, tr('3 档 · 强风', '3 · High')]].map(([v, t]) => `<option value="${v}" ${(+e.speed || 2) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
             <label title="${tr('送风朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Airflow direction; press R to rotate 90° when selected (Shift reverses)')}">${tr('转向', 'Angle')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
             <label class="chk"><input type="checkbox" id="exOn" ${e.on !== false ? 'checked' : ''}> ${tr('风扇开关（3D 点机头顶部开关按钮也可切换）', 'Fan on (click the switch on the head in 3D)')}</label>` : ''}
@@ -10885,6 +10939,7 @@
                                                                     : e.type === 'facPayMachine' ? tr('收费/刷卡机点击放置：3D 为立柱机箱 + 操作屏，2D 俯视为机箱方块；右侧可改机身宽 / 高 / 朝向。', 'Payment machine: a pedestal box with a screen in 3D, box symbol in 2D; edit width / height / angle in the panel.')
                                                                       : e.type === 'barrier' ? tr('路障点击放置，右侧可切换交通锥 / 水马 / 铁马 / 石墩；2D 按样式画符号，3D 生成对应模型并可设朝向，四种样式在漫游中均可挡人。', 'Barrier: click to place, switch cone / water / steel horse / concrete block in the panel; 2D symbols and 3D models follow the style, all four block walking.')
                                                                         : e.type === 'solarlamp' ? tr('太阳能路灯白天靠顶部光伏板充电，切入夜景自动开灯并持续耗电，电量耗尽自动熄灭（白天可再充满）；红色指示灯一直闪烁。3D 点灯杆可手动开 / 关，没电时无法开灯。右侧可改当前电量、白天充电速度与夜晚耗电速度，以及杆高 / 杆径 / 悬臂长 / 朝向 / 照亮半径。', 'Solar street lamp charges through the roof panel by day, switches on automatically at night and drains the battery, then switches off when empty (rechargeable next day). The red indicator keeps blinking. Click the pole in 3D to toggle; it cannot be switched on with an empty battery. Edit battery level, day charge / night drain rates, height / pole / arm / angle / light radius in the panel.')
+                                                                          : e.type === 'serverrack' ? tr('服务器机柜点击放置，右侧可选 3U~48U（1U=44.45mm，高度自动换算），宽 / 进深 / 朝向 / 颜色可改；3D 点击柜门开合（漫游按 E），门状态写回方案可撤销。2D 俯视画柜体与门开合弧线，机柜整体挡人。', 'Server rack: click to place, choose 3U–48U in the panel (1U=44.45 mm, height computed automatically); edit width / depth / angle / colour; click the door in 3D to open (E in walk), door state is saved and undoable. 2D plan shows the cabinet and door swing; the rack blocks walking.')
                                                                           : e.type === 'deskfan' ? tr('台式风扇点击放置：2D 俯视画圆形网罩与旋转三叶扇，机头旁的绿色 / 灰色圆点显示开 / 关；3D 为圆盘底座 + 立柱 + 网罩机头 + 三叶转子，机头顶部有开关按钮，点机头顶部开关按钮开 / 关（漫游按 E），扇叶按风速转动。右侧可改风速 / 网罩直径 / 机头高度 / 朝向 / 开关 / 颜色。', 'Desk fan: click to place; 2D plan shows a round grille, spinning three-blade rotor and a green / grey switch dot; 3D builds a disc base, stem, grille head and rotor with a switch on top of the head. Click the switch on the head to toggle (E in walk); blades spin at the chosen speed. Edit speed / head diameter / height / angle / on-off / colour in the panel.')
                                                                             : e.type === 'streetlamp' ? tr('路灯点击放置，右侧可切换单臂 / 双臂 / 庭院灯 / 高杆灯；2D 俯视画底座与悬臂灯头（亮灯暖黄、灭灯灰暗），3D 生成锥形灯杆与发光灯头。3D 里点击灯杆可开 / 关，切换到夜景会自动开灯并照亮周围（夜景中仍可手动关）；杆高 / 杆径 / 悬臂长 / 朝向 / 照亮半径均可改。', 'Street lamp: click to place, switch single-arm / double-arm / courtyard / high-mast; 2D plan shows base and glowing head, 3D builds a tapered pole with glowing head. Click the pole in 3D to toggle; switching to night mode automatically turns lamps on and lights the surroundings (can still be switched off manually at night). Edit height / pole / arm / angle / light radius.')
                                                                               : e.type === 'traflight' ? tr('交通信号灯点击放置，默认每 4 秒自动轮播红 / 绿 / 黄（面板可关）。3D 里点击灯杆可立即切换信号，杆顶灯箱三灯与 2D 俯视状态点同步显示当前信号。杆径 / 杆高 / 朝向 / 当前信号均可在右侧改。', 'Traffic light: click to place; auto-cycles red / green / yellow every 4s (toggle in panel). Click the pole in 3D to cycle the signal immediately; the three-lamp head and the 2D status dots follow. Edit pole / height / angle / signal in the panel.')
@@ -11012,6 +11067,51 @@
         });
         if (e0.type === 'tiecol' || e0.type === 'hydrantIn') upd('exD', (e, v) => e.d = v, 60, 4000);   // 构造柱宽（Y 向）/ 消火栓箱进深
         if (e0.type === 'hydrantIn') { const eo = $('#exDoorOpen'); if (eo) eo.onchange = () => { mutateLive3D(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.doorOpen = eo.checked; }); window.applyHydrantVisual?.(id); }; }   // 箱门开合：写回方案 + 同步 3D 动画
+        if (e0.type === 'serverrack') {                              // 机柜：U 数自动算高 / 进深 / 柜门开合（门动画不重建 3D）
+          const fixDev = e => {                                      // 设备数量与高度按可用 U 夹取：每台至少 1U，总高不超过机柜 U 数
+            const uu = Math.max(3, Math.min(48, Math.round(+e.u || 6)));
+            const dn = Math.max(1, Math.min(uu, Math.round(+e.devN || Math.min(6, uu))));
+            e.devN = dn;
+            const arr = Array.from({ length: dn }, (_, k) => Math.max(1, Math.round(+(e.devH || [])[k] || 1)));
+            let left = uu - dn;
+            for (let k = 0; k < dn; k++) { arr[k] = Math.max(1, Math.min(arr[k], 1 + left)); left -= arr[k] - 1; }
+            e.devH = arr;
+          };
+          const ru = $('#exRackU'); if (ru) ru.onchange = () => mutate(() => {
+            const e = (state.extras || []).find(x => x.id === id); if (!e) return;
+            e.u = Math.max(3, Math.min(48, Math.round(+ru.value) || 6)); e.h = Math.round(e.u * 44.45 + 60); fixDev(e);
+          });
+          const dnEl = $('#exDevN'); if (dnEl) dnEl.onchange = () => mutate(() => {
+            const e = (state.extras || []).find(x => x.id === id); if (!e) return;
+            e.devN = Math.max(1, Math.min(48, Math.round(+dnEl.value) || 1)); fixDev(e);
+          });
+          { const cur = (state.extras || []).find(x => x.id === id); const rows = Math.max(1, Math.min(48, Math.round(+cur?.devN || 6)));
+            for (let k = 0; k < rows; k++) { const el = $('#exDevH' + k); if (!el) continue;
+              el.onchange = () => mutate(() => {
+                const e = (state.extras || []).find(x => x.id === id); if (!e) return;
+                if (!Array.isArray(e.devH)) e.devH = [];
+                e.devH[k] = Math.max(1, Math.round(+el.value) || 1); fixDev(e);
+              });
+            }
+          }
+          const rd2 = $('#exRackD'); if (rd2) rd2.onchange = () => mutate(() => {
+            const e = (state.extras || []).find(x => x.id === id); if (e) e.d = Math.max(300, Math.min(1500, +rd2.value || 600));
+          });
+          [['#exDoorOpen', 'doorOpen'], ['#exDoorOpen2', 'doorOpen2']].forEach(([sel2, key2]) => {
+            const cb = $(sel2); if (!cb) return;
+            cb.onchange = () => {
+              mutateLive3D(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e[key2] = cb.checked; });
+              window.applyRackVisual?.(id);
+            };
+          });
+          [['#exSideL', 'sideLOff'], ['#exSideR', 'sideROff']].forEach(([sel2, key2]) => {
+            const cb = $(sel2); if (!cb) return;
+            cb.onchange = () => {
+              mutateLive3D(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e[key2] = cb.checked; });
+              window.applyRackSideVisual?.(id);
+            };
+          });
+        }
         if (e0.type === 'manifold') { const nx = $('#exN'); if (nx) nx.onchange = ev => { const v = parseInt(ev.target.value, 10); if (isNaN(v)) return; mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.n = Math.max(2, Math.min(12, v)); }); }; }
         upd('exDn', (e, v) => e.dn = v, 15, 110);
         if (e0.type === 'dpReducer') { const d2 = $('#exDn2'); if (d2) d2.onchange = ev => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.dn2 = Math.max(30, Math.min(Math.max(40, (+e.w || 160) - 10), Math.round(+ev.target.value || 110))); }); }
@@ -11026,7 +11126,7 @@
         if (e0.type === 'facGuardBooth' || e0.type === 'facLoopDetector') upd('exD', (e, v) => e.d = v, e0.type === 'facLoopDetector' ? 400 : 500, 20000);   // 保安亭 / 地感：进深
         if (e0.type === 'facBarrierGate') { const eo = $('#exOpen'); if (eo) eo.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.open = eo.checked; renderPanel(); }); }
         if (e0.type === 'facLaneLight') { const es = $('#exSig'); if (es) es.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.sig = es.value; renderPanel(); }); }
-        upd('exH', (e, v) => e.h = v, isFacility(e0.type) || e0.type === 'sprinkler' || e0.type === 'rainInlet' ? 40 : 300, DP_FIT_TYPES.includes(e0.type) ? 3000 : 30000);
+        upd('exH', (e, v) => e.h = v, e0.type === 'serverrack' ? 100 : isFacility(e0.type) || e0.type === 'sprinkler' || e0.type === 'rainInlet' ? 40 : 300, DP_FIT_TYPES.includes(e0.type) ? 3000 : 30000);
         upd('exZ', (e, v) => e.z = v);
         upd('exX', (e, v) => e.x = v);
         upd('exY', (e, v) => e.y = v);
@@ -13830,6 +13930,7 @@
           return [Math.min(...xs) - p, Math.min(...ys) - p, Math.max(...xs) + p, Math.max(...ys) + p];
         }
         if (isExtraPt(e.type)) {
+          if (e.type === 'serverrack') return [e.x - (+e.w || 600) / 2 - 120, e.y - (+e.d || 600) / 2 - 220, e.x + (+e.w || 600) / 2 + 120, e.y + (+e.d || 600) / 2 + 120];
           const r = e.type === 'deskfan' ? Math.max(400, (+e.w || 320) / 2 + 240) : isStreetLamp(e.type) ? Math.max(600, (+e.arm || 2000) + 400) : Math.max(300, (+e.w || 100) / 2 + 200);
           return [e.x - r, e.y - r, e.x + r, e.y + r];
         }
@@ -16049,7 +16150,7 @@
           ui.exClick = now; ui.exPts.push([x, y]); ui.exA = q; ui.exCur = q;
           renderNotes(); return;
         }
-        if (['spout', 'drainpipe', 'tiecol', 'chimney', 'tree', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan'].includes(ui.drawTool) || DP_WALL_TYPES.includes(ui.drawTool) || DP_POINT_TYPES.includes(ui.drawTool) || isTraffic(ui.drawTool) || isSecurity(ui.drawTool) || isFacility(ui.drawTool)) {  // 点式扩展构件：点击放置
+        if (['spout', 'drainpipe', 'tiecol', 'chimney', 'tree', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'serverrack'].includes(ui.drawTool) || DP_WALL_TYPES.includes(ui.drawTool) || DP_POINT_TYPES.includes(ui.drawTool) || isTraffic(ui.drawTool) || isSecurity(ui.drawTool) || isFacility(ui.drawTool)) {  // 点式扩展构件：点击放置
           const kind = ui.drawTool, id = uid();
           let q = snapPoint(p, e.shiftKey), wallH = null;
           if (DP_WALL_TYPES.includes(kind)) {                        // 给排水贴墙构件：强制吸附墙体、距墙面 30mm；立管默认与所在墙同高
@@ -16072,7 +16173,8 @@
                     : kind === 'streetlamp' ? tr('已放路灯 · 切夜景自动开灯，3D 点灯杆可开 / 关；样式 / 杆径 / 杆高 / 悬臂长 / 朝向 / 照亮半径在右侧改', 'Street lamp placed · automatically switches on in night mode, click the pole in 3D to toggle; edit style / pole / height / arm / angle / light radius in the panel')
                       : kind === 'solarlamp' ? tr('已放太阳能路灯 · 白天充电、夜景自动开灯耗电，没电自动灭；红色指示灯闪烁，3D 点灯杆可开 / 关；电量与充放电速度在右侧改', 'Solar street lamp placed · charges by day, auto-on and drains battery at night, switches off when empty; blinking red indicator, click pole in 3D to toggle; edit battery and charge / drain rates in the panel')
                         : kind === 'deskfan' ? tr('已放台式风扇 · 3D 点机头顶部开关按钮开 / 关，扇叶随风速转动；风速 / 尺寸 / 朝向在右侧改', 'Desk fan placed · click the head switch in 3D to toggle, blades spin by speed; edit speed / size / angle in the panel')
-                          : isFacility(kind) ? tr(`已放${extraName({ type: kind })} · 尺寸 / 朝向在右侧改`, `Placed ${extraName({ type: kind })} · edit size / angle in the panel`)
+                          : kind === 'serverrack' ? tr('已放服务器机柜 · 右侧选 3U~48U 自动算高度，可改宽 / 深 / 颜色 / 朝向；3D 点柜门开合', 'Server rack placed · choose 3U–48U in the panel (height computed), edit width / depth / colour / angle; click door in 3D to open')
+                        : isFacility(kind) ? tr(`已放${extraName({ type: kind })} · 尺寸 / 朝向在右侧改`, `Placed ${extraName({ type: kind })} · edit size / angle in the panel`)
                             : isSecurity(kind) ? tr(`已放${extraName({ type: kind })} · ${isNVR(kind) ? '在右侧勾选添加的摄像机与连接的显示器' : isMonitor(kind) ? '3D 屏幕会显示所连录像机的实时画面' : '加入录像机后 3D 可实时取景'}`, `Placed ${extraName({ type: kind })} · ${isNVR(kind) ? 'check cameras and monitors in the panel' : isMonitor(kind) ? '3D screen shows live feeds from the connected NVR' : 'add to an NVR for live 3D view'}`)
                               : isTraffic(kind) ? tr(`已放${extraName({ type: kind })} · 杆高 / 板宽 / 朝向在右侧改` + (kind === 'traflight' ? '，3D 点击信号灯可切换信号' : ''), `Placed ${extraName({ type: kind })} · edit height / width / angle in the panel` + (kind === 'traflight' ? '; click the light in 3D to cycle the signal' : ''))
                                 : kind === 'drainpipe' ? tr('已放水管 · 吸附距墙 30mm，与所在墙同高，每米一道卡扣；直径 / 高度在右侧改', 'Water pipe placed · 30 mm off the wall, wall height by default, a clamp every 1 m; edit diameter / height in the panel')
@@ -17780,6 +17882,7 @@
       if (dt === 'streetlamp') toast(tr('路灯：点击放置；切夜景自动开灯，3D 点灯杆可开 / 关；右侧切换单臂 / 双臂 / 庭院灯 / 高杆灯，改杆径 / 杆高 / 悬臂长 / 朝向 / 照亮半径', 'Street lamp: click to place; automatically switches on in night mode, click pole in 3D to toggle; switch single-arm / double-arm / courtyard / high-mast, edit pole / height / arm / angle / light radius in the panel'));
       if (dt === 'solarlamp') toast(tr('太阳能路灯：点击放置；白天充电、夜景自动开灯耗电，没电自动灭；红色指示灯闪烁，3D 点灯杆可开 / 关；右侧可改电量、充 / 放电速度', 'Solar street lamp: click to place; charges by day, auto-on and drains battery at night, switches off when empty; blinking red indicator, click pole in 3D to toggle; edit battery and charge / drain rates in the panel'));
       if (dt === 'deskfan') toast(tr('台式风扇：点击放置；3D 点机头顶部开关按钮开 / 关风扇，扇叶随风速转动（漫游按 E）；右侧可改风速 / 网罩直径 / 机头高度 / 朝向 / 颜色', 'Desk fan: click to place; click the switch on the head in 3D to toggle (E in walk); blades spin at the chosen speed; edit speed / head diameter / height / angle / colour in the panel'));
+      if (dt === 'serverrack') toast(tr('服务器机柜：点击放置；右侧可选 3U~48U（1U=44.45mm，机柜高度自动换算），改宽 / 深 / 颜色 / 朝向；3D 点柜门开合，漫游按 E', 'Server rack: click to place; choose 3U–48U in the panel (1U=44.45 mm, height computed automatically); edit width / depth / colour / angle; click the door in 3D or press E in walk'));
       if (dt === 'traflight') toast(tr('交通信号灯：点击放置；3D 点灯杆切换红 / 绿 / 黄，默认每 4 秒自动轮播（面板可关）；右侧可改杆径 / 杆高 / 朝向 / 当前信号', 'Traffic light: click to place; click the pole in 3D to cycle red / green / yellow; auto-cycles every 4s (toggle in panel); edit pole / height / angle / signal in the panel'));
       if (dt === 'signdirect') toast(tr('交通指示牌：点击放置；蓝底箭头牌面，右侧可切直行 / 左转 / 右转 / 掉头，改杆高 / 板宽 / 朝向', 'Traffic sign: click to place; blue arrow plate, switch straight / left / right / U-turn and edit height / width / angle in the panel'));
       if (dt === 'signspeed') toast(tr('限速标志：点击放置；牌面显示限速值（默认 60），右侧可改限速值 / 杆高 / 板径 / 朝向', 'Speed limit sign: click to place; the face shows the limit (60 by default); edit limit / height / diameter / angle in the panel'));
@@ -18812,7 +18915,7 @@
           if (!f) return;
           fdrag = { id: f.id, floor: fl, gy0: dragY0(fl), pid: e.pointerId, sx: e.clientX, sy: e.clientY, ox: g.x - f.cx, oy: g.y - f.cy, before: snap(), moved: false };
         } else {
-          const lampPick = (h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.kind === 'deskfan') && ui.sel.kind === 'extra';   // 路灯 / 太阳能路灯 / 信号灯 / 车道灯：pick3d 用 type 作 kind，选中记为 extra，这里对齐后按 extra 拖动
+          const lampPick = (h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.kind === 'deskfan' || h?.kind === 'serverrack') && ui.sel.kind === 'extra';   // 路灯 / 太阳能路灯 / 信号灯 / 车道灯：pick3d 用 type 作 kind，选中记为 extra，这里对齐后按 extra 拖动
           if (!h?.kind || String(h.id) !== String(ui.sel.id) || (h.kind !== ui.sel.kind && !lampPick)) return;
           const dfl = h.floor ?? ui.sel.floor, dst = floored(dfl);
           const selObj = ui.sel.kind === 'extra' ? (dst.extras || []).find(x => x.id === ui.sel.id) : null;
@@ -18833,7 +18936,7 @@
             kind: dkind, id: h.id, floor: dfl, gy0: dragY0(dfl), pid: e.pointerId, sx: e.clientX, sy: e.clientY, gx: g.x, gy: g.y, dx: 0, dy: 0, moved: false, openInfo: info,
             targets: (egFor(dfl)?.archUp || archUp).children.filter(o => {
               const t = o.userData.pick3d; if (!t || String(t.id) !== String(h.id)) return false;
-              return t.kind === h.kind || (lampPick && (t.kind === 'streetlamp' || t.kind === 'solarlamp' || t.kind === 'traflight' || t.kind === 'facLaneLight' || t.kind === 'deskfan'));
+              return t.kind === h.kind || (lampPick && (t.kind === 'streetlamp' || t.kind === 'solarlamp' || t.kind === 'traflight' || t.kind === 'facLaneLight' || t.kind === 'deskfan' || t.kind === 'serverrack'));
             }).map(o => ({ o, x: o.position.x, z: o.position.z }))
           };
         }
@@ -19025,7 +19128,7 @@
             if (tap) { const h = pick(e); if (h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); }
             return;
           }
-          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 3.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (carEntryId(h) != null && h.dist < 3.5) startCarEnter(carEntryId(h), h); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 车身（上车）；点别处 = 射击；键盘上车用 F
+          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 3.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.rackSide && h.dist < 3.5) toggleRackSide(h.rackSide); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (carEntryId(h) != null && h.dist < 3.5) startCarEnter(carEntryId(h), h); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 车身（上车）；点别处 = 射击；键盘上车用 F
           return;
         }
         if (anim || opt.mode !== 'orbit' || !tap) return;
@@ -19035,7 +19138,7 @@
         }
         const h = pick(e);
         if (ui.tool === 'draw' && ui.drawTool === 'rotate' && !m3dPreview) {   // 3D 旋转：点选对象后立即显示双环（预览态仍走只读分支）
-          const sel = h?.fid ? { kind: 'furn', id: h.fid, ...(h.floor ? { floor: h.floor } : {}) } : (h?.kind && h?.id != null ? { kind: h.kind, id: h.id, ...(h.floor ? { floor: h.floor } : {}) } : null);
+          const sel = h?.fid ? { kind: 'furn', id: h.fid, ...(h.floor ? { floor: h.floor } : {}) } : (h?.kind && h?.id != null ? { kind: (h.kind === 'deskfan' || h.kind === 'serverrack') ? 'extra' : h.kind, id: h.id, ...(h.floor ? { floor: h.floor } : {}) } : null);   // 风扇 / 机柜 pick3d 用 type 作 kind，选中统一按 extra
           if (sel && window.rotSnapshot(sel)) {
             if (ui.rotPick) {
               window.rotPickAdd(sel);
@@ -19058,11 +19161,12 @@
           else if (h?.carLamp) toggleCarLamp(h.carLamp);                   // 预览态：车灯只动作不选中
           else if (h?.liftBtn) liftBtnAct(h.liftBtn);                     // 预览态也支持电梯楼层 / 开关门按钮
           else if (h?.carWin) toggleDoor(h.carWin);              // 预览态：玻璃升降按钮只动作不选中
-          else if (h?.door) { if (h.door.kind === 'car' || h.door.kind === 'hydrant') toggleDoor(h.door); else h.door.open = !h.door.open; }
+          else if (h?.door) { if (h.door.kind === 'car' || h.door.kind === 'hydrant' || h.door.kind === 'serverrack' || h.door.kind === 'serverrackRear') toggleDoor(h.door); else h.door.open = !h.door.open; }
           else if (h?.flagSel || h?.flagHandle) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle)));
           else if (h?.kind === 'lamp') toggleLamp(h.id, h.gang);
           else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp')) toggleStreetLamp(h.id, false);   // 预览态：只开关不选中
           else if (h?.fanSwitch) toggleDeskFan(h.id, false);                                          // 预览态：只有点开关按钮才动作、不选中；点机身无反应
+          else if (h?.rackSide) toggleRackSide(h.rackSide);                                            // 预览态：侧板只取下 / 装回，不选中
           else if (h?.kind === 'traflight') cycleTrafficLight(h.id);   // 预览态：信号灯只切换信号不选中
           else if (h?.kind === 'facLaneLight') cycleLaneLight(h.id);   // 预览态：车道灯只切信号不选中
           else if (h?.room) window.select({ kind: 'room', id: h.room });
@@ -19075,23 +19179,24 @@
         else if (h?.liftBtn) { liftBtnAct(h.liftBtn); window.select({ kind: 'lift', id: h.liftBtn.id }); }   // 呼叫面板按钮：执行后选中电梯（属性面板可继续设置楼层）
         else if (h?.carWin) { toggleDoor(h.carWin); window.select({ kind: 'extra', id: h.carWin.carId }); }   // 玻璃升降按钮：降下 / 升起车窗并选中整车
         else if (h?.door) {                                               // 门 / 窗：开合的同时选中它（属性面板可改尺寸 / 材质 / 开启方向）
-          if (h.door.kind === 'car' || h.door.kind === 'hydrant') toggleDoor(h.door);   // 车门 / 消火栓箱门：写回方案（否则重建场景时门会突然弹回关闭）
+          if (h.door.kind === 'car' || h.door.kind === 'hydrant' || h.door.kind === 'serverrack' || h.door.kind === 'serverrackRear') toggleDoor(h.door);   // 车门 / 消火栓箱门：写回方案（否则重建场景时门会突然弹回关闭）
           else h.door.open = !h.door.open;
           if (BOX_ARR[h.kind] && h.id != null) {                        // 电箱：门状态写回方案，2D 同步显示开启轮廓
             const b = (state[BOX_ARR[h.kind]] || []).find(x => x.id === h.id);
             if (b) { b.doorOpen = h.door.open; renderNotes(); }
           }
-          if (h.kind && h.id != null) window.select({ kind: h.kind, id: h.id, ...(h.floor ? { floor: h.floor } : {}) });
+          if (h.kind && h.id != null) window.select({ kind: h.kind === 'serverrack' ? 'extra' : h.kind, id: h.id, ...(h.floor ? { floor: h.floor } : {}) });   // 机柜 pick3d 用 type 作 kind，2D 选中仍是 extra
         }
         else if (h?.kind === 'lamp') { toggleLamp(h.id, h.gang); window.select({ kind: 'lamp', id: h.id }); }   // 灯具 / 灯开关：点亮 + 选中（面板可改半径 / 高度）
         else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp')) toggleStreetLamp(h.id);   // 路灯：点亮 + 选中（面板可改灯型 / 高度 / 开关）
         else if (h?.fanSwitch) toggleDeskFan(h.id);                                                // 设计态：只有点开关按钮才动作 + 选中；点机身走下面的普通选中
+        else if (h?.rackSide) { toggleRackSide(h.rackSide); window.select({ kind: 'extra', id: h.rackSide.id }); }   // 设计态：侧板取下 / 装回 + 选中机柜
         else if (h?.kind === 'traflight') cycleTrafficLight(h.id, true);   // 信号灯：切换信号 + 选中（面板可改信号 / 自动轮播）
         else if (h?.kind === 'facLaneLight') cycleLaneLight(h.id, true);   // 车道灯：切红/绿 + 选中
         else if (h?.flagSel || h?.flagHandle) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle)));
         else if (h?.fid) window.selectCtrl({ kind: 'furn', id: h.fid, ...(h.floor ? { floor: h.floor } : {}) }, e);   // 点选（Ctrl = 加选 / 减选），floor 供全楼层模式路由到对应层
         else if (h?.room) window.selectCtrl({ kind: 'room', id: h.room }, e);
-        else if (h?.kind && h?.id != null) window.selectCtrl({ kind: h.kind, id: h.id, ...(h.floor ? { floor: h.floor } : {}) }, e);   // 墙 / 柱 / 楼梯 / 电梯 / 栏杆 / 梁 / 扩展构件等
+        else if (h?.kind && h?.id != null) window.selectCtrl({ kind: (h.kind === 'deskfan' || h.kind === 'serverrack') ? 'extra' : h.kind, id: h.id, ...(h.floor ? { floor: h.floor } : {}) }, e);   // 墙 / 柱 / 楼梯 / 电梯 / 栏杆 / 梁 / 扩展构件等（风扇 / 机柜 kind 归一为 extra，属性面板才能打开）
         else window.select(null);
       });
 
@@ -19158,6 +19263,22 @@
           }
           cv.style.cursor = baseCur;
           doorTip.textContent = liftBtnTip(h.liftBtn, false);
+          doorTip.classList.add('open');
+          doorTip.style.left = e.clientX + 'px'; doorTip.style.top = e.clientY + 'px';
+        } else if (h?.rackSide && h.mesh) {                              // 机柜侧板：高亮整块侧板 + 取下 / 装回提示
+          if (doorHover !== h.mesh) {
+            doorHover = h.mesh;
+            if (opt.hi !== false) {
+              const bb = new THREE.Box3().setFromObject(h.mesh), sz = bb.getSize(new THREE.Vector3());
+              bb.getCenter(doorHi.position); doorHi.removeFromParent(); doorHi.visible = true;
+              doorHi.scale.set(Math.max(.05, sz.x) * 1.06, Math.max(.05, sz.y) * 1.02, Math.max(.02, sz.z) * 1.02);
+              h.mesh.add(doorHi);
+            }
+          }
+          cv.style.cursor = baseCur;
+          const exS = (state.extras || []).find(x => String(x.id) === String(h.rackSide.id));
+          const offS = exS && (h.rackSide.side < 0 ? exS.sideLOff : exS.sideROff);
+          doorTip.textContent = offS ? tr('点击装回侧板', 'Click to refit the side panel') : tr('点击取下侧板', 'Click to remove the side panel');
           doorTip.classList.add('open');
           doorTip.style.left = e.clientX + 'px'; doorTip.style.top = e.clientY + 'px';
         } else if ((h?.door || h?.carWin) && h.mesh) {
@@ -26013,6 +26134,95 @@
               colliders.push([px - R * .8, pz - R * .8, px + R * .8, pz + R * .8, 0, .12]);                // 只挡底座，机头悬空不挡人
               return;
             }
+            if (T3 === 'serverrack') {                                 // 服务器机柜：柜体 + 按 U 数的服务器层 + 铰链门（门开合走 doors 动画）
+              const W = Math.max(.3, M(e.w || 600)), D = Math.max(.3, M(e.d || 600)), H = Math.max(.2, M(e.h || 330));
+              const u = Math.max(3, Math.min(48, Math.round(+e.u || 6)));
+              const ang = ((+e.rot || 0) % 360) * Math.PI / 180;
+              const grp = new THREE.Group(); grp.position.set(px, 0, pz); grp.rotation.y = -ang;
+              grp.userData.pick3d = { kind: e.type, id: e.id };            // 3D 拾取用 type 作 kind（与风扇一致，2D 选中仍是 extra）
+              archUp.add(grp);
+              const part = (geo, m, x, y, z, parent = grp) => {
+                const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; parent.add(o); return o;
+              };
+              const bodyM = uMat(mat(e.color || '#3f474e', { metalness: .45, roughness: .5 }), e.id);   // 柜体颜色：选色拖动实时换色
+              const darkM = mat('#242a30', { metalness: .35, roughness: .6 }), trimM = mat('#6b747b', { metalness: .5, roughness: .45 });
+              const wheelM = mat('#1f2428', { metalness: .3, roughness: .78 }), castM = mat('#5a636a', { metalness: .55, roughness: .4 });
+              const wr = Math.min(.03, Math.max(.022, Math.min(W, D) * .05)), baseY = 2 * wr + .022;      // 哈轮半径 / 柜底标高：轮子直径 + 支架厚度，轮底贴地
+              [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {                                // 4 个滚轮：支架顶板 + 转向轴 + 轮子，落在柜体四角正下方
+                const cx = sx * (W / 2 - .06), cz = sz * (D / 2 - .06);
+                part(new THREE.BoxGeometry(.075, .012, .055), castM, cx, 2 * wr + .006, cz);              // 支架顶板：上贴柜底
+                part(new THREE.CylinderGeometry(.009, .009, wr, 10), castM, cx, 1.5 * wr, cz);           // 转向轴：从轮心接到支架底
+                part(new THREE.CylinderGeometry(wr, wr, .024, 16), wheelM, cx, wr, cz).rotation.z = Math.PI / 2;   // 轮子：轴沿 X，轮底接触地面
+              });
+              part(new THREE.BoxGeometry(W, .02, D), trimM, 0, baseY, 0);                               // 底板
+              part(new THREE.BoxGeometry(W, .02, D), trimM, 0, baseY + H - .005, 0);                     // 顶板
+              [-1, 1].forEach(sd => {                                                                   // 两侧：外框 + 中间可取下的面板（点击中间面板取下 / 装回）
+                const bx = sd * (W / 2 - .009), tb = Math.min(.1, Math.max(.03, (H - .04) / 2)), fbd = Math.max(.05, D * .16);   // 中间面板上下各留 100mm（矮柜自动收窄，保证面板不小于 40mm）
+                part(new THREE.BoxGeometry(.018, tb, D), bodyM, bx, baseY + H - tb / 2, 0);              // 侧板上横档
+                part(new THREE.BoxGeometry(.018, tb, D), bodyM, bx, baseY + tb / 2, 0);                  // 侧板下横档
+                part(new THREE.BoxGeometry(.018, H - 2 * tb, fbd), bodyM, bx, baseY + H / 2, D / 2 - fbd / 2);   // 侧板前竖档
+                part(new THREE.BoxGeometry(.018, H - 2 * tb, fbd), bodyM, bx, baseY + H / 2, -D / 2 + fbd / 2);  // 侧板后竖档
+                const panel = part(new THREE.BoxGeometry(.016, H - 2 * tb - .01, D - 2 * fbd - .01), bodyM, bx, baseY + H / 2, 0);
+                panel.userData.rackSide = { id: e.id, side: sd };
+                panel.visible = !(sd < 0 ? e.sideLOff : e.sideROff);
+                const latch = part(new THREE.BoxGeometry(.026, .06, .014), trimM, bx + sd * .006, baseY + H / 2 + .07, D / 2 - fbd - .02);   // 中间面板锁扣把手
+                latch.userData.rackSide = { id: e.id, side: sd }; latch.visible = panel.visible;
+              });
+              const gbw = Math.min(.05, Math.max(.02, W * .06));                                        // 后门格栅框宽
+              const UU = M(44.45);                                                                       // 1U = 44.45mm
+              const dn = Math.max(1, Math.min(u, Math.round(+e.devN || Math.min(6, u))));
+              const hs = Array.from({ length: dn }, (_, k) => Math.max(1, Math.round(+(e.devH || [])[k] || 1)));
+              let usedU = 0;
+              for (let k = 0; k < dn && usedU < u; k++) {                                                // 内部设备：数量可设，单台高度按 U 独立设置，从柜底向上排列
+                const hu = Math.max(1, Math.min(u - usedU, hs[k])), dh = hu * UU;
+                const y = baseY + .03 + usedU * UU + dh / 2;
+                part(new THREE.BoxGeometry(W - .07, Math.max(.012, dh * .84), D - .06), darkM, 0, y, -.012);
+                part(new THREE.BoxGeometry(W - .09, Math.max(.006, dh * .34), .008), trimM, 0, y, D / 2 - .042);        // 设备面板
+                part(new THREE.BoxGeometry(.022, Math.min(.014, dh * .22), .01),
+                  oneMat(new THREE.MeshBasicMaterial({ color: k % 3 === 0 ? 0xe8b44a : 0x3cc46e })), -W * .34, y, D / 2 - .035);
+                usedU += hu;
+              }
+              const hng = (+e.hinge ?? 1) === -1 ? -1 : 1;                                               // 铰链：1 左 / -1 右
+              const hinge = new THREE.Group(); hinge.position.set(-hng * (W / 2 - .014), 0, D / 2 + .01); grp.add(hinge);
+              const rad = Math.max(30, Math.min(170, +e.ang || 110)) * Math.PI / 180;
+              const dr = { kind: 'serverrack', id: e.id, pivot: hinge, a0: 0, a1: -hng * rad, axis: 'y',
+                open: !!e.doorOpen, cur: e.doorOpen ? -hng * rad : 0, label: ['服务器机柜门', 'Server rack door'] };
+              const DW = W - .028, DH = H - .028, bw = Math.min(.06, Math.max(.025, DW * .07));        // 门扇：四边框 + 中间钢化玻璃
+              const glassM = oneMat(new THREE.MeshPhysicalMaterial({ color: 0xa8cfe0, metalness: 0, roughness: .08, transparent: true, opacity: .26, side: THREE.DoubleSide, depthWrite: false }));
+              const dpart = (geo, m, x, y, z, cast = true) => {
+                const o = part(geo, m, x, y, z, hinge); o.userData.door = dr; o.castShadow = cast; return o;
+              };
+              dpart(new THREE.BoxGeometry(DW, bw, .02), bodyM, hng * DW / 2, baseY + H / 2 + DH / 2 - bw / 2, 0);                    // 上门框
+              dpart(new THREE.BoxGeometry(DW, bw, .02), bodyM, hng * DW / 2, baseY + H / 2 - DH / 2 + bw / 2, 0);                    // 下门框
+              dpart(new THREE.BoxGeometry(bw, DH - 2 * bw, .02), bodyM, hng * bw / 2, baseY + H / 2, 0);                             // 铰链侧门框
+              dpart(new THREE.BoxGeometry(bw, DH - 2 * bw, .02), bodyM, hng * (DW - bw / 2), baseY + H / 2, 0);                       // 把手侧门框
+              dpart(new THREE.BoxGeometry(DW - 2 * bw, DH - 2 * bw, .008), glassM, hng * DW / 2, baseY + H / 2, 0, false);           // 中间玻璃：不投影，透明可见内部设备
+              hinge.userData.door = dr;
+              dpart(new THREE.BoxGeometry(.016, .08, .022), trimM, hng * (W - .09), baseY + H / 2, .018);                              // 门把手
+              hinge.rotation.y = dr.cur; doors.push(dr);
+              // 后门：格栅门（外框 + 横向百叶），绕后侧铰链向外开合
+              const rh = -hng;                                         // 后门与前门对侧铰链，从背面看开向另一侧
+              const hinge2 = new THREE.Group(); hinge2.position.set(-rh * (W / 2 - .014), 0, -D / 2 - .012); grp.add(hinge2);
+              const dr2 = { kind: 'serverrackRear', id: e.id, pivot: hinge2, a0: 0, a1: rh * rad, axis: 'y',
+                open: !!e.doorOpen2, cur: e.doorOpen2 ? rh * rad : 0, label: ['机柜后门', 'Rack rear door'] };
+              const rpart = (geo, m, x, y, z) => {
+                const o = part(geo, m, x, y, z, hinge2); o.userData.door = dr2; return o;
+              };
+              rpart(new THREE.BoxGeometry(DW, gbw, .02), bodyM, rh * DW / 2, baseY + H / 2 + DH / 2 - gbw / 2, 0);                  // 后门上框
+              rpart(new THREE.BoxGeometry(DW, gbw, .02), bodyM, rh * DW / 2, baseY + H / 2 - DH / 2 + gbw / 2, 0);                  // 后门下框
+              rpart(new THREE.BoxGeometry(gbw, DH - 2 * gbw, .02), bodyM, rh * gbw / 2, baseY + H / 2, 0);                           // 后门铰链侧框
+              rpart(new THREE.BoxGeometry(gbw, DH - 2 * gbw, .02), bodyM, rh * (DW - gbw / 2), baseY + H / 2, 0);                     // 后门把手侧框
+              const slatN = Math.max(4, Math.floor((DH - 2 * gbw) / .07));
+              for (let k = 0; k < slatN; k++) {                                                        // 横向百叶：等距排列，略微下倾
+                const sy = baseY + H / 2 - DH / 2 + gbw + (DH - 2 * gbw) * (k + .5) / slatN;
+                rpart(new THREE.BoxGeometry(DW - 2 * gbw - .01, .014, .01), darkM, rh * DW / 2, sy, 0).rotation.x = .42;
+              }
+              hinge2.userData.door = dr2;
+              rpart(new THREE.BoxGeometry(.016, .08, .022), trimM, rh * (DW - .06), baseY + H / 2, -.018);                            // 后门把手
+              hinge2.rotation.y = dr2.cur; doors.push(dr2);
+              colliders.push([px - W / 2, pz - D / 2, px + W / 2, pz + D / 2, 0, baseY + H + .02]);               // 机柜整体挡人
+              return;
+            }
             if (T3 === 'streetlamp' || T3 === 'solarlamp') {       // 路灯 / 太阳能路灯：底座 + 锥形灯杆 + 悬臂 / 灯盘 + 发光灯头
               const st = e.style || 'single', r = Math.max(.06, M(e.w || LAMP_STYLES.single.w) / 2);
               const ang = ((+e.rot || 0) % 360) * Math.PI / 180, cosA = Math.cos(ang), sinA = Math.sin(ang);
@@ -27775,6 +27985,7 @@
         if (o.userData.liftBtn) return { liftBtn: o.userData.liftBtn, dist: h.distance, mesh: o, ...(sel || {}) };   // 电梯呼叫面板按钮：楼层直达 / 开 / 关门
         if (o.userData.carWin) return { carWin: o.userData.carWin, dist: h.distance, mesh: o, ...(sel || {}) };   // 车门内侧玻璃升降按钮
         if (o.userData.fanSwitch) return { fanSwitch: o.userData.fanSwitch, dist: h.distance, mesh: o, ...(sel || {}) };   // 台式风扇：只有机壳顶部的开关按钮算交互目标，点机身只选中不动作
+        if (o.userData.rackSide) return { rackSide: o.userData.rackSide, dist: h.distance, mesh: o, ...(sel || {}) };   // 服务器机柜侧板：点击取下 / 装回
         if (o.userData.dpAction) return { dpAction: o.userData.dpAction, dist: h.distance, mesh: o, ...(sel || {}) };   // 给排水可交互构件：阀门开合 / 盖板掀开 / 水表读数 / 喷头试水
         if (o.userData.door) return { door: o.userData.door, dist: h.distance, mesh: o, ...(sel || {}) };   // 门扇：开合同时带回所属门窗 / 电梯 / 院门，供选中
         if (o.userData.room) return { room: o.userData.room };
@@ -28122,7 +28333,7 @@
             const g = (eg ? eg.furnG : furnG).children.find(g => g.userData.fid === sel.id);
             if (g) targets.push(g);
           } else if (sel.id != null) {
-            const lampKind = sel.kind === 'extra' && ['streetlamp', 'solarlamp', 'traflight', 'facLaneLight', 'deskfan'].includes(st.extras?.find(x => String(x.id) === String(sel.id))?.type);   // 路灯 / 太阳能路灯 / 信号灯 / 车道灯：pick3d 用 type 作 kind，选中却是 extra，这里对齐
+            const lampKind = sel.kind === 'extra' && ['streetlamp', 'solarlamp', 'traflight', 'facLaneLight', 'deskfan', 'serverrack'].includes(st.extras?.find(x => String(x.id) === String(sel.id))?.type);   // 路灯 / 太阳能路灯 / 信号灯 / 车道灯：pick3d 用 type 作 kind，选中却是 extra，这里对齐
             (eg ? eg.archUp : archUp).children.forEach(o => {    // 墙段可能有多块，全部高亮
               const t = o.userData.pick3d;
               if (t && String(t.id) === String(sel.id) && (t.kind === sel.kind || (lampKind && t.kind === st.extras.find(x => String(x.id) === String(sel.id)).type))) targets.push(o);
@@ -29143,7 +29354,7 @@
       if (opt.mode === 'walk' && e.code === 'KeyR') unstickWalk();         // R 脱离卡死：附近找空位，找不到回入户门
       if (opt.mode === 'walk' && (e.ctrlKey || e.metaKey) && /^(Key[WASD]|Arrow)/.test(e.code)) e.preventDefault();   // 漫游下蹲时按 WASD 移动：尽力阻止触发浏览器快捷键
       keys[e.code] = true;
-      if (opt.mode === 'walk' && e.code === 'KeyE') { const h = pick(); if (driveCar && h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.liftBtn && h.dist < 2.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 2.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); }   // E 只做设施动作，不再上下车（上下车用 F）；驾驶中瞄靠背换座，空白 / 车身不触发
+      if (opt.mode === 'walk' && e.code === 'KeyE') { const h = pick(); if (driveCar && h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.liftBtn && h.dist < 2.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.rackSide && h.dist < 3.5) toggleRackSide(h.rackSide); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 2.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); }   // E 只做设施动作，不再上下车（上下车用 F）；驾驶中瞄靠背换座，空白 / 车身不触发
     });
     addEventListener('keydown', e => {                            // F：驾驶时下车；漫游瞄准车身时上车（上下车专用键，E 只负责车门 / 车窗等设施动作）
       if (opt.mode !== 'walk') return;
@@ -29229,6 +29440,39 @@
       toast(tr(`消火栓箱门已${e.doorOpen ? '打开' : '关闭'}`, `Hydrant cabinet ${e.doorOpen ? 'opened' : 'closed'}`));
     };
     window.toggleHydrantDoor = toggleHydrantDoor;
+    const applyRackVisual = id => {                               // 服务器机柜门：state → 运行时 doors[]（不重建 3D，保留开门动画）
+      const e = (state.extras || []).find(x => String(x.id) === String(id));
+      const d = doors.find(x => x.kind === 'serverrack' && String(x.id) === String(id));
+      const d2 = doors.find(x => x.kind === 'serverrackRear' && String(x.id) === String(id));
+      if (d) d.open = !!e?.doorOpen;
+      if (d2) d2.open = !!e?.doorOpen2;
+      renderNotes(); renderSel();
+    };
+    window.applyRackVisual = applyRackVisual;
+    const toggleRackDoor = (id, rear = false) => {                // 服务器机柜门开合：前后门各自独立写回 state + 撤销历史 + 2D 门弧线同步
+      const e = (state.extras || []).find(x => String(x.id) === String(id)); if (!e) return;
+      const key = rear ? 'doorOpen2' : 'doorOpen';
+      mutateLive3D(() => { e[key] = !e[key]; }); applyRackVisual(id);
+      toast(rear ? tr(`机柜后门已${e[key] ? '打开' : '关闭'}`, `Rack rear door ${e[key] ? 'opened' : 'closed'}`)
+        : tr(`机柜前门已${e[key] ? '打开' : '关闭'}`, `Rack front door ${e[key] ? 'opened' : 'closed'}`));
+    };
+    window.toggleRackDoor = toggleRackDoor;
+    const applyRackSideVisual = id => {                           // 机柜侧板：state → 运行时侧板显隐（不重建 3D）
+      const e = (state.extras || []).find(x => String(x.id) === String(id)); if (!e) return;
+      [archUp, ...extraGroups.map(g => g.archUp)].forEach(root => root.traverse(o => {
+        const sd = o.userData.rackSide;
+        if (sd && String(sd.id) === String(id)) o.visible = !(sd.side < 0 ? e.sideLOff : e.sideROff);
+      }));
+      renderNotes(); renderSel();
+    };
+    window.applyRackSideVisual = applyRackSideVisual;
+    const toggleRackSide = info => {                              // 取下 / 装回侧板：写回 state + 撤销历史
+      if (!info) return;
+      const e = (state.extras || []).find(x => String(x.id) === String(info.id)); if (!e) return;
+      const key = info.side < 0 ? 'sideLOff' : 'sideROff';
+      mutateLive3D(() => { e[key] = !e[key]; }); applyRackSideVisual(info.id);
+      toast(tr(`机柜${info.side < 0 ? '左' : '右'}侧板已${e[key] ? '取下' : '装回'}`, `Rack ${info.side < 0 ? 'left' : 'right'} side panel ${e[key] ? 'removed' : 'refitted'}`));
+    };
     const applyCarVisual = id => {                                // 轿车门盖 / 天窗：state → 运行时 doors[]，2D / 3D 同步
       const e = (state.extras || []).find(x => String(x.id) === String(id)); if (!e) return;
       doors.forEach(d => { if ((d.kind === 'car' || d.kind === 'carWin') && String(d.carId) === String(id)) d.open = !!e[d.field]; });
@@ -29274,6 +29518,7 @@
       if (d.kind === 'car') { toggleCarDoor(d.carId, d.part); return; }   // 轿车四门 / 机盖 / 尾门：写回 state，进撤销栈
       if (d.kind === 'carWin') { toggleCarWindow(d.carId, d.part); return; }   // 轿车侧窗升降按钮：写回 state，进撤销栈
       if (d.kind === 'hydrant') { toggleHydrantDoor(d.id); return; }   // 消火栓箱门：写回 state，进撤销栈（不重建 3D）
+      if (d.kind === 'serverrack' || d.kind === 'serverrackRear') { toggleRackDoor(d.id, d.kind === 'serverrackRear'); return; }   // 服务器机柜前 / 后门：写回 state，进撤销栈（不重建 3D）
       if (d.lift && d.liftId != null) return;
       d.open = !d.open;
       if (d.peer && d.open) d.peer.open = false;                  // 推拉窗：推开一边时对扇自动退回（同一洞口只有一边打开）
@@ -29566,6 +29811,19 @@
           h.mesh.add(doorHiRef);
         }
         walkTip.textContent = liftBtnTip(h.liftBtn, touchWalk);
+        walkTip.classList.add('open');
+      } else if (h?.rackSide && h.dist < 3.5 && doorHiRef && h.mesh) {   // 瞄准机柜侧板：高亮 + 取下 / 装回提示（点 / E 均可）
+        if (hiOn && doorHiRef.parent !== h.mesh) {
+          doorHiRef.removeFromParent(); doorHiRef.visible = true;
+          const bb = _tipBB.setFromObject(h.mesh), sz = bb.getSize(_tipV); bb.getCenter(doorHiRef.position);
+          doorHiRef.scale.set(Math.max(.05, sz.x) * 1.06, Math.max(.05, sz.y) * 1.02, Math.max(.02, sz.z) * 1.02);
+          h.mesh.add(doorHiRef);
+        }
+        const exS = (state.extras || []).find(x => String(x.id) === String(h.rackSide.id));
+        const offS = exS && (h.rackSide.side < 0 ? exS.sideLOff : exS.sideROff);
+        walkTip.textContent = offS
+          ? (touchWalk ? tr('点按装回侧板', 'Tap to refit the side panel') : tr('E 装回侧板', 'Press E to refit the side panel'))
+          : (touchWalk ? tr('点按取下侧板', 'Tap to remove the side panel') : tr('E 取下侧板', 'Press E to remove the side panel'));
         walkTip.classList.add('open');
       } else if ((h?.door || h?.carWin) && h.dist < 2.5 && doorHiRef) {
         if (hiOn && doorHiRef.parent !== h.mesh) {                  // 高亮落在命中的交互部件：车门把手 / 车窗玻璃按钮（与点击 / E 的位置一致）
