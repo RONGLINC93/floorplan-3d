@@ -27749,9 +27749,13 @@
     function syncHint3d() { $('#hint3d').textContent = opt.mode === 'orbit' ? HINT_ORBIT() : touchWalk ? HINT_TOUCHWALK() : HINT_WALK(); }
     let touchWalk = false;
     const joy = { x: 0, y: 0, id: null }, eul = new THREE.Euler(0, 0, 0, 'YXZ');
+    const wrapLook = v => Math.atan2(Math.sin(v), Math.cos(v));   // 视角偏移环绕到 [-π,π]，可一路转到向后看
     function lookBy(dx, dy) {                               // 移动端漫游：拖动方向 = 转向方向（与手指同向）
       const d = driveCar;
-      if (d && d.cam3p) return;                             // 第三人称开车：视角锁定跟车，拖动不转视角
+      if (d && d.cam3p) {                                   // 第三人称开车：相机绕车转，车保持在画面中心
+        d.lookYaw = wrapLook((d.lookYaw || 0) + dx * .005);
+        return;
+      }
       eul.setFromQuaternion(camera.quaternion);
       eul.y -= dx * .005; eul.x = THREE.MathUtils.clamp(eul.x - dy * .005, -1.35, 1.35);
       camera.quaternion.setFromEuler(eul);
@@ -28249,7 +28253,7 @@
       const sx = isTruck ? L * .5 - cabL / 2 : (seatFront ? -L * .05 : -L * .23);   // 后排沿用前排相对座椅的靠后偏移
       const sz = (seatLeft ? -1 : 1) * (isTruck ? Wd * .23 : Wd * .22);
       driveCar = {
-        id: e.id, type: e.type, grp, col, L, Wd, y0, ang: ((+e.rot || 0) % 360) * Math.PI / 180, speed: 0, cx: grp.position.x, cz: grp.position.z, tipAt: performance.now(), cam3p: true, seatKey,
+        id: e.id, type: e.type, grp, col, L, Wd, y0, ang: ((+e.rot || 0) % 360) * Math.PI / 180, speed: 0, cx: grp.position.x, cz: grp.position.z, tipAt: performance.now(), cam3p: true, lookYaw: 0, seatKey,
         sx, sy: y0 + (isTruck ? 1.45 : 1.0), sz
       };   // 座位本地坐标：卡车驾驶室在车头、眼位约 2.5m；tipAt 供驾驶提示限时显示
       setCarSeatGhost(grp, !driveCar.cam3p, seatKey);              // 第三人称保留座椅，第一人称幽灵透视当前所坐座椅
@@ -28263,7 +28267,7 @@
       }
       if (driveExit) driveExit.style.display = 'block';
       if (driveCamBtn) { driveCamBtn.style.display = 'block'; driveCamBtn.textContent = tr('第一人称', '1st person'); }   // 默认第三人称上车，按钮显示切换目标
-      if (walkTip) { walkTip.textContent = driveCar.seatKey !== 'frontL' ? tr('乘客位不能开车 · 瞄准驾驶位座椅按 E 换座', 'Passenger seat — aim at the driver seat and press E to switch') : (touchWalk ? tr('点按「下车」退出', 'Tap "Exit" to get out') : tr('F 下车 · WASD 驾驶 · Shift 加速 · 空格刹车 · C 视角 · E 开关门 / 窗', 'F exit · WASD drive · Shift boost · Space brake · C view · E doors / windows')); walkTip.classList.add('open'); }
+      if (walkTip) { walkTip.textContent = driveCar.seatKey !== 'frontL' ? tr('乘客位不能开车 · 瞄准驾驶位座椅按 E 换座', 'Passenger seat — aim at the driver seat and press E to switch') : (touchWalk ? tr('点按「下车」退出', 'Tap "Exit" to get out') : tr('F 下车 · WASD 驾驶 · 第三人称鼠标左右看 · Shift 加速 · 空格刹车 · C 视角 · E 开关门 / 窗', 'F exit · WASD drive · mouse looks in 3rd person · Shift boost · Space brake · C view · E doors / windows')); walkTip.classList.add('open'); }
       toast(driveCar.seatKey !== 'frontL' ? tr('乘客位：只有驾驶位才能开车，瞄准驾驶位座椅按 E 换座', 'Passenger seat — only the driver seat can drive; aim at it and press E to switch') : tr('已上车：WASD 驾驶，F 下车，E 开关车门 / 车窗（按 C 切第一人称对准门把手 / 按钮）', 'In the car — WASD to drive, F to exit; press E on handles / buttons (C for 1st person)'));
       return true;
     }
@@ -28392,9 +28396,10 @@
           if (c.obb) { c.obb.x = nx; c.obb.z = nz; c.obb.a = d.ang; }
         });
       }
-      if (d.cam3p) {                                              // 第三人称开车：相机锁定跟在车后上方，随车身转向、始终看向车头前方
-        camera.position.lerp(d.grp.localToWorld(_cam3pV.set(-d.L * .75 - 5.8, d.y0 + 5.8, 0)), 1 - Math.pow(.002, dt));   // 更远更高：整车都在画面里
-        camera.lookAt(d.grp.localToWorld(_cam3pV.set(d.L * .4, d.y0 + 3.4, 0)));
+      if (d.cam3p) {                                              // 第三人称开车：相机绕车左右转，始终看着车体，车在画面中的位置不随左右看漂移
+        const a = d.ang + (d.lookYaw || 0), back = d.L * .75 + 5.8, baseY = d.grp.position.y + d.y0;
+        camera.position.lerp(_cam3pV.set(d.cx - Math.cos(a) * back, baseY + 5.8, d.cz - Math.sin(a) * back), 1 - Math.pow(.002, dt));
+        camera.lookAt(d.cx + Math.cos(d.ang) * d.L * .4, baseY + 3.4, d.cz + Math.sin(d.ang) * d.L * .4);
       } else {
         camera.position.copy(d.grp.localToWorld(new THREE.Vector3(d.sx, d.sy, d.sz)));   // 驾驶中相机锁定在驾驶座眼位
         if (d.ang !== oang) {                                       // 视角随车身转向：改世界 yaw 而非本地 rotateY（本地 Y 在带俯仰时会歪、roll 越积越大）
@@ -28710,6 +28715,10 @@
     document.addEventListener('pointerdown', e => {              // 桌面漫游（鼠标锁定时点击 = 射击）
       if (active && opt.mode === 'walk' && walkCtl.isLocked && e.button === 0) shoot();
     });
+    document.addEventListener('mousemove', e => {                // 第三人称驾驶：鼠标左右移动 = 左右看（车后机位仍跟车，只改注视方向）
+      if (!active || opt.mode !== 'walk' || !walkCtl.isLocked || !driveCar || !driveCar.cam3p) return;
+      driveCar.lookYaw = wrapLook((driveCar.lookYaw || 0) + (e.movementX || 0) * .004);
+    });
 
     addEventListener('keydown', e => {
       if (!active || e.target.matches('input,select,textarea')) return;
@@ -28723,7 +28732,7 @@
     addEventListener('keydown', e => {                            // F：驾驶时下车；漫游瞄准车身时上车（上下车专用键，E 只负责车门 / 车窗等设施动作）
       if (opt.mode !== 'walk') return;
       if (e.repeat || carEnterAnim || carExitAnim) return;         // 长按的系统重复键 / 上下车动画期间都忽略：否则会重复触发上车 / 下车、两个动画抢相机导致画面闪跳
-      if (driveCar) { if (e.code === 'KeyF') { startCarExit(); e.preventDefault(); } else if (e.code === 'KeyC') { driveCar.cam3p = !driveCar.cam3p; setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); e.preventDefault(); } return; }
+      if (driveCar) { if (e.code === 'KeyF') { startCarExit(); e.preventDefault(); } else if (e.code === 'KeyC') { driveCar.cam3p = !driveCar.cam3p; driveCar.lookYaw = 0; setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); e.preventDefault(); } return; }
       if (e.code === 'KeyF') { const h = pick(); const cid = carEntryId(h); if (cid != null && h.dist < 3.5) { startCarEnter(cid, h); e.preventDefault(); } }
     });
     addEventListener('keyup', e => keys[e.code] = false);
@@ -28788,7 +28797,7 @@
     const driveExit = document.createElement('button'); driveExit.id = 'driveExitBtn'; driveExit.textContent = tr('下车', 'Exit car'); document.body.appendChild(driveExit);
     driveExit.onclick = () => startCarExit();                     // 驾驶中触屏下车（与键盘 F 同源，同样走开车门动画）
     const driveCamBtn = document.createElement('button'); driveCamBtn.id = 'driveCamBtn'; driveCamBtn.textContent = tr('第三人称', '3rd person'); document.body.appendChild(driveCamBtn);
-    driveCamBtn.onclick = () => { if (!driveCar) return; driveCar.cam3p = !driveCar.cam3p;   // 第三人称视角锁定跟车，无需继承视线
+    driveCamBtn.onclick = () => { if (!driveCar) return; driveCar.cam3p = !driveCar.cam3p; driveCar.lookYaw = 0;   // 第三人称视角锁定跟车，切换时复位左右看角度
       setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); driveCamBtn.textContent = driveCar.cam3p ? tr('第一人称', '1st person') : tr('第三人称', '3rd person'); };   // 触屏切换视角（与键盘 C 同源）
     const applyHydrantVisual = id => {                            // 消火栓箱门：state → 运行时 doors[]（不重建 3D，保留开门动画）
       const e = (state.extras || []).find(x => String(x.id) === String(id));
@@ -29426,7 +29435,7 @@
         if (driveCamBtn) driveCamBtn.style.display = driveExit.style.display;                                            // 视角按钮与下车按钮同步显隐
         if (now - driveCar.tipAt < 4000) {                                                                 // 上车后 4 秒显示驾驶操作提示，期间不跑瞄准更新
           if (doorHiRef && doorHiRef.visible) { doorHiRef.removeFromParent(); doorHiRef.visible = false; }
-          if (walkTip) { walkTip.textContent = driveCar.seatKey !== 'frontL' ? tr('乘客位不能开车 · 瞄准驾驶位座椅按 E 换座', 'Passenger seat — aim at the driver seat and press E to switch') : (touchWalk ? tr('点按「下车」退出', 'Tap "Exit" to get out') : tr('WASD 驾驶 · Shift 加速 · 空格刹车 · C 视角 · F 下车 · E 开关门 / 窗', 'WASD drive · Shift boost · Space brake · C view · F exit · E doors / windows')); walkTip.classList.add('open'); }
+          if (walkTip) { walkTip.textContent = driveCar.seatKey !== 'frontL' ? tr('乘客位不能开车 · 瞄准驾驶位座椅按 E 换座', 'Passenger seat — aim at the driver seat and press E to switch') : (touchWalk ? tr('点按「下车」退出', 'Tap "Exit" to get out') : tr('WASD 驾驶 · 第三人称鼠标左右看 · Shift 加速 · 空格刹车 · C 视角 · F 下车 · E 开关门 / 窗', 'WASD drive · mouse looks in 3rd person · Shift boost · Space brake · C view · F exit · E doors / windows')); walkTip.classList.add('open'); }
         }
         else updateDoorWalkTip();                                                                          // 提示过后照常瞄准：车内对准门把手 / 玻璃按钮可按 E 开关（第一人称）
       }
