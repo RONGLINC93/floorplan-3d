@@ -4365,6 +4365,7 @@
       <svg id="plan" class="tool-select" font-family="-apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
         <defs id="defs"></defs>
         <g id="gGrid"></g>
+        <g id="gRoads"></g>
         <g id="gFarea"></g>
         <g id="gWells"></g>
         <g id="gRooms"></g>
@@ -6805,7 +6806,7 @@
         pts.forEach(q => { s += `<circle cx="${q[0]}" cy="${q[1]}" r="60" fill="#7a6a4f" pointer-events="none"/>`; });
         if (ui.exSnap) s += `<circle cx="${ui.exSnap[0]}" cy="${ui.exSnap[1]}" r="${14 / view.s}" fill="none" stroke="#3fa34d" stroke-width="2.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
         s += `<text x="${ui.exCur.x}" y="${ui.exCur.y - 90}" font-size="200" text-anchor="middle" fill="#7a6a4f"
-          stroke="#fbf9f4" stroke-width="45" paint-order="stroke" pointer-events="none">${tr('松手 / 点拐点继续 · 双击 / Enter 结束', 'Release or click corners · double-click / Enter to finish')}</text>`;
+          stroke="#fbf9f4" stroke-width="45" paint-order="stroke" pointer-events="none">${tr('松手 / 点拐点继续 · 双击 / 右击 / Enter 结束', 'Release or click corners · double-click / right-click / Enter to finish')}</text>`;
       } else if (ui.exA && ui.exCur) s += one(ui.exA, ui.exCur, '#7a6a4f');
       if (ui.slabA && ui.slabCur) {                               // 地板 / 层顶楼板 / 吊顶拖对角点预览
         const mx = Math.min(ui.slabA.x, ui.slabCur.x), my = Math.min(ui.slabA.y, ui.slabCur.y);
@@ -6841,7 +6842,7 @@
       }
       return s;
     }
-    function renderFAreas2() {                                  // 地板 / 层顶楼板：整块（填充 / 边框 / 对角线 / 标注）画在最底层 gFarea，作为层底 / 层顶基础；画布上其它对象全部排在它上面
+    function renderFAreas2() {                                  // 地板 / 层顶楼板：整块（填充 / 边框 / 对角线 / 标注）画在 gFarea，位于道路层 gRoads 之上、其它对象之下，作为层底 / 层顶基础
       return (state.slabs || []).filter(s => s.farea || s.top).map(s => {
         const on = ui.sel?.kind === 'slab' && ui.sel.id === s.id, isTop = !!s.top;
         const w = Math.max(100, s.w || 100), d = Math.max(100, s.d || 100);
@@ -7231,6 +7232,17 @@
        roadLen 总长，roadSamples 按圆角半径 e.fillet 把拐角换成相切圆弧并输出采样点（含平滑法线与累计弧长，单位 mm）。 */
     const roadPts = e => (e.pts && e.pts.length > 1) ? e.pts.map(p => [+p[0], +p[1]]) : [[+e.a[0], +e.a[1]], [+e.b[0], +e.b[1]]];
     const roadLen = e => { const p = roadPts(e); let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; };
+    function roadParam(e, p) {                                   // 点在中线点列上的累计里程与前进方向（路口补丁续画虚线用）
+      const ps = roadPts(e); let s = 0, best = { s: 0, forward: [1, 0] }, bd = Infinity;
+      for (let i = 0; i < ps.length - 1; i++) {
+        const a = ps[i], b = ps[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, L = Math.sqrt(L2);
+        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2));
+        const q = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+        if (d < bd) { bd = d; best = { s: s + L * t, forward: [dx / L, dy / L] }; }
+        s += L;
+      }
+      return best;
+    }
     const roadTopAt = (x, y, st) => {                            // 户型 mm 坐标处的路面顶高（米，不在路上返回 0）：折线按中心线分段求最近距离，用于车 / 对象摆在路面上
       let top = 0;
       (((st || state).extras) || []).forEach(e => {
@@ -7322,6 +7334,43 @@
       });
       return best;
     }
+    function roadStartSnap(p) {                                   // 折线道路首尾闭合：点回当前打点的起点即吸附，形成闭环
+      if (!ui.exPts || ui.exPts.length < 3) return null;           // 至少起点 + 两个拐点，避免刚起步误闭合
+      const s = ui.exPts[0];
+      return Math.hypot(s[0] - p.x, s[1] - p.y) < 12 / view.s ? s : null;
+    }
+    function roadChainSnap(p, pts) {                              // 当前折线自身吸附：头 / 尾 / 中间任意点（末端拐点除外，避免同点反复触发）
+      if (!pts || pts.length < 3) return null;
+      const tol = 12 / view.s;
+      let best = null, bd = tol;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+        let t = ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / L2;
+        if (i === pts.length - 2 && t > .9) continue;              // 最后一段靠近当前点：不闭合
+        t = Math.max(0, Math.min(1, t));
+        const q = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(p.x - q[0], p.y - q[1]);
+        if (d < bd) { bd = d; best = q; }
+      }
+      return best;
+    }
+    function roadSelfEndSnap(p, e, endIdx) {                      // 同一条路：端点拖到头 / 尾 / 中间任意点都吸附闭合
+      if (!e || !isRoadType(e.type)) return null;
+      const ps = roadPts(e);
+      if (ps.length < 3) return null;                              // 两点路头尾重合会退化成零长度，不吸
+      const tol = 12 / view.s;
+      let best = null, bd = tol;
+      const nearEnd = i => i === endIdx || i === (endIdx ? ps.length - 2 : 1);   // 跳过被拖端点与相邻拐点
+      ps.forEach((q, i) => { if (!nearEnd(i) && Math.hypot(q[0] - p.x, q[1] - p.y) < bd) { bd = Math.hypot(q[0] - p.x, q[1] - p.y); best = q; } });
+      for (let i = 0; i < ps.length - 1; i++) {                     // 段中任意点也能吸附
+        const a = ps[i], b = ps[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1;
+        let t = ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / L2;
+        if (t <= .05 || t >= .95) continue;                        // 端点 / 拐点已单独判定
+        t = Math.max(0, Math.min(1, t));
+        const q = [a[0] + dx * t, a[1] + dy * t], d = Math.hypot(p.x - q[0], p.y - q[1]);
+        if (d < bd) { bd = d; best = q; }
+      }
+      return best;
+    }
     /* ══ 城建游戏式路网：路口补丁 ══
        找出道路之间（端点相接 / 端接路中 / 十字斜穿）以及自身圆角放不下的硬拐角，
        在每个连接点用「路面凸包」补一块沥青，盖住接头缺口、路面描边与穿过路口的标线。 */
@@ -7344,10 +7393,25 @@
       const t = ((p2[0] - p1[0]) * d2[1] - (p2[1] - p1[1]) * d2[0]) / den;
       return [p1[0] + d1[0] * t, p1[1] + d1[1] * t];
     };
+    const segX = (p1, d1, l1, p2, d2, l2) => {                    // 线段交点：交点必须落在两条路的实际长度内，补丁不越过短支路端头
+      const x = lineX(p1, d1, p2, d2); if (!x) return null;
+      const t = (x[0] - p1[0]) * d1[0] + (x[1] - p1[1]) * d1[1];
+      const u = (x[0] - p2[0]) * d2[0] + (x[1] - p2[1]) * d2[1];
+      return (t >= -1 && t <= l1 + 1 && u >= -1 && u <= l2 + 1) ? x : null;
+    };
+    const inPoly = (p, poly) => {                                 // 射线法：只保留落在路口补丁内的斜接点，滤掉拐角外侧的假交点
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+        if ((yi > p[1]) !== (yj > p[1]) && p[0] < (xj - xi) * (p[1] - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    };
     function roadJunctions() {
       const roads = (state.extras || []).filter(e => isRoadType(e.type));
+      const roadById = id => roads.find(r => r.id === id);
       if (!roads.length) return [];
-      const TOL = 24, nodes = [];
+      const TOL = Math.max(24, 10 / view.s), nodes = [];   // 按屏幕比例判定：看起来接上的端点就补路口，盖住视觉缝隙
       const nodeAt = (x, y) => {
         for (const n of nodes) if (Math.hypot(n.x - x, n.y - y) < TOL) return n;
         const n = { x, y, inc: [] }; nodes.push(n); return n;
@@ -7355,7 +7419,14 @@
       const addInc = (n, r, dir) => {                             // 同一条路同一方向只记一次
         const half = (+r.w || 600) / 2;
         if (n.inc.some(i => i.id === r.id && i.dir[0] * dir[0] + i.dir[1] * dir[1] > .98)) return;
-        n.inc.push({ id: r.id, dir, half, w: +r.w || 600, h: +r.h || 200, fill: ROAD_STYLES[r.type].fill });
+        const st = ROAD_STYLES[r.type], par = roadParam(r, [n.x, n.y]);
+        const orient = dir[0] * par.forward[0] + dir[1] * par.forward[1] >= 0 ? 1 : -1;
+        n.inc.push({ id: r.id, dir, sp: par.s, orient, half, w: +r.w || 600, h: +r.h || 200, fill: st.fill, edge: st.edge, mark: st.mark, center: st.center, centerStyle: st.centerStyle, dash: st.dash, curb: !!st.curb, type: r.type });
+      };
+      const availOf = i => {                                      // 路口中心到该方向道路端头的实际距离（补丁 / 标线不越过短路段）
+        const r = roadById(i.id); if (!r) return Infinity;
+        const L = roadLen(r);
+        return Math.max(0, i.orient > 0 ? L - i.sp : i.sp);
       };
       const dirEnd = (r, i) => {                                  // 端点处的实际渲染方向（指向路内，含接口拉直修正）
         const ps = roadSamples(r).pts, a = i === 0 ? ps[0] : ps[ps.length - 1], b = i === 0 ? ps[1] : ps[ps.length - 2];
@@ -7363,7 +7434,35 @@
         return [(b.x - a.x) / l, (b.y - a.y) / l];
       };
       roads.forEach(r => {                                        // 自身硬拐角：圆角放不下时补平
-        roadSamples(r).hard.forEach(hc => { const n = nodeAt(hc.x, hc.y); addInc(n, r, hc.a); addInc(n, r, hc.b); });
+        roadSamples(r).hard.forEach(hc => {
+          const n = nodeAt(hc.x, hc.y);
+          addInc(n, r, [-hc.a[0], -hc.a[1]]);                     // 来向取反，让两侧方向都指向路内（补丁标线 / 斜接才不会错位）
+          addInc(n, r, hc.b);
+        });
+      });
+      roads.forEach(r => {                                        // 自身首尾闭合：闭环收尾处也补一块沥青，盖住接缝
+        const ps = roadPts(r);
+        if (ps.length > 2 && Math.hypot(ps[0][0] - ps[ps.length - 1][0], ps[0][1] - ps[ps.length - 1][1]) < TOL) {
+          const n = nodeAt(ps[0][0], ps[0][1]);
+          const a = [ps[1][0] - ps[0][0], ps[1][1] - ps[0][1]], la = Math.hypot(a[0], a[1]) || 1;
+          const b = [ps[ps.length - 2][0] - ps[ps.length - 1][0], ps[ps.length - 2][1] - ps[ps.length - 1][1]], lb = Math.hypot(b[0], b[1]) || 1;
+          addInc(n, r, [a[0] / la, a[1] / la]); addInc(n, r, [b[0] / lb, b[1] / lb]);   // 用原始点列方向，避免圆角采样把收尾方向算偏
+        }
+        [0, ps.length - 1].forEach(end => {                       // 自身端点碰到头 / 尾 / 中间任意点：补 T 形路口，标线不裸露
+          const a = ps[end];
+          for (let k = 0; k < ps.length - 1; k++) {
+            if (k === end || k + 1 === end) continue;              // 相邻段不算自交
+            const b = ps[k], c = ps[k + 1], dx = c[0] - b[0], dy = c[1] - b[1], L2 = dx * dx + dy * dy || 1;
+            let t = ((a[0] - b[0]) * dx + (a[1] - b[1]) * dy) / L2;
+            if (t <= .001 || t >= .999) continue;
+            t = Math.max(0, Math.min(1, t));
+            const q = [b[0] + dx * t, b[1] + dy * t];
+            if (Math.hypot(a[0] - q[0], a[1] - q[1]) >= TOL) continue;
+            const n = nodeAt(q[0], q[1]), l = Math.sqrt(L2);
+            addInc(n, r, dirEnd(r, end));
+            addInc(n, r, [dx / l, dy / l]); addInc(n, r, [-dx / l, -dy / l]);
+          }
+        });
       });
       for (let i = 0; i < roads.length; i++) {
         const ri = roads[i], pi = roadPts(ri);
@@ -7413,12 +7512,13 @@
           pts.push([n.x + nx * i.half, n.y + ny * i.half], [n.x - nx * i.half, n.y - ny * i.half]);
         });
         for (let a = 0; a < n.inc.length; a++) for (let b = a + 1; b < n.inc.length; b++) {
-          const A = n.inc[a], B = n.inc[b];
-          if (Math.abs(A.dir[0] * B.dir[1] - A.dir[1] * B.dir[0]) < .06) continue;   // 近乎平行：无需斜接
-          for (const sa of [-1, 1]) for (const sb of [-1, 1]) {   // 两侧路缘线斜接点：补齐外侧角
+          const A = n.inc[a], B = n.inc[b], turn = A.dir[0] * B.dir[1] - A.dir[1] * B.dir[0];
+          if (Math.abs(turn) < .06) continue;                      // 近乎平行：无需斜接
+          for (const sa of [-1, 1]) for (const sb of [-1, 1]) {   // 两路折弯只取同侧；三 / 四路口需要保留各侧交点供补丁覆盖
+            if (n.inc.length === 2 && sa * sb * turn >= 0) continue;
             const pa = [n.x - A.dir[1] * A.half * sa, n.y + A.dir[0] * A.half * sa];
             const pb = [n.x - B.dir[1] * B.half * sb, n.y + B.dir[0] * B.half * sb];
-            const x = lineX(pa, A.dir, pb, B.dir);
+            const x = segX(pa, A.dir, availOf(A), pb, B.dir, availOf(B));
             if (x && Math.hypot(x[0] - n.x, x[1] - n.y) <= 2.5 * maxHalf) pts.push(x);
           }
         }
@@ -7443,32 +7543,114 @@
             const vx = C.dir[0], vy = C.dir[1], px = -vy, py = vx; // 支路切向 / 法向
             const inset = h => Math.max(0, h - Math.min(150, h * .12));      // 路缘线相对半路宽的内缩（与 roadLine 渲染一致）
             const offR = inset(Math.max(A.half, B.half)), offB = inset(C.half);
-            const reach = maxHalf + 400;                           // 补丁半径 + 余量：盖住补丁并接上原路缘线，不把线画到短路段外面
-            const line = (p, d, q, e) => lineX(p, d, q, e);
+            const reach = maxHalf + 400, reachP = Math.min(reach, availOf(A)), reachN = Math.min(reach, availOf(B));   // 主路两侧按各自长度截断
+            const reachB = Math.min(reach, availOf(C));            // 支路长度：补丁 / 支路边线不越过端头
             const cross = [];                                      // 主路朝支路侧边线 与 支路两侧边线 的交点（T 字内角）
             [-1, 1].forEach(s => {
-              const X = line([n.x + mx * offR, n.y + my * offR], [ux, uy], [n.x + px * offB * s, n.y + py * offB * s], [vx, vy]);
-              if (X && Math.hypot(X[0] - n.x, X[1] - n.y) <= 2.5 * maxHalf) {
-                cross.push({ X, t: (X[0] - n.x) * ux + (X[1] - n.y) * uy });
-              }
+              const X = lineX([n.x + mx * offR, n.y + my * offR], [ux, uy], [n.x + px * offB * s, n.y + py * offB * s], [vx, vy]);
+              if (!X || !inPoly(X, poly)) return;
+              const t = (X[0] - n.x) * ux + (X[1] - n.y) * uy, proj = (X[0] - n.x) * vx + (X[1] - n.y) * vy;
+              if (t < -reachN - 1 || t > reachP + 1 || proj < -1 || proj > reachB + 1) return;   // 交点落在短路段之外：不画
+              cross.push({ X, t, proj });
             });
             // 主路背向支路侧：一条线连续通过；两侧边线：在支路开口处断开、两端接到内角；支路两边线：从内角向外延伸
-            lines.push({ a: [n.x - ux * reach - mx * offR, n.y - uy * reach - my * offR], b: [n.x + ux * reach - mx * offR, n.y + uy * reach - my * offR], color: st.edge });
+            lines.push({ a: [n.x - ux * reachN - mx * offR, n.y - uy * reachN - my * offR], b: [n.x + ux * reachP - mx * offR, n.y + uy * reachP - my * offR], color: st.edge });
             const base = [n.x + mx * offR, n.y + my * offR];
             if (cross.length === 2) {
               cross.sort((p, q) => p.t - q.t);
-              lines.push({ a: [base[0] - ux * reach, base[1] - uy * reach], b: cross[0].X, color: st.edge });
-              lines.push({ a: cross[1].X, b: [base[0] + ux * reach, base[1] + uy * reach], color: st.edge });
-              cross.forEach(o => {                                // 支路线从内角沿 v 向外画到补丁边界外：补上「交点已走的路程」，短支路也不会画过头
-                const proj = (o.X[0] - n.x) * vx + (o.X[1] - n.y) * vy;   // 交点在支路方向上已距路口中心 proj
-                const len = Math.max(200, reach - proj);
-                lines.push({ a: o.X, b: [o.X[0] + vx * len, o.X[1] + vy * len], color: bs.edge });
+              lines.push({ a: [base[0] - ux * reachN, base[1] - uy * reachN], b: cross[0].X, color: st.edge });
+              lines.push({ a: cross[1].X, b: [base[0] + ux * reachP, base[1] + uy * reachP], color: st.edge });
+              cross.forEach(o => {                                // 支路线从内角向外画，最远只到支路端头
+                const len = Math.max(0, reachB - o.proj);
+                if (len > 1) lines.push({ a: o.X, b: [o.X[0] + vx * len, o.X[1] + vy * len], color: bs.edge });
               });
             } else {                                               // 斜交等退化：保留连续背侧边线，避免画出错误的连接
-              lines.push({ a: [base[0] - ux * reach, base[1] - uy * reach], b: [base[0] + ux * reach, base[1] + uy * reach], color: st.edge });
+              lines.push({ a: [base[0] - ux * reachN, base[1] - uy * reachN], b: [base[0] + ux * reachP, base[1] + uy * reachP], color: st.edge });
             }
             break;
           }
+        } else if (n.inc.length === 2) {                            // 两路相接 / 自身折弯：补丁上斜接边线、续画中心线，别让标线断在路口
+          const [A, B] = n.inc, reach = maxHalf + 400;
+          const inset = h => Math.max(0, h - Math.min(150, h * .12));
+          if (!A.curb && !B.curb) {
+            const offA = inset(A.half), offB = inset(B.half), turn = A.dir[0] * B.dir[1] - A.dir[1] * B.dir[0];
+            [-1, 1].forEach(sa => [-1, 1].forEach(sb => {
+              const pa = [n.x - A.dir[1] * offA * sa + A.dir[0] * reach, n.y + A.dir[0] * offA * sa + A.dir[1] * reach];
+              const pb = [n.x - B.dir[1] * offB * sb + B.dir[0] * reach, n.y + B.dir[0] * offB * sb + B.dir[1] * reach];
+              if (Math.abs(turn) < .06) {                            // 两路共线：同侧边线直连，不因平行没有交点而漏画
+                if ((-A.dir[1] * sa) * (-B.dir[1] * sb) + (A.dir[0] * sa) * (B.dir[0] * sb) > 0) lines.push({ a: pa, b: pb, color: A.edge });
+                return;
+              }
+              if (sa * sb * turn >= 0) return;                       // 弯角外侧的假交点：跳过
+              const X = lineX(pa, A.dir, pb, B.dir);
+              if (X && inPoly(X, poly)) {
+                lines.push({ a: pa, b: X, color: A.edge });
+                lines.push({ a: X, b: pb, color: B.edge });
+              }
+            }));
+          }
+          if (A.centerStyle && A.centerStyle === B.centerStyle && A.centerStyle !== 'none') {
+            const reachOf = i => {
+              const r = roadById(i.id), len = r ? roadLen(r) : 0;
+              return Math.max(0, Math.min(reach, i.orient > 0 ? len - i.sp : i.sp));
+            };
+            const rA = reachOf(A), rB = reachOf(B);
+            const pa = [n.x + A.dir[0] * rA, n.y + A.dir[1] * rA];
+            const pb = [n.x + B.dir[0] * rB, n.y + B.dir[1] * rB];
+            const dash = A.dash ? A.dash.join(' ') : '';
+            const centerSeg = (inc, ri, q) => {                   // 虚线按各自里程相位续到拐点，不在路口里抄近路画斜线
+              const fromNode = inc.orient > 0;
+              return {
+                a: fromNode ? [n.x, n.y] : q, b: fromNode ? q : [n.x, n.y], color: A.center, sw: 1.6,
+                ...(dash ? { dash, offset: -(fromNode ? inc.sp : inc.sp - ri) } : {})
+              };
+            };
+            if (A.centerStyle === 'dash') {
+              lines.push(centerSeg(A, rA, pa), centerSeg(B, rB, pb));
+            } else {
+              [-100, 100].forEach(o => {                          // 双黄线在拐点斜接，不在路口里断开
+                const ca = [n.x - A.dir[1] * o, n.y + A.dir[0] * o], cb = [n.x - B.dir[1] * o, n.y + B.dir[0] * o];
+                const qa = [pa[0] - A.dir[1] * o, pa[1] + A.dir[0] * o], qb = [pb[0] - B.dir[1] * o, pb[1] + B.dir[0] * o];
+                const X = lineX(ca, A.dir, cb, B.dir);
+                if (X && inPoly(X, poly)) lines.push({ a: qa, b: X, color: A.center, sw: 1.5 }, { a: X, b: qb, color: A.center, sw: 1.5 });
+                else lines.push({ a: qa, b: qb, color: A.center, sw: 1.5 });
+              });
+            }
+            [[A, rA], [B, rB]].forEach(([inc, ri]) => {          // 车道分界虚线也按各自里程相位续到路口内
+              const r = roadById(inc.id); if (!r || ROAD_STYLES[r.type]?.curb) return;
+              const lay = roadLayout(r), d = (ROAD_STYLES[r.type]?.dash || inc.dash || [3000, 6000]).join(' ');
+              (lay.lines || []).filter(li => li.kind === 'lane').forEach(li => {
+                [-1, 1].forEach(sd => {
+                  const off = sd * li.off;
+                  const q = [n.x + inc.dir[0] * ri - inc.dir[1] * off, n.y + inc.dir[1] * ri + inc.dir[0] * off];
+                  const c = [n.x - inc.dir[1] * off, n.y + inc.dir[0] * off];
+                  const fromNode = inc.orient > 0;
+                  lines.push({ a: fromNode ? c : q, b: fromNode ? q : c, color: lay.st.mark, sw: 1, dash: d, offset: -(fromNode ? inc.sp : inc.sp - ri) });
+                });
+              });
+            });
+          }
+        }
+        if (n.inc.length >= 3) {                                 // 路口进口：右侧车道 + 非机动车道（路肩）画停止线
+          n.inc.forEach(inc => {
+            const r = roadById(inc.id); if (!r) return;
+            const sty = ROAD_STYLES[r.type];
+            if (!sty || sty.curb || !sty.centerStyle || sty.centerStyle === 'none') return;
+            const avail = availOf(inc);
+            if (avail < maxHalf + 500) return;                   // 短支路不画，避免落进补丁
+            const d0 = Math.min(maxHalf + 80, avail - 200);       // 贴到路口补丁边缘，不往后退
+            if (d0 < maxHalf - 100) return;
+            const lay = roadLayout(r), end = Math.max(0, inc.half - Math.min(150, inc.half * .12));
+            const start = Math.max(0, lay.median > 0 ? lay.median / 2 + 100 : (sty.centerStyle === 'double' ? 100 : 0));
+            if (end - start < 500) return;
+            const nx = inc.dir[1], ny = -inc.dir[0];             // 朝路口方向的右侧：含最右车道与非机动车道
+            const base = [n.x + inc.dir[0] * d0, n.y + inc.dir[1] * d0];
+            lines.push({
+              a: [base[0] + nx * start, base[1] + ny * start],
+              b: [base[0] + nx * end, base[1] + ny * end],
+              color: '#fbfbf6', mmWidth: 60
+            });
+          });
         }
         pads.push({ poly, fill: dom.fill, h: Math.max(...n.inc.map(i => i.h)), lines });
       }
@@ -7476,7 +7658,7 @@
     }
     function roadPads2() {                                        // 路口补丁：不透明沥青，盖住缺口 / 描边 / 标线
       return roadJunctions().map(pd => `<polygon points="${pd.poly.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" fill="${pd.fill}" stroke="none" pointer-events="none"/>` +
-        (pd.lines || []).map(l => `<line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="${l.color}" stroke-width="1.3" vector-effect="non-scaling-stroke" pointer-events="none"/>`).join('')).join('');
+        (pd.lines || []).map(l => `<line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.b[0]}" y2="${l.b[1]}" stroke="${l.color}" stroke-width="${l.mmWidth || l.sw || 1.3}"${l.dash ? ` stroke-dasharray="${l.dash}"` : ''}${l.offset != null ? ` stroke-dashoffset="${l.offset}"` : ''}${l.mmWidth ? '' : ' vector-effect="non-scaling-stroke"'} pointer-events="none"/>`).join('')).join('');
     }
     /* 折线道路 2D（SVG，mm 单位）：带状多边形 = 中心线 ± 两侧偏移；roadLine2 沿偏移路径画单线（可带虚线） */
     function roadRibbon2(sm, d1, d2, attrs) {
@@ -8427,10 +8609,11 @@
       }
       return box(0, 0, W, D, '#dcd8cc', .9);
     }
-    function renderExtras2() {
+    function renderExtras2(roadsOnly = false) {
       const out = [], T = (x, y, txt, col, fs = 180) => `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="middle" dominant-baseline="central" fill="${col}" stroke="#fbf9f4" stroke-width="${Math.round(fs * .22)}" paint-order="stroke" pointer-events="none">${txt}</text>`;
       (state.extras || []).forEach(e => {
         if (e.type === 'slabhole') return;                       // 楼板洞口已移到洞口层 gWells（地板 / 楼板之上、其它对象之下）
+        if (isRoadType(e.type) !== roadsOnly) return;            // 道路单独沉到 gRoads 最底层，车辆 / 设施等其它对象留在 gNotes，避免路面盖住车
         const on = ui.sel?.kind === 'extra' && ui.sel.id === e.id, col = on ? '#b5653a' : e.color && e.color[0] === '#' ? e.color : '#7a6a4f';   // 单独颜色（hex）优先；车辆旧枚举键（white/black）不参与，未设置保持默认
         if (isExtraLin(e.type)) {
           const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) || 1;
@@ -9221,7 +9404,7 @@
           ${parkRot ? `<g transform="rotate(${parkRot} ${e.x} ${e.y})">${body}</g>` : body}
           ${T(e.x, e.y, e.type === 'park' ? `${extraName(e)} ${Math.round(e.no ?? 1)}` : extraName(e), col)}</g>`);
       });
-      return out.join('') + roadPads2();                          // 路口补丁最后画：盖住接头缺口、描边与穿过路口的标线
+      return out.join('') + (roadsOnly ? roadPads2() : '');        // 路口补丁跟道路一起沉到底层：盖住接头缺口、描边与穿过路口的标线
     }
     function renderLeaders2() {                                   // 引线标注 / 剖切符号
       return (state.leaders || []).map(l => {
@@ -9302,6 +9485,8 @@
     }
     function renderNotes() {
       const g = $('#gNotes'); if (!g) return;
+      const gr = $('#gRoads');
+      if (gr) gr.innerHTML = renderExtras2(true);                  // 道路沉到画布最底层，车辆 / 建筑 / 标注全部压在路面之上
       const gfa = $('#gFarea');
       if (gfa) gfa.innerHTML = renderFAreas2();                 // 地板 / 层顶楼板在最底层当基础
       const gw = $('#gWells');
@@ -9314,7 +9499,7 @@
         <text x="${n.x}" y="${n.y + fs * .36}" font-size="${fs}" text-anchor="middle" fill="#2b2824" font-weight="600"
         stroke="#fbf9f4" stroke-width="${fs * .16}" paint-order="stroke" pointer-events="none">${esc(n.text)}</text></g>`;
       }).join('') : '') + (ann ? renderDims2() : '') + renderRails2() + renderBeams2() + (ann ? renderLevels2() : '') + renderSlabs2() + renderParapets2() + renderCanopies2()
-        + renderGates2() + renderOutdoor2() + renderExtras2() + (ann ? renderLeaders2() : '') + renderAxesNet2() + renderBalconies2() + renderPlanters2() + renderFlues2() + (ann ? renderNorth2() : '') + renderPending2();
+        + renderGates2() + renderOutdoor2() + renderExtras2(false) + (ann ? renderLeaders2() : '') + renderAxesNet2() + renderBalconies2() + renderPlanters2() + renderFlues2() + (ann ? renderNorth2() : '') + renderPending2();
       updateNoteEditorPos();
     }
     /* ---------- 旋转：选中对象 → 显示双环 gizmo → 按住拖拽 / 松手保持 ---------- */
@@ -10579,7 +10764,7 @@
                           : e.type === 'seam' ? tr('变形缝沿建筑断开处布置，2D 为虚线缝带，3D 为地面窄缝。', 'Movement joint: dashed seam in 2D, narrow gap in 3D.')
                             : e.type === 'eave' ? tr('挑檐 / 封檐板沿屋缘挑出，2D 为虚线带，3D 为出挑板。', 'Eave / fascia band along the roof edge.')
                               : e.type === 'sill' ? tr('窗台板贴窗洞外侧，2D 画窄板带，3D 为出挑台面板。', 'Window board under a window sill.')
-                                : isRoadType(e.type) ? tr(`道路：点起点后单击或拖拽定拐点，双击 / Enter 结束；靠近已有路端点或路中自动对接，同类型同宽会并成一条。可切换高速公路 / 公路 / 城市道路 / 乡村道路 / 小道 / 人行道；车道数按每向 1~8 条编辑，路宽 = 车道数 × 单车道宽 + 中央分隔带 + 两侧路肩，2D / 3D 标线随车道数实时更新。选中后拖节点移动（端点浅色、拐点白色），双击路面加拐点、双击中间拐点删除，端点只拖不删；右侧可改每向车道数、路宽、圆角与路面厚。`, 'Road: click a start point, then click or drag to add corners; double-click / Enter to finish. Near another road endpoint or mid-span it snaps automatically, and same type + same width roads merge into one. Switch among highway / road / city road / country road / footpath / sidewalk. Edit lanes per direction (1-8); width = lanes × lane width + median + shoulders, and 2D/3D markings follow. Select it, then drag nodes to reshape (endpoints are light, corners white), double-click the road to add a corner and double-click a middle corner to remove it; endpoints are drag-only; edit lanes, width, corner radius and thickness in the panel.')
+                                : isRoadType(e.type) ? tr(`道路：点起点后单击或拖拽定拐点，双击 / 右击 / Enter 结束；靠近已有路端点或路中自动对接，同类型同宽会并成一条。可切换高速公路 / 公路 / 城市道路 / 乡村道路 / 小道 / 人行道；车道数按每向 1~8 条编辑，路宽 = 车道数 × 单车道宽 + 中央分隔带 + 两侧路肩，2D / 3D 标线随车道数实时更新。选中后拖节点移动（端点浅色、拐点白色），双击路面加拐点、双击中间拐点删除，端点只拖不删；右侧可改每向车道数、路宽、圆角与路面厚。`, 'Road: click a start point, then click or drag to add corners; double-click / right-click / Enter to finish. Near another road endpoint or mid-span it snaps automatically, and same type + same width roads merge into one. Switch among highway / road / city road / country road / footpath / sidewalk. Edit lanes per direction (1-8); width = lanes × lane width + median + shoulders, and 2D/3D markings follow. Select it, then drag nodes to reshape (endpoints are light, corners white), double-click the road to add a corner and double-click a middle corner to remove it; endpoints are drag-only; edit lanes, width, corner radius and thickness in the panel.')
                                   : e.type === 'path' ? tr('园路 / 铺装带，2D 画双线与铺装分格，3D 为地面薄板。', 'Garden path with paving joints.')
                                     : e.type === 'shaft' ? tr('管道井贯通各层，2D 为虚线内框加叉，3D 为四壁井道。', 'Service shaft with walls in 3D.')
                                       : e.type === 'lawn' ? tr('草坪 / 软景色块，2D 点状草纹，3D 为绿色草皮薄层。', 'Lawn patch with turf in 3D.')
@@ -15710,14 +15895,15 @@
           renderNotes(); return;
         }
         if (isRoadType(ui.drawTool)) {                          // 道路：城建游戏式——按住拖出一段，或轻点定拐点；双击 / Enter 结束
-          const sp0 = snapPoint(p, false), sv = roadVertexSnap(sp0);   // 靠近已有道路端点：自动对接成路网
-          const q = sv ? { x: sv[0], y: sv[1] } : axisLock(ui.exA, sp0, e.shiftKey);
-          ui.exSnap = sv;
+          const sp0 = snapPoint(p, false), sv = roadVertexSnap(sp0), ss = roadStartSnap(sp0), sc = roadChainSnap(sp0, ui.exPts);   // 已有路端点 / 当前折线自身头尾中段都吸附闭合
+          const snap = sc || ss || sv;
+          const q = snap ? { x: snap[0], y: snap[1] } : axisLock(ui.exA, sp0, e.shiftKey);
+          ui.exSnap = snap; ui.exCloseAt = sc;
           if (!ui.exA) {
-            ui.exA = q; ui.exCur = q; ui.exPts = [[Math.round(q.x / 10) * 10, Math.round(q.y / 10) * 10]]; ui.exClick = null;
+            ui.exA = q; ui.exCur = q; ui.exPts = [[Math.round(q.x / 10) * 10, Math.round(q.y / 10) * 10]]; ui.exClick = null; ui.exCloseAt = null;
             drag = { kind: 'roadDrag', sx: e.clientX, sy: e.clientY, moved: false, downQ: q };
             svg.setPointerCapture(e.pointerId);
-            toast(tr(`已定${extraName({ type: ui.drawTool })}起点 · 单击 / 拖拽定拐点，双击 / Enter 结束；靠近已有路自动对接`, 'Start set — click or drag to add corners; double-click / Enter to finish; snaps to nearby roads'));
+            toast(tr(`已定${extraName({ type: ui.drawTool })}起点 · 单击 / 拖拽定拐点，双击 / 右击 / Enter 结束；靠近已有路自动对接，点回当前折线的头 / 尾 / 中间闭合`, 'Start set — click or drag to add corners; double-click / right-click / Enter to finish; snaps to nearby roads, click a head / tail / middle of the current chain to close the loop'));
             renderNotes(); return;
           }
           if (e.fake3d) {                                       // 3D 地面落点（合成事件无真实指针）：直接按点击确认
@@ -16337,7 +16523,9 @@
       return { id: target.id };
     }
     function roadChainPush(q) {                                    // 折线道路：确认一个拐点（轻点 / 拖拽松手共用）
-      const last = ui.exPts[ui.exPts.length - 1], now = Date.now();
+      if (ui.exCloseAt) { const c = ui.exCloseAt; ui.exCloseAt = null; finishRoadChain(true, c); return; }   // 点回当前折线自身：闭合到头 / 尾 / 中间
+      const last = ui.exPts[ui.exPts.length - 1], now = Date.now(), first = ui.exPts[0];
+      if (ui.exPts.length >= 3 && first && Math.hypot(q.x - first[0], q.y - first[1]) < 12 / view.s) { finishRoadChain(true); return; }   // 点回起点：闭合道路
       if (seg2([q.x, q.y], last) < 100) {                          // 与上一拐点同点：450ms 内再点 = 手动判定双击结束
         if (ui.exClick && now - ui.exClick < 450) { finishRoadChain(); return; }
         ui.exClick = now; renderNotes(); return;
@@ -16346,23 +16534,29 @@
       ui.exPts.push([Math.round(q.x / 10) * 10, Math.round(q.y / 10) * 10]);
       ui.exA = q; ui.exCur = q; renderNotes();
     }
-    function finishRoadChain() {                                   // 折线道路：结束打点并生成道路（≥2 点且总长有效）
+    function finishRoadChain(close = false, closeAt = null) {      // 折线道路：结束打点并生成道路（≥2 点且总长有效；closeAt = 闭合到当前折线的头 / 尾 / 中间）
       if (!ui.exPts || ui.tool !== 'draw' || !isRoadType(ui.drawTool)) return false;
-      const pts = ui.exPts, tool = ui.drawTool;
-      ui.exA = ui.exCur = ui.exPts = ui.exClick = ui.exSnap = null;
+      const pts = ui.exPts.map(p => [p[0], p[1]]), tool = ui.drawTool;
+      ui.exA = ui.exCur = ui.exPts = ui.exClick = ui.exSnap = ui.exCloseAt = null;
+      if (close && pts.length >= 3) {                                  // 闭合到指定点：头 / 尾 / 中间任意点都直接接回，形成环
+        const c = closeAt || pts[0];
+        if (Math.hypot(c[0] - pts[pts.length - 1][0], c[1] - pts[pts.length - 1][1]) > 1) pts.push([c[0], c[1]]);
+      }
       let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       if (pts.length < 2 || L < 100) { renderNotes(); return true; }   // 只定了起点 / 太短：视为取消
       const id = uid();
       let mergedId = null;
       mutate(() => {
-        const m = mergeRoadInto(pts, null, e => sameRoadStyle({ type: tool, w: ROAD_STYLES[tool].w }, e));
+        const m = close ? null : mergeRoadInto(pts, null, e => sameRoadStyle({ type: tool, w: ROAD_STYLES[tool].w }, e));   // 闭环独立成路，不并进已有路
         if (m) { mergedId = m.id; return; }
         (state.extras = state.extras || []).push({ ...extraDefaults(tool), id, pts, a: pts[0], b: pts[pts.length - 1], fillet: 3000 });
       });
       select({ kind: 'extra', id: mergedId || id });
       toast(mergedId
         ? tr('已并入同类型道路 · 拐点可继续拖拽调整', 'Merged into the same road · drag corners to reshape')
-        : tr(`已加${extraName({ type: tool })} · 拖拐点改线形，圆角 / 宽度 / 厚度在右侧改`, 'Added · drag corners to reshape, radius / width / thickness in the panel'));
+        : close
+          ? tr('已生成闭环道路 · 首尾自动对接，拐点可继续拖拽调整', 'Closed road created — ends joined; drag corners to reshape')
+          : tr(`已加${extraName({ type: tool })} · 拖拐点改线形，圆角 / 宽度 / 厚度在右侧改`, 'Added · drag corners to reshape, radius / width / thickness in the panel'));
       renderNotes(); return true;
     }
     function finishDpRoute() {                                        // 连续画管：结束打点并生成折线管路（转角自动生成弯头，在 2D/3D 里画成球形接头）
@@ -16403,7 +16597,7 @@
         rotCancel(); setSubTool('select');                       // 右击 = 还原未完成旋转并回到选择工具（与 Esc / 2D 一致）
       } else if (ui.drawTool !== 'select') {
         if (ui.exPts || wStart || DRAW_START_KEYS.some(k => ui[k])) {         // 第一下：只取消已定的起点，保留当前工具
-          wStart = wCur = wallChainStart = null; ui.wallSnapPt = null; ui.exPts = null; ui.exSnap = null;
+          wStart = wCur = wallChainStart = null; ui.wallSnapPt = null; ui.exPts = null; ui.exSnap = null; ui.exCloseAt = null;
           DRAW_START_KEYS.forEach(k => { ui[k] = null; ui[k.replace(/A$/, 'Cur')] = null; });
           renderDraw(); renderNotes();
         } else setSubTool('select');                                 // 第二下：回到选择
@@ -16472,10 +16666,12 @@
           if (ui.parapetA) ui.parapetCur = axisLock(ui.parapetA, q, e.shiftKey);
           if (ui.canopyA) ui.canopyCur = axisLock(ui.canopyA, q, e.shiftKey);
           if (ui.gateA) ui.gateCur = axisLock(ui.gateA, q, e.shiftKey);
-          if (ui.exA) {                                                   // 打点中：道路吸附已有道路端点优先，其余轴锁跟手
-            const sv = ui.tool === 'draw' && isRoadType(ui.drawTool) ? roadVertexSnap(q) : null;
-            ui.exSnap = sv;
-            ui.exCur = sv ? { x: sv[0], y: sv[1] } : axisLock(ui.exA, q, e.shiftKey);
+          if (ui.exA) {                                                   // 打点中：道路优先吸自身起点 / 已有道路端点，其余轴锁跟手
+            const roading = ui.tool === 'draw' && isRoadType(ui.drawTool);
+            const sv = roading ? roadVertexSnap(q) : null, ss = roading ? roadStartSnap(q) : null, sc = roading ? roadChainSnap(q, ui.exPts) : null;
+            const snap = sc || ss || sv;
+            ui.exSnap = snap;
+            ui.exCur = snap ? { x: snap[0], y: snap[1] } : axisLock(ui.exA, q, e.shiftKey);
           }
           if (ui.ldA) ui.ldCur = axisLock(ui.ldA, q, e.shiftKey);
           if (ui.slabA) ui.slabCur = q;                                     // 楼板 / 阳台 / 花坛按对角矩形，不做方向约束
@@ -16494,11 +16690,12 @@
         if (far) drag.moved = true;
         wCur = snapDraw(p, e.shiftKey); renderDraw(); return;
       }
-      if (drag.kind === 'roadDrag') {                              // 道路拖拽中：跟手预览（吸附已有道路端点优先）
+      if (drag.kind === 'roadDrag') {                              // 道路拖拽中：跟手预览（优先吸自身起点 / 已有道路端点）
         if (far) drag.moved = true;
-        const sp0 = snapPoint(p, false), sv = roadVertexSnap(sp0);
-        ui.exSnap = sv;
-        ui.exCur = sv ? { x: sv[0], y: sv[1] } : axisLock(ui.exA, sp0, e.shiftKey);
+        const sp0 = snapPoint(p, false), sv = roadVertexSnap(sp0), ss = roadStartSnap(sp0), sc = roadChainSnap(sp0, ui.exPts);
+        const snap = sc || ss || sv;
+        ui.exSnap = snap;
+        ui.exCur = snap ? { x: snap[0], y: snap[1] } : axisLock(ui.exA, sp0, e.shiftKey);
         renderNotes(); return;
       }
       if (drag.kind === 'arcwall') {
@@ -16932,12 +17129,13 @@
           const q = (state.extras || []).find(x => x.id === drag.id); if (!q) return;
           if (drag.pts0) {
             const base = drag.pts0[drag.end], prev = drag.pts0[drag.end - 1], nxt = drag.pts0[drag.end + 1];
-            const sp0 = snapPoint(p, false), sv = roadVertexSnap(sp0, drag.id);   // 拖到其它道路端点附近：自动对接
-            const lk = sv ? { x: sv[0], y: sv[1] } : axisLock({ x: base[0], y: base[1] }, sp0, e.shiftKey);
+            const sp0 = snapPoint(p, false), ss = roadSelfEndSnap(sp0, q, drag.end);   // 同条路头尾互吸优先，其次其它路端点
+            const sv = ss ? null : roadVertexSnap(sp0, drag.id);
+            const lk = ss ? { x: ss[0], y: ss[1] } : sv ? { x: sv[0], y: sv[1] } : axisLock({ x: base[0], y: base[1] }, sp0, e.shiftKey);
             const np = [Math.round(lk.x / 10) * 10, Math.round(lk.y / 10) * 10];
             const ok = (!prev || Math.hypot(np[0] - prev[0], np[1] - prev[1]) >= 100)
               && (!nxt || Math.hypot(np[0] - nxt[0], np[1] - nxt[1]) >= 100);   // 拐点不与相邻拐点叠到一起
-            if (ok) { q.pts = drag.pts0.map((pt, i) => i === drag.end ? np : [...pt]); q.a = q.pts[0]; q.b = q.pts[q.pts.length - 1]; renderExtras2(); }   // 折线本体实时跟随
+            if (ok) { q.pts = drag.pts0.map((pt, i) => i === drag.end ? np : [...pt]); q.a = q.pts[0]; q.b = q.pts[q.pts.length - 1]; renderNotes(); }   // 折线本体实时跟随
           } else {
             const other = drag.end ? drag.a0 : drag.b0;
             const lk = axisLock({ x: other[0], y: other[1] }, snapPoint(p, false), e.shiftKey);
@@ -17106,6 +17304,7 @@
           setSubTool('select');
           return;
         }
+        if (isRoadType(ui.drawTool) && ui.exPts && finishRoadChain()) return;   // 画路中右击 = 结束并生成（只剩起点时按取消处理）
         window.cancelDraw3D();                                  // 与 3D 共用：第一击取消起点，第二击回到选择
       }
     });
@@ -26683,7 +26882,7 @@
         (pd.lines || []).forEach(ln => {                          // T 字口路缘线：主路远侧连续线 + 近侧两段 + 支路两段，在路口内角交汇
           const ax = wx(ln.a[0]), az = wz(ln.a[1]), bx = wx(ln.b[0]), bz = wz(ln.b[1]);
           const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
-          if (len > .01) box(len, .008, .1, (ax + bx) / 2, y + .004, (az + bz) / 2, mat(ln.color, { roughness: .85 }), Math.atan2(-dz, dx));
+          if (len > .01) box(len, .008, (ln.mmWidth || 100) / 1000, (ax + bx) / 2, y + .004, (az + bz) / 2, mat(ln.color, { roughness: .85 }), Math.atan2(-dz, dx));
         });
       });
       (state.pillars || []).forEach(c => {                   // 柱子：方 / 圆 / L 形 / 十字形，从地面通到顶，占碰撞（漫游挡路）
