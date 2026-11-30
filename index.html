@@ -5167,10 +5167,12 @@
       rotBase: null, rotSnap: null, rotBefore: null, rotCur: null, rotAngle: 0, rotPick: false, rotMode: null, gizmoHover: null, pitches: null, pitchNow: 0,
       layers: { dims: true, labels: true, furn: true, links: false, lightRadius: false, grid: false, axis: true, bearing: false, wallSnap: true, notes: true, ghost: true, ghostUp: false, slab: true }
     };
-    /* 图层开关随方案保存：存到服务器（挂在方案 JSON 的 layers 字段），打开方案时还原 */
+    /* 图层开关与「直角 / 自由」随方案保存：存到服务器（方案 JSON 的 layers / wallFree 字段），打开方案时还原 */
     function applyLayers(s) {
       const ly = s && s.layers && typeof s.layers === 'object' ? s.layers : null;
-      if (s) delete s.layers;                                    // 不留在 state 里，避免污染撤销/导出
+      const wf = s && typeof s.wallFree === 'boolean' ? s.wallFree : null;
+      if (s) { delete s.layers; delete s.wallFree; }             // 不留在 state 里，避免污染撤销/导出
+      if (wf !== null) { ui.wallFree = wf; syncWallMode(); }
       if (!ly) return;
       Object.assign(ui.layers, ly);
       document.querySelectorAll('#layers .btn, #ghostGrp .btn').forEach(b => b.classList.toggle('on', !!ui.layers[b.dataset.layer]));
@@ -5181,7 +5183,7 @@
     const undoStack = [], redoStack = [];
 
     const snap = () => { packActiveFloor(); return JSON.stringify(state); };   // 快照前归档当前层，保证顶层视图与 byFloor 一致（撤销 / 重做反序列化后引用会断开，靠这一步重新对齐）
-    const serializePlan = (pretty) => { packActiveFloor(); return JSON.stringify({ ...state, layers: ui.layers }, null, pretty ? 2 : undefined); };   // 保存 / 导出前统一归档当前层
+    const serializePlan = (pretty) => { packActiveFloor(); return JSON.stringify({ ...state, layers: ui.layers, wallFree: !!ui.wallFree }, null, pretty ? 2 : undefined); };   // 保存 / 导出前统一归档当前层，图层开关与直角/自由模式随方案一起存服务器
     function commit(before) { undoStack.push(before); if (undoStack.length > 150) undoStack.shift(); redoStack.length = 0; window.stateRev++; scheduleAutoSave(); }
     const keepOneUndo = () => { if (undoStack.length > 1) undoStack.splice(0, undoStack.length - 1); };   // 打开 / 导入 / 新建方案时：只保留最近一步撤销（本方案 → 新方案），清掉上一个方案的旧历史
     function mutate(fn) { const b = snap(); fn(); commit(b); markDirty(); renderAll(); }
@@ -8207,11 +8209,11 @@
         el.oninput = () => {
           const e = (state.extras || []).find(x => x.id === id); if (!e) return;
           if (!before) before = snap();
-          e[k] = el.value; markDirty(); scheduleAutoSave(); renderExtras2();
+          e[k] = el.value; markDirty(); scheduleAutoSave(); renderNotes(); renderSel();   // renderNotes 才真正把 renderExtras2 的 SVG 写进 DOM，2D 才能跟着实时变色
           const sc = window.View3D?.__dbg?.scene;
           if (sc) sc.traverse(o => { const m = o.material; if (m && m.carPaintId === id) m.color.set(el.value); });   // 只换车漆材质，不整场景重建
         };
-        el.onchange = () => { if (before) { commit(before); before = null; } };   // 选定后进撤销历史并 bump stateRev（3D 重建归一化材质）
+        el.onchange = () => { if (before) { commit(before); before = null; } renderNotes(); renderSel(); };   // 选定后进撤销历史并 bump stateRev（3D 重建归一化材质）
       });
       (p.sels || []).forEach(([k]) => { const el = $('#fx_' + k); if (el) el.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e[k] = el.value; }); });
       if (e0.type === 'facFuelPump') { const el = $('#fx_linkBoard'); if (el) el.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.linkBoard = el.value; }); }
@@ -10865,7 +10867,7 @@
         bc.oninput = () => {
           const e = (state.extras || []).find(x => x.id === id); if (!e) return;
           if (!before) before = snap();
-          e.color = bc.value; markDirty(); scheduleAutoSave(); renderExtras2();
+          e.color = bc.value; markDirty(); scheduleAutoSave(); renderNotes(); renderSel();
           const sc = window.View3D?.__dbg?.scene;
           if (sc) sc.traverse(o => { const m = o.material; if (m && m.dpMatId === id) m.color.set(bc.value); });   // 只换打标记的给排水材质，不整场景重建
         };
@@ -11224,7 +11226,7 @@
         rc2.oninput = () => {
           const r = (state.rails || []).find(x => x.id === id); if (!r) return;
           if (!before) before = snap();
-          r.color = rc2.value; markDirty(); scheduleAutoSave(); renderRails2();
+          r.color = rc2.value; markDirty(); scheduleAutoSave(); renderNotes(); renderSel();
           const sc = window.View3D?.__dbg?.scene;
           if (sc) sc.traverse(o => { const m = o.material; if (m && m.dpMatId === id) m.color.set(rc2.value); });
         };
@@ -11434,7 +11436,7 @@
         gc.oninput = () => {
           const g = (state.gates || []).find(x => x.id === id); if (!g) return;
           if (!before) before = snap();
-          g.color = gc.value; markDirty(); scheduleAutoSave(); renderGates2();
+          g.color = gc.value; markDirty(); scheduleAutoSave(); renderNotes(); renderSel();
           const sc = window.View3D?.__dbg?.scene;
           if (sc) sc.traverse(o => { const m = o.material; if (m && m.dpMatId === id) m.color.set(gc.value); });   // 只换打标记的材质，不整场景重建
         };
@@ -11622,7 +11624,7 @@
         cc.oninput = () => {
           const c = (state.canopies || []).find(x => x.id === id); if (!c) return;
           if (!before) before = snap();
-          c.color = cc.value; markDirty(); scheduleAutoSave(); renderCanopies2();
+          c.color = cc.value; markDirty(); scheduleAutoSave(); renderNotes(); renderSel();
           const sc = window.View3D?.__dbg?.scene;
           if (sc) sc.traverse(o => { const m = o.material; if (m && m.dpMatId === id) m.color.set(cc.value); });
         };
@@ -11694,7 +11696,7 @@
         bc.oninput = () => {
           const b = (state.balconies || []).find(x => x.id === id); if (!b) return;
           if (!before) before = snap();
-          b.color = bc.value; markDirty(); scheduleAutoSave(); renderBalconies2();
+          b.color = bc.value; markDirty(); scheduleAutoSave(); renderNotes(); renderSel();
           const sc = window.View3D?.__dbg?.scene;
           if (sc) sc.traverse(o => { const m = o.material; if (m && m.dpMatId === id) m.color.set(bc.value); });
         };
@@ -11752,7 +11754,7 @@
         pc.oninput = () => {
           const p = (state.planters || []).find(x => x.id === id); if (!p) return;
           if (!before) before = snap();
-          p.color = pc.value; markDirty(); scheduleAutoSave(); renderPlanters2();
+          p.color = pc.value; markDirty(); scheduleAutoSave(); renderNotes(); renderSel();
           const sc = window.View3D?.__dbg?.scene;
           if (sc) sc.traverse(o => { const m = o.material; if (m && m.dpMatId === id) m.color.set(pc.value); });
         };
@@ -11921,7 +11923,7 @@
         oc.oninput = () => {
           const q = find(); if (!q) return;
           if (!before) before = snap();
-          q.color = oc.value; markDirty(); scheduleAutoSave(); renderOutdoor2();
+          q.color = oc.value; markDirty(); scheduleAutoSave(); renderNotes(); renderSel();
           const sc = window.View3D?.__dbg?.scene;
           if (sc) sc.traverse(o => { const m = o.material; if (m && m.dpMatId === id) m.color.set(oc.value); });   // 只换打标记的材质，不整场景重建
         };
@@ -17762,11 +17764,11 @@
     };
     const refreshModePreview = () => { renderDraw(); renderNotes(); renderMeasure(); };
     $('#wallOrtho').onclick = () => {
-      ui.wallFree = false; syncWallMode(); refreshModePreview();
+      ui.wallFree = false; syncWallMode(); refreshModePreview(); markDirty(); scheduleAutoSave();   // 方向模式随方案存服务器，切换即标记未保存并自动落盘
       toast(tr('直角模式 · 绘制线段与拖动对象都只走水平 / 垂直（按住 Shift 同效）', 'Orthogonal: drawing and dragging follow horizontal / vertical only'));
     };
     $('#wallFree').onclick = () => {
-      ui.wallFree = true; syncWallMode(); refreshModePreview();
+      ui.wallFree = true; syncWallMode(); refreshModePreview(); markDirty(); scheduleAutoSave();
       toast(tr('自由模式 · 绘制与拖动可任意方向（按住 Shift 临时锁水平 / 垂直）', 'Free: any angle for drawing and dragging, hold Shift to lock ortho'));
     };
     syncWallMode();
@@ -29065,7 +29067,7 @@
     const applyCarVisual = id => {                                // 轿车门盖 / 天窗：state → 运行时 doors[]，2D / 3D 同步
       const e = (state.extras || []).find(x => String(x.id) === String(id)); if (!e) return;
       doors.forEach(d => { if ((d.kind === 'car' || d.kind === 'carWin') && String(d.carId) === String(id)) d.open = !!e[d.field]; });
-      renderExtras2();
+      renderNotes(); renderSel();
     };
     window.applyCarVisual = applyCarVisual;
     const applyCarLampVisual = id => {                             // 车灯开关：不重建 3D（重建会打断驾驶，让 driveCar.grp / 碰撞引用失效导致穿车），直接改运行时材质 / 聚光 / 光束
