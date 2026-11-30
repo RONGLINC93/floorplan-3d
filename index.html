@@ -27750,10 +27750,11 @@
     let touchWalk = false;
     const joy = { x: 0, y: 0, id: null }, eul = new THREE.Euler(0, 0, 0, 'YXZ');
     const wrapLook = v => Math.atan2(Math.sin(v), Math.cos(v));   // 视角偏移环绕到 [-π,π]，可一路转到向后看
+    const LOOK_RECENTER_MS = 1000;                         // 第三人称驾驶：停止左右看 2 秒后自动回正
     function lookBy(dx, dy) {                               // 移动端漫游：拖动方向 = 转向方向（与手指同向）
       const d = driveCar;
       if (d && d.cam3p) {                                   // 第三人称开车：相机绕车转，车保持在画面中心
-        d.lookYaw = wrapLook((d.lookYaw || 0) + dx * .005);
+        if (dx) { d.lookYaw = wrapLook((d.lookYaw || 0) + dx * .005); d.lookAt = performance.now(); }
         return;
       }
       eul.setFromQuaternion(camera.quaternion);
@@ -28253,7 +28254,7 @@
       const sx = isTruck ? L * .5 - cabL / 2 : (seatFront ? -L * .05 : -L * .23);   // 后排沿用前排相对座椅的靠后偏移
       const sz = (seatLeft ? -1 : 1) * (isTruck ? Wd * .23 : Wd * .22);
       driveCar = {
-        id: e.id, type: e.type, grp, col, L, Wd, y0, ang: ((+e.rot || 0) % 360) * Math.PI / 180, speed: 0, cx: grp.position.x, cz: grp.position.z, tipAt: performance.now(), cam3p: true, lookYaw: 0, seatKey,
+        id: e.id, type: e.type, grp, col, L, Wd, y0, ang: ((+e.rot || 0) % 360) * Math.PI / 180, speed: 0, cx: grp.position.x, cz: grp.position.z, tipAt: performance.now(), cam3p: true, lookYaw: 0, lookAt: performance.now(), seatKey,
         sx, sy: y0 + (isTruck ? 1.45 : 1.0), sz
       };   // 座位本地坐标：卡车驾驶室在车头、眼位约 2.5m；tipAt 供驾驶提示限时显示
       setCarSeatGhost(grp, !driveCar.cam3p, seatKey);              // 第三人称保留座椅，第一人称幽灵透视当前所坐座椅
@@ -28397,6 +28398,10 @@
         });
       }
       if (d.cam3p) {                                              // 第三人称开车：相机绕车左右转，始终看着车体，车在画面中的位置不随左右看漂移
+        if (performance.now() - (d.lookAt || 0) >= LOOK_RECENTER_MS && (d.lookYaw || 0)) {
+          d.lookYaw = wrapLook(d.lookYaw * Math.pow(.004, dt));   // 停手后平滑转回车后机位，不突变
+          if (Math.abs(d.lookYaw) < .002) d.lookYaw = 0;
+        }
         const a = d.ang + (d.lookYaw || 0), back = d.L * .75 + 5.8, baseY = d.grp.position.y + d.y0;
         camera.position.lerp(_cam3pV.set(d.cx - Math.cos(a) * back, baseY + 5.8, d.cz - Math.sin(a) * back), 1 - Math.pow(.002, dt));
         camera.lookAt(d.cx + Math.cos(d.ang) * d.L * .4, baseY + 3.4, d.cz + Math.sin(d.ang) * d.L * .4);
@@ -28717,7 +28722,9 @@
     });
     document.addEventListener('mousemove', e => {                // 第三人称驾驶：鼠标左右移动 = 左右看（车后机位仍跟车，只改注视方向）
       if (!active || opt.mode !== 'walk' || !walkCtl.isLocked || !driveCar || !driveCar.cam3p) return;
-      driveCar.lookYaw = wrapLook((driveCar.lookYaw || 0) + (e.movementX || 0) * .004);
+      const dx = e.movementX || 0; if (!dx) return;
+      driveCar.lookYaw = wrapLook((driveCar.lookYaw || 0) + dx * .004);
+      driveCar.lookAt = performance.now();                       // 有鼠标输入就重新计时，2 秒不动才回正
     });
 
     addEventListener('keydown', e => {
@@ -28732,7 +28739,7 @@
     addEventListener('keydown', e => {                            // F：驾驶时下车；漫游瞄准车身时上车（上下车专用键，E 只负责车门 / 车窗等设施动作）
       if (opt.mode !== 'walk') return;
       if (e.repeat || carEnterAnim || carExitAnim) return;         // 长按的系统重复键 / 上下车动画期间都忽略：否则会重复触发上车 / 下车、两个动画抢相机导致画面闪跳
-      if (driveCar) { if (e.code === 'KeyF') { startCarExit(); e.preventDefault(); } else if (e.code === 'KeyC') { driveCar.cam3p = !driveCar.cam3p; driveCar.lookYaw = 0; setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); e.preventDefault(); } return; }
+      if (driveCar) { if (e.code === 'KeyF') { startCarExit(); e.preventDefault(); } else if (e.code === 'KeyC') { driveCar.cam3p = !driveCar.cam3p; driveCar.lookYaw = 0; driveCar.lookAt = performance.now(); setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); e.preventDefault(); } return; }
       if (e.code === 'KeyF') { const h = pick(); const cid = carEntryId(h); if (cid != null && h.dist < 3.5) { startCarEnter(cid, h); e.preventDefault(); } }
     });
     addEventListener('keyup', e => keys[e.code] = false);
@@ -28797,7 +28804,7 @@
     const driveExit = document.createElement('button'); driveExit.id = 'driveExitBtn'; driveExit.textContent = tr('下车', 'Exit car'); document.body.appendChild(driveExit);
     driveExit.onclick = () => startCarExit();                     // 驾驶中触屏下车（与键盘 F 同源，同样走开车门动画）
     const driveCamBtn = document.createElement('button'); driveCamBtn.id = 'driveCamBtn'; driveCamBtn.textContent = tr('第三人称', '3rd person'); document.body.appendChild(driveCamBtn);
-    driveCamBtn.onclick = () => { if (!driveCar) return; driveCar.cam3p = !driveCar.cam3p; driveCar.lookYaw = 0;   // 第三人称视角锁定跟车，切换时复位左右看角度
+    driveCamBtn.onclick = () => { if (!driveCar) return; driveCar.cam3p = !driveCar.cam3p; driveCar.lookYaw = 0; driveCar.lookAt = performance.now();   // 第三人称视角锁定跟车，切换时复位左右看角度
       setCarSeatGhost(driveCar.grp, !driveCar.cam3p, driveCar.seatKey); driveCamBtn.textContent = driveCar.cam3p ? tr('第一人称', '1st person') : tr('第三人称', '3rd person'); };   // 触屏切换视角（与键盘 C 同源）
     const applyHydrantVisual = id => {                            // 消火栓箱门：state → 运行时 doors[]（不重建 3D，保留开门动画）
       const e = (state.extras || []).find(x => String(x.id) === String(id));
