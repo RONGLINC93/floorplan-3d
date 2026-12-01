@@ -7451,7 +7451,7 @@
       const roadById = id => roads.find(r => r.id === id);
       if (!roads.length) return [];
       const ptsOf = new Map(roads.map(r => [r.id, roadPts(r)]));   // 每次路口计算只换算一次点列，两两配对时直接复用
-      const TOL = Math.max(24, 10 / view.s), nodes = [];   // 按屏幕比例判定：看起来接上的端点就补路口，盖住视觉缝隙
+      const TOL = 24, nodes = [];   // 固定世界容差（mm）：同一方案在任意 2D 缩放下路口拓扑一致，3D 重建不再随缩放时有时无
       const nodeAt = (x, y) => {
         for (const n of nodes) if (Math.hypot(n.x - x, n.y - y) < TOL) return n;
         const n = { x, y, inc: [] }; nodes.push(n); return n;
@@ -7461,7 +7461,7 @@
         if (n.inc.some(i => i.id === r.id && i.dir[0] * dir[0] + i.dir[1] * dir[1] > .98)) return;
         const st = ROAD_STYLES[r.type], par = roadParam(r, [n.x, n.y]);
         const orient = dir[0] * par.forward[0] + dir[1] * par.forward[1] >= 0 ? 1 : -1;
-        n.inc.push({ id: r.id, dir, sp: par.s, orient, half, w: +r.w || 600, h: +r.h || 200, fill: st.fill, edge: st.edge, mark: st.mark, center: st.center, centerStyle: st.centerStyle, dash: st.dash, curb: !!st.curb, type: r.type });
+        n.inc.push({ id: r.id, dir, sp: par.s, orient, half, w: +r.w || 600, h: +r.h || 200, fill: r.color || st.fill, colorId: r.color ? r.id : null, edge: st.edge, mark: st.mark, center: st.center, centerStyle: st.centerStyle, dash: st.dash, curb: !!st.curb, type: r.type });
       };
       const availOf = i => {                                      // 路口中心到该方向道路端头的实际距离（补丁 / 标线不越过短路段）
         const r = roadById(i.id); if (!r) return Infinity;
@@ -7717,7 +7717,7 @@
             });
           });
         }
-        pads.push({ poly, fill: dom.fill, h: Math.max(...n.inc.map(i => i.h)), lines });
+        pads.push({ poly, fill: dom.fill, colorId: dom.colorId, h: Math.max(...n.inc.map(i => i.h)), lines });
       }
       return pads;
     }
@@ -8313,7 +8313,7 @@
       : t === 'floorDrain' ? [40, 150] : t === 'ventCap' ? [50, 200] : t === 'dpTerminal' ? [20, 150]
         : t === 'manifold' ? [200, 3000] : t === 'drainpipe' ? [5, 2000] : t === 'spout' || DP_FIT_TYPES.includes(t) || t === 'dpRoute' ? [60, 400] : [40, 400];   // 水管管径放开为 5–2000（与属性面板输入一致）
     const isExtraPt = t => ['spout', 'tiecol', 'chimney', 'tree', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'serverrack'].includes(t) || DP_WALL_TYPES.includes(t) || DP_POINT_TYPES.includes(t) || isTraffic(t) || isSecurity(t) || isFacility(t);
-    const extraRot = e => e && (e.type === 'park' || isCar(e.type) || ['ac', 'solar', 'equip', 'fuelCanopy', 'fuelTank'].includes(e.type)) ? ((+e.rot || 0) % 360) : 0;   // 车位 / 车辆 / 设备平台 / 太阳能 / 设备基础 / 加油棚 / 储油罐：随朝向旋转（包围盒 / 手柄同步）
+    const extraRot = e => e && (e.type === 'park' || isCar(e.type) || ['ac', 'solar', 'equip', 'fuelCanopy', 'fuelTank', 'serverrack'].includes(e.type)) ? ((+e.rot || 0) % 360) : 0;   // 车位 / 车辆 / 设备平台 / 太阳能 / 设备基础 / 加油棚 / 储油罐 / 服务器机柜：随朝向旋转（包围盒 / 手柄同步）
     function unrotPoint(x, y, cx, cy, deg) {                                                  // 屏幕坐标逆旋转到构件局部坐标（SVG 屏幕 y 向下）
       if (!deg) return { x, y };
       const a = deg * Math.PI / 180, c = Math.cos(-a), s = Math.sin(-a), dx = x - cx, dy = y - cy;
@@ -8370,7 +8370,8 @@
         return o;
       }
       if (e.type === 'facRoadMark') {                         // 车道标线：贴地白色标带（mm 宽，随视图缩放）
-        const L = W, wid = Math.max(60, H), dsh = e.style === 'dash' ? `${Math.max(500, L * .16)} ${Math.max(320, L * .12)}` : '';
+        const L = W, wid = Math.max(60, H), stl = e.style || 'dash', dsh = stl === 'dash' ? `${Math.max(500, L * .16)} ${Math.max(320, L * .12)}` : '';
+        if (stl === 'stop') return seg(0, -L / 2, 0, L / 2, '#9c968a', wid + 50, true) + seg(0, -L / 2, 0, L / 2, '#fbfbf6', wid, true);   // 停止线：横过车道的实心粗白条（与线方向垂直）
         return seg(-L / 2, 0, L / 2, 0, '#9c968a', wid + 50, true, dsh) + seg(-L / 2, 0, L / 2, 0, '#fbfbf6', wid, true, dsh);
       }
       if (e.type === 'facDrain') {                            // 排水沟：沟体 + 横篦条
@@ -8873,9 +8874,12 @@
               + `<circle cx="${hx.toFixed(1)}" cy="${yb.toFixed(1)}" r="12" fill="${col}" stroke="none" pointer-events="none"/>`
               + `<circle cx="${rx.toFixed(1)}" cy="${y0.toFixed(1)}" r="12" fill="${col}" stroke="none" pointer-events="none"/>`
               + `<text x="${e.x}" y="${e.y}" font-size="${Math.max(110, w * .22).toFixed(0)}" text-anchor="middle" dominant-baseline="central" fill="${col}" font-weight="600" pointer-events="none">${e.u || 6}U</text>`;
+            const rackRot = extraRot(e);                                                                // 3D 按 rot 旋转柜体，2D 符号 / 透明命中带整体同步旋转
+            if (rackRot) inner = `<g transform="rotate(${rackRot} ${e.x} ${e.y})">${inner}</g>`;
           } else if (e.type === 'deskfan') {                 // 台式风扇俯视：圆形网罩 + 三叶转子 + 底座 + 机头开关按钮（开 / 关一眼可见，转子随开关与风速转动）
             const R = Math.max(150, (+e.w || 320) / 2);
-            const a = Math.round((+e.rot || 0) % 360), rad = a * Math.PI / 180;
+            const a = Math.round((+e.rot || 0) % 360), fa = a + 90;   // 3D 网罩正面为 local +Z，rotation.y=-rot 后平面方向是 (-sin, cos) = rot+90°；2D 送风箭头 / 开关按同一方向画
+            const rad = fa * Math.PI / 180;
             const on2 = e.on !== false, spd = Math.max(1, Math.min(3, +e.speed || 2));
             const swCol = on2 ? '#3cc46e' : '#9a958a';
             const ux = Math.cos(rad), uy = Math.sin(rad);
@@ -8886,7 +8890,7 @@
               return `<polygon points="${pt(R * .12, -R * .1)} ${pt(R * .8, -R * .2)} ${pt(R * .72, R * .16)} ${pt(R * .12, R * .1)}" fill="${col}" fill-opacity=".7" stroke="${col}" stroke-width=".8" vector-effect="non-scaling-stroke"/>`;
             }).join('');
             inner = `<circle cx="${e.x}" cy="${e.y}" r="${R * 1.5}" fill="transparent" stroke="none"/>`
-              + `<ellipse cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" rx="${(R * .72).toFixed(1)}" ry="${(R * .42).toFixed(1)}" fill="${col}" fill-opacity=".2" stroke="${col}" stroke-width="1" transform="rotate(${a} ${bx.toFixed(1)} ${by.toFixed(1)})" vector-effect="non-scaling-stroke"/>`
+              + `<ellipse cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" rx="${(R * .72).toFixed(1)}" ry="${(R * .42).toFixed(1)}" fill="${col}" fill-opacity=".2" stroke="${col}" stroke-width="1" transform="rotate(${fa} ${bx.toFixed(1)} ${by.toFixed(1)})" vector-effect="non-scaling-stroke"/>`
               + `<circle cx="${e.x}" cy="${e.y}" r="${R}" fill="${on2 ? col : '#8d8b85'}" fill-opacity=".1" stroke="${col}" stroke-width="${on ? 2 : 1.2}" vector-effect="non-scaling-stroke"/>`
               + `<circle cx="${e.x}" cy="${e.y}" r="${R * .88}" fill="none" stroke="${col}" stroke-opacity=".55" stroke-width=".9" vector-effect="non-scaling-stroke"/>`
               + `<g pointer-events="none">${blades}${on2 ? `<animateTransform attributeName="transform" type="rotate" from="${a} ${e.x} ${e.y}" to="${a + 360} ${e.x} ${e.y}" dur="${(2.4 / spd).toFixed(2)}s" repeatCount="indefinite"/>` : ''}</g>`
@@ -10260,12 +10264,13 @@
               [['nw', x0, y0], ['ne', x1, y0], ['sw', x0, y1], ['se', x1, y1]].forEach(([corner, hx, hy]) => {
                 box += `<rect data-handle="extraCorner" data-corner="${corner}" x="${hx - 6 * hs * k}" y="${hy - 6 * hs * k}" width="${12 * hs * k}" height="${12 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整机柜宽深', 'Drag to resize the rack')}</title></rect>`;
               });
-              s += box;
+              const rackRot = extraRot(it);                       // 机柜朝向：选框与四角手柄一起转，手柄 data-corner 不变（拖动已按 unrotPoint 换算）
+              s += rackRot ? `<g transform="rotate(${rackRot} ${it.x} ${it.y})">${box}</g>` : box;
             }
             const r = Math.max(60, (+it.w || 100) / 2);
             if (it.type !== 'serverrack') s += `<circle cx="${it.x}" cy="${it.y}" r="${r}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;   // 机柜已画矩形框，不再叠圆圈
             if (it.type === 'deskfan') {                           // 台式风扇：虚线指示送风朝向，开关按钮状态已在 2D 符号上标出
-              const fa = ((+it.rot || 0) % 360) * Math.PI / 180, fr = r + 150;
+              const fa = (((+it.rot || 0) % 360) + 90) * Math.PI / 180, fr = r + 150;   // 与 2D 送风箭头 / 3D 网罩正面同向
               s += `<line x1="${it.x}" y1="${it.y}" x2="${(it.x + Math.cos(fa) * fr).toFixed(1)}" y2="${(it.y + Math.sin(fa) * fr).toFixed(1)}" ${A} stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>`;
             }
             if (isStreetLamp(it.type)) {                           // 路灯：高亮圈覆盖悬臂，并画一个端点手柄指示朝向
@@ -13930,7 +13935,12 @@
           return [Math.min(...xs) - p, Math.min(...ys) - p, Math.max(...xs) + p, Math.max(...ys) + p];
         }
         if (isExtraPt(e.type)) {
-          if (e.type === 'serverrack') return [e.x - (+e.w || 600) / 2 - 120, e.y - (+e.d || 600) / 2 - 220, e.x + (+e.w || 600) / 2 + 120, e.y + (+e.d || 600) / 2 + 120];
+          if (e.type === 'serverrack') {                          // 旋转后的柜体 + 外开门包围盒：框选 / 整组选中按实际朝向取 AABB
+            const hw = (+e.w || 600) / 2 + 120, hh = (+e.d || 600) / 2 + 220;
+            const ra = extraRot(e) * Math.PI / 180, c = Math.abs(Math.cos(ra)), s = Math.abs(Math.sin(ra));
+            const ex = hw * c + hh * s, ey = hw * s + hh * c;
+            return [e.x - ex, e.y - ey, e.x + ex, e.y + ey];
+          }
           const r = e.type === 'deskfan' ? Math.max(400, (+e.w || 320) / 2 + 240) : isStreetLamp(e.type) ? Math.max(600, (+e.arm || 2000) + 400) : Math.max(300, (+e.w || 100) / 2 + 200);
           return [e.x - r, e.y - r, e.x + r, e.y + r];
         }
@@ -18891,7 +18901,20 @@
         const h = pick(e), g = groundAt(e.clientX, e.clientY, dragY0(h?.floor ?? ui.sel?.floor));
         if (!g) return;
         if (!ui.sel && ui.multi.length > 1) {                       // 多选：按住组内任一对象 = 整组移动（无需 Ctrl）
-          const hitSel = h ? ui.multi.find(s => h.fid ? (s.kind === 'furn' && String(s.id) === String(h.fid)) : (s.kind === h.kind && String(s.id) === String(h.id))) : null;
+          // 3D 拾取 kind 与 2D 选中 kind 对齐：交互型扩展构件 pick3d.kind = 构件类型，2D 选中统一记为 extra
+          const pickKinds = (s, o) => {
+            if (s.kind !== 'extra') return [s.kind];
+            const t = o?.type;
+            return (t === 'deskfan' || t === 'serverrack' || t === 'streetlamp' || t === 'solarlamp') ? [t, 'extra'] : ['extra'];
+          };
+          const hitSel = h ? ui.multi.find(s => {
+            if (h.fid) return s.kind === 'furn' && String(s.id) === String(h.fid);
+            if (String(s.id) !== String(h.id)) return false;
+            if (h.floor && s.floor && h.floor !== s.floor) return false;
+            if (s.kind === h.kind) return true;
+            const o = s.kind === 'extra' ? findObj('extra', s.id, s.floor) : null;
+            return pickKinds(s, o).includes(h.kind);
+          }) : null;
           if (!hitSel) return;
           mdrag = {
             pid: e.pointerId, sx: e.clientX, sy: e.clientY, gx: g.x, gy: g.y, gy0: dragY0(hitSel.floor), before: snap(), moved: false, dx: 0, dy: 0,
@@ -18904,7 +18927,10 @@
           mdrag.items.forEach(it => {
             const eg = egFor(it.floor);
             if (it.furn) { const m = (eg ? eg.furnG : furnG).children.find(o => o.userData.fid === it.id); if (m) mdrag.mesh.push({ m, x: m.position.x, z: m.position.z }); }
-            else (eg ? eg.archUp : archUp).children.forEach(o => { const t = o.userData.pick3d; if (t && t.kind === it.kind && String(t.id) === String(it.id)) mdrag.mesh.push({ m: o, x: o.position.x, z: o.position.z }); });
+            else {
+              const kinds = pickKinds(it, it.o);
+              (eg ? eg.archUp : archUp).children.forEach(o => { const t = o.userData.pick3d; if (t && kinds.includes(t.kind) && String(t.id) === String(it.id)) mdrag.mesh.push({ m: o, x: o.position.x, z: o.position.z }); });
+            }
           });
           orbit.enabled = false; fly = null; cv.setPointerCapture(e.pointerId);
           return;
@@ -19128,7 +19154,7 @@
             if (tap) { const h = pick(e); if (h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); }
             return;
           }
-          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 3.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.rackSide && h.dist < 3.5) toggleRackSide(h.rackSide); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (carEntryId(h) != null && h.dist < 3.5) startCarEnter(carEntryId(h), h); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 车身（上车）；点别处 = 射击；键盘上车用 F
+          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.rackSide && h.dist < 3.5) toggleRackSide(h.rackSide); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (carEntryId(h) != null && h.dist < 3.5) startCarEnter(carEntryId(h), h); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 车身（上车）；点别处 = 射击；键盘上车用 F
           return;
         }
         if (anim || opt.mode !== 'orbit' || !tap) return;
@@ -24042,12 +24068,19 @@
           return;
         }
         if (T3 === 'facRoadMark') {                                // 车道标线：虚线 / 实线 / 停止线
-          const lw = Math.max(.06, M(e.h || 150)), dash = e.style === 'dash';
-          mk(parkTex('rm' + (dash ? 'd' : 's') + Math.round(W * 100) + Math.round(lw * 1000), W * 1000, lw * 1000, (g, cw2, ch2) => {
-            g.fillStyle = '#f7f7f2';
-            if (dash) { const seg = cw2 / 6; for (let i = 0; i < 6; i += 2) g.fillRect(i * seg, 0, seg * .92, ch2); }
-            else g.fillRect(0, 0, cw2, ch2);
-          }), W, lw);
+          const lw = Math.max(.06, M(e.h || 150)), stl = e.style || 'dash', dash = stl === 'dash';
+          const key = 'rm' + stl + Math.round(W * 100) + Math.round(lw * 1000);
+          if (stl === 'stop') {                                     // 停止线：横过车道的实心粗白条（长边与线方向垂直）
+            mk(parkTex(key, Math.round(lw * 1000), Math.round(W * 1000), (g, cw2, ch2) => {
+              g.fillStyle = '#f7f7f2'; g.fillRect(0, 0, cw2, ch2);
+            }), lw, W);
+          } else {
+            mk(parkTex(key, Math.round(W * 1000), Math.round(lw * 1000), (g, cw2, ch2) => {
+              g.fillStyle = '#f7f7f2';
+              if (dash) { const seg = cw2 / 6; for (let i = 0; i < 6; i += 2) g.fillRect(i * seg, 0, seg * .92, ch2); }
+              else g.fillRect(0, 0, cw2, ch2);
+            }), W, lw);
+          }
           return;
         }
         /* —— 出入口设备 —— */
@@ -27289,12 +27322,33 @@
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-        const mesh = new THREE.Mesh(g, mat(pd.fill, { roughness: .95, side: THREE.DoubleSide }));
+        const pmOpts = { roughness: .95, side: THREE.DoubleSide };
+        const mesh = new THREE.Mesh(g, pd.colorId ? uMat(mat(pd.fill, pmOpts), pd.colorId) : mat(pd.fill, pmOpts));   // 自定义路色的路口补丁也跟随实时换色
         mesh.receiveShadow = true; archUp.add(mesh);
-        (pd.lines || []).forEach(ln => {                          // T 字口路缘线：主路远侧连续线 + 近侧两段 + 支路两段，在路口内角交汇
+        (pd.lines || []).forEach(ln => {                          // 路口补线：按 dash / offset 拆成短段，2D 虚线在 3D 仍是虚线
           const ax = wx(ln.a[0]), az = wz(ln.a[1]), bx = wx(ln.b[0]), bz = wz(ln.b[1]);
           const dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
-          if (len > .01) box(len, .008, (ln.mmWidth || 100) / 1000, (ax + bx) / 2, y + .004, (az + bz) / 2, mat(ln.color, { roughness: .85 }), Math.atan2(-dz, dx));
+          if (len <= .01) return;
+          const wdt = (ln.mmWidth || 100) / 1000, lm = mat(ln.color, { roughness: .85 });
+          const draw = (s, e2) => {
+            const u = s / len, v = e2 / len, sx = ax + dx * u, sz = az + dz * u, ex = ax + dx * v, ez = az + dz * v;
+            const seg = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(ex - sx, ez - sz), .008, wdt), lm);   // 这里在扩展构件循环之外，不能直接借用循环内的 box()：自建 mesh 并挂进 archUp
+            seg.position.set((sx + ex) / 2, y + .004, (sz + ez) / 2);
+            seg.rotation.y = Math.atan2(-(ez - sz), ex - sx);
+            archUp.add(seg);
+          };
+          const pat = ln.dash ? String(ln.dash).trim().split(/[\s,]+/).map(Number).filter(n => n > 0).map(n => n / 1000) : null;
+          if (!pat || !pat.length) { draw(0, len); return; }
+          const period = pat.reduce((a, b) => a + b, 0), off = (Number(ln.offset) || 0) / 1000;
+          const phase = ((-off % period) + period) % period;       // SVG dashoffset：图案位置 = 里程 + offset
+          for (let t = phase - period; t < len; t += period) {
+            let acc = 0;
+            for (let k = 0; k < pat.length; k += 2) {
+              const s0 = t + acc, e0 = s0 + pat[k]; acc += pat[k] + (pat[k + 1] || 0);
+              const s = Math.max(0, s0), e2 = Math.min(len, e0);
+              if (e2 - s > .002) draw(s, e2);
+            }
+          }
         });
       });
       (state.pillars || []).forEach(c => {                   // 柱子：方 / 圆 / L 形 / 十字形，从地面通到顶，占碰撞（漫游挡路）
