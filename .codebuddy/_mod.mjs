@@ -6775,7 +6775,7 @@
         const wr = st.wr || .34, y0 = Math.max(.22, wr * .92), bodyH = Math.max(.5, BH - y0 - .06);
         const paintHex = carColor(e);
         const paint = uMat(mat(paintHex, { metalness: .35, roughness: .32 }), e.id), paintDim = uMat(mat(paintHex, { metalness: .28, roughness: .45 }), e.id);
-        const glass = oneMat(new THREE.MeshPhysicalMaterial({ color: 0x2b4659, transparent: true, opacity: Math.max(.12, Math.min(1, (+e.opDoor || 90) / 100)), roughness: .12, metalness: .06, side: THREE.DoubleSide, depthWrite: false }));
+        const glass = oneMat(new THREE.MeshPhysicalMaterial({ color: 0x2b4659, transparent: true, opacity: Math.max(.12, Math.min(1, (+e.opDoor || 30) / 100)), roughness: .12, metalness: .06, side: THREE.DoubleSide, depthWrite: false }));
         const wind = oneMat(new THREE.MeshPhysicalMaterial({ color: 0x8fb2c6, transparent: true, opacity: .24, roughness: .06, metalness: .02, side: THREE.DoubleSide, depthWrite: false }));
         const dark = mat('#20242a', { roughness: .9 }), chrome = mat('#c6ced5', { metalness: .85, roughness: .18 });
         const uInt = m => { const c = m.clone(); c.intPaintId = e.id; return c; };
@@ -6857,9 +6857,10 @@
         winRects.forEach(rect => {                                                   // 侧窗玻璃嵌进洞内，双面可见，能透看座舱
           const xs = rect.map(p => p[0]), ys = rect.map(p => p[1]);
           const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+          const gz = shape === 'van' ? halfW + .004 : halfW - wall * .5;            // 面包车：侧窗玻璃与车身表面齐平（嵌在板厚中间会露出窗洞侧壁，窗边多出竖条）
           [-1, 1].forEach(sd => {
             const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wind);
-            p.position.set((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, sd * (halfW - wall * .5)); p.castShadow = false; grp.add(p);
+            p.position.set((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, sd * gz); p.castShadow = false; grp.add(p);
           });
         });
         if (slideDoor) {                                                            // 面包车侧滑门：左右各一扇，门扇带玻璃 / 拉手；开启时先向外拉出门框、再沿车长向后滑
@@ -6886,7 +6887,7 @@
         if (!boxy) box(.06, belt - y0 - .05, Wd * .90, paintDim, -L * .49, (y0 + belt) / 2, 0);     // 后围（厢式车整块车尾由对开门封闭，门扇从地板做到车顶）
         quad([[PR.cF, belt - .06], [PR.cF + .02, belt], [PR.cFR, top - .03], [PR.cFR, top]], wind, -glassZ, glassZ);      // 前风挡
         if (boxy) {                                                                                                        // 厢式车尾门：左右两扇对开门，从地板做到车顶，铰链在外侧，点击门板 / 玻璃 / 拉手都能开合
-          const rdBot = y0 + .01, rdH = top - rdBot, rdW = Wd * .45 - .006, rdGlassH = Math.min(.38, rdH * .30);
+          const rdBot = y0 + .01, rdH = top - rdBot, rdW = Wd * .45 - .001, rdGlassH = Math.min(.38, rdH * .30);
           rdBase = rdBot;   // 尾门枢轴高度：尾灯挂在门扇上，随门一起转
           [-1, 1].forEach(sd => {
             const pv = new THREE.Group(); pv.position.set(-L * .49, rdBot, sd * Wd * .45); grp.add(pv);                     // 枢轴在外缘：门扇向车中心方向展开，绕竖轴外开

@@ -8394,7 +8394,7 @@
         } else if (shape === 'police') {
           g += line(-L * .30, -W2 * .82, L * .26, -W2 * .82, '#f2f4f6', 5, .9) + line(-L * .30, W2 * .82, L * .26, W2 * .82, '#f2f4f6', 5, .9)
             + rect(L * .12, -W2 * .40, L * .26, Wd * .30, '#1f3d66', .95, edge, 1)
-            + text('POLICE', L * .12, 0, Math.max(70, L * .028), '#f2f4f6')
+            + text('警车', L * .12, 0, Math.max(70, L * .028), '#f2f4f6')
             + rect(L * .06 + cabDX, -Wd * .115, Wd * .10, Wd * .23, '#e5484d', .95, '#8d1f1f', 1)   // 警灯红半随座舱前移：与 3D 灯条同向
             + rect(L * .06 + cabDX, Wd * .115, Wd * .10, Wd * .23, '#2c6fd0', .95, '#1a3e77', 1);   // 警灯蓝半
         }
@@ -25591,7 +25591,7 @@
         const wr = st.wr || .34, y0 = Math.max(.22, wr * .92), bodyH = Math.max(.5, BH - y0 - .06);
         const paintHex = carColor(e);
         const paint = uMat(mat(paintHex, { metalness: .35, roughness: .32 }), e.id), paintDim = uMat(mat(paintHex, { metalness: .28, roughness: .45 }), e.id);
-        const glass = oneMat(new THREE.MeshPhysicalMaterial({ color: 0x2b4659, transparent: true, opacity: Math.max(.12, Math.min(1, (+e.opDoor || 30) / 100)), roughness: .12, metalness: .06, side: THREE.DoubleSide, depthWrite: false }));
+        const glass = oneMat(new THREE.MeshPhysicalMaterial({ color: 0x5f8ca3, transparent: true, opacity: Math.max(.10, Math.min(1, (+e.opDoor || 20) / 100)), roughness: .12, metalness: .06, side: THREE.DoubleSide, depthWrite: false }));
         const wind = oneMat(new THREE.MeshPhysicalMaterial({ color: 0x8fb2c6, transparent: true, opacity: .24, roughness: .06, metalness: .02, side: THREE.DoubleSide, depthWrite: false }));
         const dark = mat('#20242a', { roughness: .9 }), chrome = mat('#c6ced5', { metalness: .85, roughness: .18 });
         const uInt = m => { const c = m.clone(); c.intPaintId = e.id; return c; };
@@ -25673,9 +25673,10 @@
         winRects.forEach(rect => {                                                   // 侧窗玻璃嵌进洞内，双面可见，能透看座舱
           const xs = rect.map(p => p[0]), ys = rect.map(p => p[1]);
           const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+          const gz = shape === 'van' ? halfW + .004 : halfW - wall * .5;            // 面包车：侧窗玻璃与车身表面齐平（嵌在板厚中间会露出窗洞侧壁，窗边多出竖条）
           [-1, 1].forEach(sd => {
             const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wind);
-            p.position.set((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, sd * (halfW - wall * .5)); p.castShadow = false; grp.add(p);
+            p.position.set((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, sd * gz); p.castShadow = false; grp.add(p);
           });
         });
         if (slideDoor) {                                                            // 面包车侧滑门：左右各一扇，门扇带玻璃 / 拉手；开启时先向外拉出门框、再沿车长向后滑
@@ -25707,12 +25708,12 @@
           [-1, 1].forEach(sd => {
             const pv = new THREE.Group(); pv.position.set(-L * .49, rdBot, sd * Wd * .45); grp.add(pv);                     // 枢轴在外缘：门扇向车中心方向展开，绕竖轴外开
             rdPivots[sd] = pv;
-            const leaf = new THREE.Mesh(new THREE.BoxGeometry(.05, rdH, rdW), paintDim); leaf.position.set(0, rdH / 2, -sd * rdW / 2); leaf.castShadow = leaf.receiveShadow = true; pv.add(leaf);
-            const glY = rdH * .80, glZ = -sd * rdW / 2, glW = rdW * .58;
-            const gl = new THREE.Mesh(new THREE.BoxGeometry(.012, rdGlassH, glW), glass); gl.position.set(-.032, glY, glZ); pv.add(gl);   // 后窗：贴在门板外侧上半部，跟着门一起开合
-            const fw = .026;                                                             // 窗框：左右竖框 + 上横框，玻璃不再是一块浮贴的黑片
-            [-1, 1].forEach(sz => { const bar = new THREE.Mesh(new THREE.BoxGeometry(.016, rdGlassH + fw * 2, fw), dark); bar.position.set(-.028, glY, glZ + sz * (glW / 2 + fw / 2)); pv.add(bar); });
-            const topBar = new THREE.Mesh(new THREE.BoxGeometry(.016, fw, glW), dark); topBar.position.set(-.028, glY + rdGlassH / 2 + fw / 2, glZ); pv.add(topBar);
+            const glY = rdH * .80, glZ = -sd * rdW / 2, glW = rdW * .58, glBot = glY - rdGlassH / 2, glTop = glY + rdGlassH / 2;
+            const low = new THREE.Mesh(new THREE.BoxGeometry(.05, glBot, rdW), paintDim); low.position.set(0, glBot / 2, glZ); low.castShadow = low.receiveShadow = true; pv.add(low);   // 下围板
+            const up = new THREE.Mesh(new THREE.BoxGeometry(.05, rdH - glTop, rdW), paintDim); up.position.set(0, glTop + (rdH - glTop) / 2, glZ); up.castShadow = up.receiveShadow = true; pv.add(up);   // 上围板
+            const pillarW = (rdW - glW) / 2;
+            [-1, 1].forEach(sx => { const pl = new THREE.Mesh(new THREE.BoxGeometry(.05, rdGlassH, pillarW), paintDim); pl.position.set(0, glY, glZ + sx * (glW / 2 + pillarW / 2)); pl.castShadow = pl.receiveShadow = true; pv.add(pl); });   // 左右窗柱，中间留出窗洞
+            const gl = new THREE.Mesh(new THREE.BoxGeometry(.012, rdGlassH, glW), glass); gl.position.set(-.02, glY, glZ); pv.add(gl);   // 后窗玻璃嵌在窗洞内，无边框，能透看车内
             const hd = new THREE.Mesh(new THREE.BoxGeometry(.03, .035, .10), chrome); hd.position.set(-.055, rdH * .40, -sd * rdW * .78); pv.add(hd);          // 拉手：门扇中部靠中缝一侧
             const d = { kind: 'car', carId: e.id, part: 'backDoor', field: 'backDoor', axis: 'y', open: !!e.backDoor, cur: e.backDoor ? 1 : 0, a0: 0, a1: sd * 1.35, pivot: pv, label: ['后门', 'rear doors'] };
             pv.traverse(o => { if (o.isMesh) { o.userData.door = d; o.userData.pick3d = { kind: 'extra', id: e.id }; } });
@@ -25765,7 +25766,7 @@
               box(L * .68, .05, .03, dark, 0, y0 + bodyH * .30, sd * (halfW + .01));
               box(.10, .07, Wd * .10, oneMat(new THREE.MeshBasicMaterial({ color: 0xf2a419 })), L * .44, top + .06, sd * Wd * .32);   // 车头琥珀警示灯（左右各一）
               box(.10, .07, Wd * .10, oneMat(new THREE.MeshBasicMaterial({ color: 0xe5484d })), -L * .44, top + .06, sd * Wd * .32);   // 车尾红色警示灯（左右各一），不再挤在车顶中间
-              decal(detailTex('SchoolBus', 'SCHOOL BUS', 720, 110, '#4a3510'), Math.min(2.0, L * .36), .30, -L * .05, y0 + bodyH * .52, sd * (halfW + .035), sd);
+              decal(detailTex('SchoolBus', '校车', 720, 110, '#4a3510'), Math.min(2.0, L * .36), .30, -L * .05, y0 + bodyH * .52, sd * (halfW + .035), sd);
             });
             box(.30, .20, .05, mat('#d23b32'), L * .33, y0 + bodyH * .56, -halfW - .02);
             box(Wd * .14, .08, Wd * .18, oneMat(new THREE.MeshBasicMaterial({ color: 0xe5484d })), L * .04, top + .06, 0);
@@ -25810,7 +25811,7 @@
               box(.10, .46, .025, mat('#cf3126'), -L * .16, y0 + bodyH * .52, sd * (halfW + .025));
               box(.46, .10, .025, mat('#cf3126'), -L * .16, y0 + bodyH * .52, sd * (halfW + .025));
               box(L * .30, .06, .025, mat('#cf3126'), -L * .18, y0 + bodyH * .22, sd * (halfW + .022));
-              decal(detailTex('Ambulance', 'AMBULANCE', 720, 110, '#b3241c'), Math.min(1.8, L * .32), .26, -L * .06, y0 + bodyH * .78, sd * (halfW + .035), sd);
+              decal(detailTex('Ambulance', '救护车', 720, 110, '#b3241c'), Math.min(1.8, L * .32), .26, -L * .06, y0 + bodyH * .78, sd * (halfW + .035), sd);
             } else {
               box(.04, .05, .045, mat('#3c444b', { metalness: .6 }), L * .50 + .02, y0 + (belt - y0) * .55, sd * Wd * .24);   // 前保险杠凸点贴住车头，不再悬在前方
               // 警车涂装（白条 / 蓝带 / POLICE 字样）不挂车身：改挂在车门枢轴上，开门时随门一起转（见 makeCarDoor）
@@ -25827,13 +25828,6 @@
             box(.14, .09, Wd * .20, oneMat(new THREE.MeshBasicMaterial({ color: 0x2c6fd0 })), L * .06 + cabDX, top + .15, Wd * .11);
             box(.14, .07, .20, mat('#d9dde0'), L * .06 + cabDX, top + .16, 0);
           }
-        } else {                                                                  // 面包车：滑门导轨 + 车顶行李纵梁 + B/C 柱
-          [-1, 1].forEach(sd => {
-            box(L * .52, .025, .02, mat('#aeb7bd', { metalness: .5 }), -L * .12 + cabDX, y0 + bodyH * .40, sd * (halfW + .015));
-            box(L * .62, .04, .05, mat('#8f989f', { metalness: .4 }), -.04 + cabDX, top + .04, sd * Wd * .32);
-            box(.03, top - belt - .04, .02, paint, -L * .06 + cabDX, (belt + top) / 2, sd * (halfW + .012));
-            box(.03, top - belt - .04, .02, paint, -L * .30 + cabDX, (belt + top) / 2, sd * (halfW + .012));
-          });
         }
 
         // 灯光：前照灯 / 尾灯 / 车内旋钮 / 聚光与光束（保留全部 carLight 标记与开关链路）
@@ -25876,7 +25870,7 @@
           } else { panel = new THREE.Mesh(new THREE.BoxGeometry(w, doorH, .035), paintDim); panel.position.set(-w / 2, -doorH / 2, 0); }
           panel.castShadow = panel.receiveShadow = true; pv.add(panel);
           const winG = new THREE.Group(); pv.add(winG);                             // 玻璃升降组留在铰链原点，动画每帧会覆写该组位置；偏移放到子网格上才不会被打回
-          const gxF = -w * .04, gxR = -(w - w * .04), fb = .02;                      // 车窗玻璃：梯形嵌在门洞里，前沿随 A 柱前倾（前门）、后沿随 C 柱收进（后门），不再是方窗口
+          const gxF = -w * .04, gxR = -(w - w * .04);                                 // 车窗玻璃保持原尺寸：前沿随 A 柱前倾、后沿随 C 柱收进
           const gBot = winH * .02 + .01, gTop = winH * .98 + .01;
           const kF = rear ? 0 : -winLean, kR = rear ? winLean : 0;
           const txF = gxF + kF * (gTop - gBot), txR = gxR + kR * (gTop - gBot);
@@ -25888,16 +25882,15 @@
           gGeo.setAttribute('uv', new THREE.Float32BufferAttribute(gUv, 2));
           gGeo.computeVertexNormals();
           const pane = new THREE.Mesh(gGeo, glass); pane.castShadow = false; winG.add(pane);
-          const wf = new THREE.Mesh(new THREE.BoxGeometry(w * .96, .03, .03), paintDim); wf.position.set(-w / 2, -winH / 2, 0); pv.add(wf);   // 窗框下沿对齐门板中缝，不再跑到铰链前缘
-          const fB = -winH / 2 + .015, fT = gTop + fb;
-          [-1, 1].forEach(sx => {                                                    // 窗框竖框：贴住玻璃斜边（上段倾斜），下段在门板上保持竖直
-            const k = sx < 0 ? kR : kF, x0 = sx < 0 ? gxR : gxF;
-            const xB = x0 + k * (0 - gBot), xT = x0 + k * (fT - gBot);
-            const lower = new THREE.Mesh(new THREE.BoxGeometry(.03, -fB, fb), paintDim); lower.position.set(xB + sx * fb / 2, fB / 2, 0); pv.add(lower);
-            const upper = new THREE.Mesh(new THREE.BoxGeometry(.03, fT, fb), paintDim); upper.position.set((xB + xT) / 2 + sx * fb / 2, fT / 2, 0); upper.rotation.z = Math.atan2(xB - xT, fT); pv.add(upper);
-          });
-          const tb = new THREE.Mesh(new THREE.BoxGeometry(txR - txF + 2 * fb, fb, .03), paintDim);
-          tb.position.set((txF + txR) / 2, gTop + fb / 2, 0); pv.add(tb);
+          // 整圈窗框：外沿贴车身窗洞、内沿贴玻璃，四角一体成型，不再由几根条拼接露缝；玻璃尺寸不变
+          const holeTop = winH + .02, frontTopX = rear ? 0 : -winLean * holeTop, rearTopX = rear ? -w + winLean * holeTop : -w;
+          const ring = new THREE.Shape();
+          ring.moveTo(0, 0); ring.lineTo(frontTopX, holeTop); ring.lineTo(rearTopX, holeTop); ring.lineTo(-w, 0); ring.closePath();
+          const inner = new THREE.Path();
+          inner.moveTo(gxF, gBot); inner.lineTo(gxR, gBot); inner.lineTo(txR, gTop); inner.lineTo(txF, gTop); inner.closePath();
+          ring.holes.push(inner);
+          const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: .03, bevelEnabled: false }), paintDim);
+          frame.position.z = -.015; frame.castShadow = frame.receiveShadow = true; pv.add(frame);
           const d = { kind: 'car', carId: e.id, part, field: part, axis: 'y', open: !!e[part], cur: e[part] ? 1 : 0, a0: 0, a1: sd * 1.12, pivot: pv, len: w, label: [sd < 0 ? (rear ? '左后门' : '左前门') : (rear ? '右后门' : '右前门'), sd < 0 ? (rear ? 'rear left door' : 'front left door') : (rear ? 'rear right door' : 'front right door')] };
           const wd = { kind: 'carWin', carId: e.id, part: wField, field: wField, slide: true, open: !!e[wField], cur: e[wField] ? 1 : 0, pivots: [{ g: winG, px: 0, pz: 0, ax: 0, az: 0, dist: 0, ay: -winH }], label: [sd < 0 ? (rear ? '左后车窗' : '左车窗') : (rear ? '右后车窗' : '右车窗'), sd < 0 ? (rear ? 'rear left window' : 'front left window') : (rear ? 'rear right window' : 'front right window')] };
           if (fourDoor) {                                                           // 警车涂装：白条 / 蓝带 / POLICE 字样挂在门枢轴上，开门时随门一起转，不再留在车身上
@@ -25905,7 +25898,7 @@
             const band = new THREE.Mesh(new THREE.BoxGeometry(w - .024, .16, .012), mat('#1f3d66')); band.position.set(-w / 2, bandY - belt, sd * .021); band.userData.door = d; pv.add(band);
             const line = new THREE.Mesh(new THREE.BoxGeometry(w - .024, .09, .012), mat('#f4f7f8')); line.position.set(-w / 2, lineY - belt, sd * .021); line.userData.door = d; pv.add(line);
             if (!rear) {                                                            // POLICE 字样只贴前门，居中整条门板
-              const pl = new THREE.Mesh(new THREE.PlaneGeometry(w * .78, .15), oneMat(new THREE.MeshBasicMaterial({ map: detailTex('Police', 'POLICE', 640, 130, '#f2f4f6'), transparent: true, toneMapped: false, depthWrite: false })));
+              const pl = new THREE.Mesh(new THREE.PlaneGeometry(w * .78, .15), oneMat(new THREE.MeshBasicMaterial({ map: detailTex('Police', '警车', 640, 130, '#f2f4f6'), transparent: true, toneMapped: false, depthWrite: false })));
               pl.position.set(-w / 2, bandY - belt, sd * .028); pl.rotation.y = sd > 0 ? 0 : Math.PI; pl.userData.door = d; pv.add(pl);
             }
           }
