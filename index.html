@@ -7983,6 +7983,12 @@
     const NEW_CAR_CF = { carVan: .50, carPickup: .28, carSports: .30, carAmbulance: .50, carFire: .35, carPolice: .275, carBus: .49, carSchoolBus: .49 };  // 前风挡下沿（已含 cabDX），用于把仪表台 / 前排座椅 / 驾驶位统一贴到车头
     const NEW_CAR_SEAT = { carBus: .42, carSchoolBus: .42 };   // 公交 / 校车驾驶位紧贴风挡下沿（长车厢再往前排一档），与 3D 前排座椅位置一致
     const newCarSeatX = (type, L) => L * (NEW_CAR_SEAT[type] || ((NEW_CAR_CF[type] || .44) - .18));
+    const newCarEyeY = (type, y0, BH) => {
+      if (type === 'carBus' || type === 'carSchoolBus') return Math.min(2.2, BH - y0 - .50);   // 公交 / 校车高地板眼位约 2.2m
+      if (type === 'carFire') return Math.min(2.0, BH - y0 - .50);                            // 消防车高驾驶室此前套轿车 1m 眼位偏低，抬到约 2m
+      if (type === 'carVan') return Math.min(1.75, BH - y0 - .30);                            // 面包车高顶厢体，眼位抬到约 2m（1.31m / 1.56m 都偏低），车顶仍留 0.3m 余量
+      return Math.max(.62, Math.min(1.0, BH - y0 - .26));                                    // 其余新增车型压在车顶下避免穿顶
+    };
     const isCar = t => t === 'carSedan' || t === 'carSuv' || t === 'carTruck' || isNewVehicle(t);   // 全部车辆共用选中 / 车灯 / 驾驶整套交互
     const vehBound = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)) / 10) * 10;
     function carPanelMeta(type, summary, enSummary, extra) {                     // 新增四轮车：统一尺寸 / 车漆 / 内饰 / 前门 / 车窗 / 车灯面板
@@ -8426,7 +8432,9 @@
       }
       doorPairs.forEach(([k, sy, hx, w]) => {
         g += line(hx, sy * W2 * .94, hx - w, sy * W2 * .94, edge, 1.1, .7);
-        if (e[k]) g += line(hx, sy * W2 * .94, hx - w * .7, sy * (W2 + w * .72), '#b5653a', 3, .95);
+        if (!e[k]) return;
+        if (busDoor && k === 'doorFR') g += line(hx - w, sy * (W2 + Wd * .065), hx - 2 * w, sy * (W2 + Wd * .065), '#b5653a', 3, .95);   // 公交 / 校车副驾驶乘客门：先外推再后滑，俯视画外移后的门扇
+        else g += line(hx, sy * W2 * .94, hx - w * .7, sy * (W2 + w * .72), '#b5653a', 3, .95);
       });
       if (SLIDE_DOOR_CAR_TYPES.includes(e.type)) {                                  // 面包车侧滑门：门缝沿侧面；开启时门扇先向外拉出门框、再沿车长后移（位置与 3D 同源）
         const sdW = Math.min(1150, L * .21), sx1 = doorX - doorW - 100, sx0 = Math.max(-L * .40, sx1 - sdW);
@@ -25641,15 +25649,16 @@
 
         // 侧板：外形带轮拱切口 + 真实门洞 / 窗洞；挖洞后从洞口能看进座舱，玻璃嵌在洞里而非贴在实心盒子上
         const axleXs = st.axles === 3 ? [L * .32, -L * .06, -L * .34] : [L * .31, -L * .31];
-        const ar = wr * 1.12;                                                     // 轮拱半径随轮径放大，底部切出半圆避免侧板裙边压住车轮
+        const ar = wr * (shape === 'van' ? 1.22 : 1.12);                           // 轮拱半径随轮径放大；面包车轮拱圆心对齐真实轮心，切口比车轮一圈
+        const archCY = shape === 'van' ? wr : y0;                                   // 车轮实际中心在 wr，此前按 y0 画拱导致门板下沿仍压住车轮上缘
         const sil = [[-L * .5, y0]];
-        axleXs.slice().sort((a, b) => a - b).forEach(cx => { for (let i = 0; i <= 10; i++) { const t = Math.PI - i * Math.PI / 10; sil.push([cx + Math.cos(t) * ar, y0 + Math.sin(t) * ar]); } });
+        axleXs.slice().sort((a, b) => a - b).forEach(cx => { for (let i = 0; i <= 10; i++) { const t = Math.PI - i * Math.PI / 10; sil.push([cx + Math.cos(t) * ar, archCY + Math.sin(t) * ar]); } });
         sil.push([L * .5, y0], [L * .5, belt - .05], [PR.cF, belt - .05], [PR.cFR, top], [PR.cRR, top], [PR.cR, belt - .05], [-L * .5, belt - .05]);
         const sideShape = new THREE.Shape();
         sil.forEach(([x, y], i) => i ? sideShape.lineTo(x, y) : sideShape.moveTo(x, y)); sideShape.closePath();
         const hole = pts => { const h = new THREE.Path(); pts.forEach(([x, y], i) => i ? h.lineTo(x, y) : h.moveTo(x, y)); h.closePath(); sideShape.holes.push(h); return pts; };
         const fAxle = Math.max(...axleXs);                                          // 最前轮拱：门洞 / 门板下沿沿它让开，门前移后不压住车轮
-        const archBottomAt = (x, lift) => { const d = x - fAxle, q = ar * ar - d * d; return q > 0 ? y0 + Math.sqrt(q) + (lift || 0) : y0 + .05; };
+        const archBottomAt = (x, lift) => { const d = x - fAxle, q = ar * ar - d * d; return q > 0 ? archCY + Math.sqrt(q) + (lift || 0) : y0 + .05; };
         const winRects = [];                                                       // 需要嵌玻璃的侧窗洞（门洞由门上的玻璃负责，不重复）
         let slideDoor = null;                                                      // 面包车侧滑门洞（x0 后缘 / x1 前缘 / w 门宽）：货舱侧面挖通，门扇向后滑
         const doorLow = [];                                                        // 门洞下沿：平头车厢 / 四门车型压到前轮拱处沿拱抬起，其余车型保持平直
@@ -25689,7 +25698,8 @@
             const botBar = new THREE.Mesh(new THREE.BoxGeometry(sdW - .012, .05, .045), paint); botBar.position.set(0, belt + .005, 0); pg.add(botBar);       // 窗下框（车身同色，不再是多余灰条）
             const topBar = new THREE.Mesh(new THREE.BoxGeometry(sdW - .012, .05, .045), paint); topBar.position.set(0, sdTop - .025, 0); pg.add(topBar);      // 顶框
             [-1, 1].forEach(sx => { const bar = new THREE.Mesh(new THREE.BoxGeometry(.05, sdTop - belt - .02, .045), paint); bar.position.set(sx * (sdW / 2 - .03), belt + .03 + winHh / 2, 0); pg.add(bar); });   // 左右立框：内沿与玻璃齐平，边缘不留透空竖缝
-            const hd = new THREE.Mesh(new THREE.BoxGeometry(.045, .17, .035), chrome); hd.position.set(sdW * .36, belt - .20, sd * .028); pg.add(hd);                // 拉手（门扇前缘一侧）
+            const hd = new THREE.Mesh(new THREE.BoxGeometry(.045, .17, .035), chrome); hd.position.set(sdW * .36, belt - .20, sd * .028); pg.add(hd);                // 车外拉手（门扇前缘一侧）
+            const inHd = new THREE.Mesh(new THREE.BoxGeometry(.045, .17, .035), chrome); inHd.position.set(-sdW * .32, belt - .20, -sd * .03); pg.add(inHd);      // 车内拉手：从车里也能拉动侧滑门
             const d = { kind: 'car', carId: e.id, part: 'slideDoor', field: 'slideDoor', slide: true, open: !!e.slideDoor, cur: e.slideDoor ? 1 : 0, a0: 0, a1: 1, pivots: [{ g: pg, px: sdCx, pz: sd * (halfW - .02), ax: -1, az: 0, dist: sdW + .05, ay: 0, oz: sd * .13, pw: sdW }], label: ['侧滑门', 'sliding door'] };   // 两段式：前半程沿 Z 向外拉出门框（oz），后半程沿 -X 向后滑开
             pg.traverse(o => { if (o.isMesh) { o.userData.door = d; o.userData.pick3d = { kind: 'extra', id: e.id }; } });
             doors.push(d);
@@ -25739,6 +25749,15 @@
         }
         box(.26, .16, Wd * .74, intM, dashX, y0 + doorH * .86, 0);
         box(.02, .12, Wd * .20, oneMat(new THREE.MeshBasicMaterial({ color: 0x1c2730 })), screenX, y0 + doorH * .98, -Wd * .06);
+        if (shape === 'van' || busDoor) {                                            // 侧滑门打开后门扇滑到车后，内侧把手跟着门走；中控台中间加固定按钮，从车里也能关门
+          const ctrlPart = busDoor ? 'doorFR' : 'slideDoor';
+          const ctrlDoor = { kind: 'car', carId: e.id, part: ctrlPart, get open() { return !!e[ctrlPart]; }, label: ['中控侧门按钮', 'dashboard door button'] };
+          const btnY = y0 + doorH * .86 + .10;
+          const btn = new THREE.Mesh(new THREE.BoxGeometry(.09, .025, .11), oneMat(new THREE.MeshBasicMaterial({ color: 0xf5a623 }))); btn.position.set(dashX + .02, btnY, 0); grp.add(btn);
+          const btnHit = new THREE.Mesh(new THREE.BoxGeometry(.17, .09, .19), oneMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))); btnHit.position.copy(btn.position); grp.add(btnHit);
+          btn.userData.door = btnHit.userData.door = ctrlDoor;
+          btn.userData.pick3d = btnHit.userData.pick3d = { kind: 'extra', id: e.id };
+        }
         const sw = P(new THREE.TorusGeometry(.14, .022, 8, 16), dark, steerX, y0 + doorH * .98, -Wd * .22); sw.rotation.y = Math.PI / 2;
         const swHub = P(new THREE.CylinderGeometry(.045, .045, .03, 12), dark, steerX, y0 + doorH * .98, -Wd * .22); swHub.rotation.z = Math.PI / 2;
 
@@ -25858,7 +25877,46 @@
         });
 
         // 车门：面板填下半洞、玻璃填上半洞；开门后洞口露出座舱（四门车型左右各前后两扇）
+        const makeBusSlideDoor = (sd, frontX, w, part, wField) => {                // 公交 / 校车副驾驶乘客门：先向外推离门框，再沿车长向后滑开（复用 slide 两段式动画）
+          const pg = new THREE.Group(); pg.position.set(frontX, 0, sd * (halfW + .006)); grp.add(pg);
+          const botY = y0 + .05, topY = top - .08, lean = -winLean * (topY - belt);
+          const gy0 = belt + .03, gy1 = topY - .03;
+          const edgeAt = y => y <= belt ? 0 : lean * (y - belt) / (topY - belt);    // 门洞前沿：腰线以下竖直、腰线以上才随 A 柱倾斜；门板与玻璃洞都要按这条轮廓
+          const gx0 = edgeAt(gy0) - .05, gx1 = -w + .05, gxTop = edgeAt(gy1) - .05;
+          const outline = new THREE.Shape();
+          outline.moveTo(0, botY); outline.lineTo(0, belt); outline.lineTo(lean, topY); outline.lineTo(-w, topY); outline.lineTo(-w, botY); outline.closePath();
+          const glassHole = new THREE.Path();
+          glassHole.moveTo(gx0, gy0); glassHole.lineTo(gx1, gy0); glassHole.lineTo(gx1, gy1); glassHole.lineTo(gxTop, gy1); glassHole.closePath();
+          outline.holes.push(glassHole);
+          const leaf = new THREE.Mesh(new THREE.ExtrudeGeometry(outline, { depth: .04, bevelEnabled: false }), paintDim);
+          leaf.position.z = -.02; leaf.castShadow = leaf.receiveShadow = true; pg.add(leaf);
+          const winG = new THREE.Group(); pg.add(winG);
+          const q = [[gx0, gy0], [gx1, gy0], [gx1, gy1], [gxTop, gy1]], v = [];
+          if (sd > 0) v.push(...q[0], 0, ...q[2], 0, ...q[1], 0, ...q[0], 0, ...q[3], 0, ...q[2], 0);
+          else v.push(...q[0], 0, ...q[1], 0, ...q[2], 0, ...q[0], 0, ...q[2], 0, ...q[3], 0);
+          const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); gg.computeVertexNormals();
+          const pane = new THREE.Mesh(gg, glass); pane.castShadow = false; winG.add(pane);
+          const hd = new THREE.Mesh(new THREE.BoxGeometry(.10, .18, .035), chrome); hd.position.set(-w * .10, belt - .22, sd * .03); pg.add(hd);
+          const hdHit = new THREE.Mesh(new THREE.BoxGeometry(.20, .28, .09), oneMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))); hdHit.position.copy(hd.position); pg.add(hdHit);   // 把手透明命中带：只让把手交互
+          const inHd = new THREE.Mesh(new THREE.BoxGeometry(.10, .18, .035), chrome); inHd.position.set(-w * .18, belt - .24, -sd * .03); pg.add(inHd);   // 车内开门把手
+          const inHit = new THREE.Mesh(new THREE.BoxGeometry(.20, .28, .09), oneMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))); inHit.position.copy(inHd.position); pg.add(inHit);
+          const wb = new THREE.Mesh(new THREE.BoxGeometry(.07, .025, .016), mat('#ffc94d')); wb.position.set(-w * .35, belt - .18, -sd * .028); pg.add(wb);
+          const wbHit = new THREE.Mesh(new THREE.BoxGeometry(.11, .08, .05), oneMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))); wbHit.position.copy(wb.position); pg.add(wbHit);
+          const d = { kind: 'car', carId: e.id, part, field: part, slide: true, open: !!e[part], cur: e[part] ? 1 : 0, a0: 0, a1: 1, pivots: [{ g: pg, px: frontX, pz: sd * (halfW + .006), ax: -1, az: 0, dist: w + .06, ay: 0, oz: sd * .16, pw: w }], label: ['右前门', 'front right door'] };   // 前 50% 向外拉出，后 50% 向后滑开
+          const wd = { kind: 'carWin', carId: e.id, part: wField, field: wField, slide: true, open: !!e[wField], cur: e[wField] ? 1 : 0, pivots: [{ g: winG, px: 0, pz: 0, ax: 0, az: 0, dist: 0, ay: -winH, oz: 0 }], label: ['右车窗', 'front right window'] };
+          wb.userData.carWin = wd; wbHit.userData.carWin = wd;
+          // 副驾驶外后视镜挂车身而非门扇：门改成侧滑后，镜柄 / 镜壳不再随门消失
+          const stalk = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .17), dark); stalk.position.set(frontX + .02, belt + .02, sd * (halfW + .085)); grp.add(stalk);
+          const mHead = new THREE.Group(); mHead.position.set(frontX, belt + .10, sd * (halfW + .17)); mHead.rotation.y = -sd * .30; grp.add(mHead);
+          const shell = new THREE.Mesh(new THREE.BoxGeometry(.06, .16, .12), paint); shell.castShadow = true; mHead.add(shell);
+          const face = new THREE.Mesh(new THREE.BoxGeometry(.012, .13, .10), oneMat(new THREE.MeshBasicMaterial({ color: 0x8fa8b8 }))); face.position.x = -.037; mHead.add(face);
+          [stalk, shell, face].forEach(o => o.userData.pick3d = { kind: 'extra', id: e.id });
+          [hd, hdHit, inHd, inHit].forEach(o => o.userData.door = d);   // 只有内外把手带 door 标记：门板 / 玻璃只参与选中，不触发开关门与整板高亮
+          pg.traverse(o => { if (o.isMesh) o.userData.pick3d = { kind: 'extra', id: e.id }; });
+          doors.push(d, wd);
+        };
         const makeCarDoor = (sd, hingeX, w, part, wField, rear) => {
+          if (busDoor && sd > 0 && !rear) { makeBusSlideDoor(sd, hingeX, w, part, wField); return; }   // 副驾驶侧乘客门走两段式侧滑，驾驶侧仍是铰链门
           const pv = new THREE.Group(); pv.position.set(hingeX, belt, sd * (halfW + .006)); grp.add(pv);
           let panel;
           if ((cabDoor || fourDoor) && !rear) {                                     // 平头车厢 / 四门车型：门板下沿绕过前轮拱，门压到轮拱上方也不盖住车轮
@@ -25904,6 +25962,8 @@
           }
           const hd = new THREE.Mesh(new THREE.BoxGeometry(.14, .025, .03), chrome); hd.position.set(-w * .70, -doorH * .22, sd * .03); hd.userData.carHandle = true; pv.add(hd);
           const hit = new THREE.Mesh(new THREE.BoxGeometry(.22, .11, .08), oneMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))); hit.position.copy(hd.position); hit.userData.carHandle = true; pv.add(hit);
+          const inHd = new THREE.Mesh(new THREE.BoxGeometry(.13, .025, .03), chrome); inHd.position.set(-w * .18, -doorH * .24, -sd * .03); inHd.userData.carHandle = true; pv.add(inHd);   // 车内开门把手：从车里也能点把手开门，与外把手共用同一门交互
+          const inHit = new THREE.Mesh(new THREE.BoxGeometry(.21, .11, .08), oneMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))); inHit.position.copy(inHd.position); inHit.userData.carHandle = true; pv.add(inHit);
           const wb = new THREE.Mesh(new THREE.BoxGeometry(.07, .025, .016), mat('#ffc94d')); wb.position.set(-w * .36, -doorH * .18, -sd * .028); wb.userData.carWin = wd; pv.add(wb);
           const wbHit = new THREE.Mesh(new THREE.BoxGeometry(.11, .08, .05), oneMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))); wbHit.position.copy(wb.position); wbHit.userData.carWin = wd; pv.add(wbHit);
           if (!rear) {                                                              // 车外后视镜挂在前门上，随前门开合；后门不重复
@@ -29570,7 +29630,7 @@
       d.seatKey = key;
       const isTruck = d.type === 'carTruck', front = key.startsWith('front'), left = key.endsWith('L');
       d.sx = isTruck ? d.L * .5 - Math.max(1.5, Math.min(d.L * .3, 2.3)) / 2 : (front ? -d.L * .05 : -d.L * .23);
-      d.sy = d.y0 + (isTruck ? 1.45 : 1.0);
+      d.sy = d.y0 + (isTruck ? 1.45 : isNewCar(d.type) ? newCarEyeY(d.type, d.y0, d.BH) : 1.0);   // 新增车型换座沿用上车时的眼位，公交 / 校车不再掉回轿车高度
       d.sz = (left ? -1 : 1) * (isTruck ? d.Wd * .23 : d.Wd * .22);
       setCarSeatGhost(d.grp, !d.cam3p, key);
       toast(tr(`已换到${CAR_SEAT_LABEL[key][0]}${key === 'frontL' ? '，可以开车了' : '，乘客位不能开车'}`, `Moved to the ${CAR_SEAT_LABEL[key][1]}${key === 'frontL' ? ' — you can drive now' : ' — passenger seats cannot drive'}`));
@@ -29719,8 +29779,8 @@
       const sz = bike ? 0 : (seatLeft ? -1 : 1) * (isTruck ? Wd * .23 : isNew ? Wd * .21 : Wd * .22);
       driveCar = {
         id: e.id, type: e.type, grp, col, L, Wd, y0, bike, ang: ((+e.rot || 0) % 360) * Math.PI / 180, speed: 0, cx: grp.position.x, cz: grp.position.z, tipAt: performance.now(), cam3p: true, lookYaw: 0, lookAt: performance.now(), seatKey,
-        sx, sy: y0 + (bike ? .42 : isTruck ? 1.45 : isNew ? Math.max(.62, Math.min(1.0, BH - y0 - .26)) : 1.0), sz
-      };   // 座位本地坐标：两轮车眼位在鞍座上方 0.42m；新增车型眼位压在车顶下方避免低顶跑车穿顶；tipAt 供驾驶提示限时显示
+        sx, BH, sy: y0 + (bike ? .42 : isTruck ? 1.45 : isNew ? newCarEyeY(e.type, y0, BH) : 1.0), sz
+      };   // 座位本地坐标：两轮车眼位在鞍座上方 0.42m；公交 / 校车用高地板驾驶眼位（此前套用轿车 1m 显得太低）；其余新增车型压在车顶下方避免低顶跑车穿顶
       setCarSeatGhost(grp, !driveCar.cam3p, seatKey);              // 第三人称保留座椅，第一人称幽灵透视当前所坐座椅
       fallY = 0; jumpY = jumpV = fallV = 0; crouchT = 0; eyeH = EYE_STAND; headH = EYE_STAND; ladderOn = null; stuckT = 0;
       if (stuckTip) stuckTip.classList.remove('open');
