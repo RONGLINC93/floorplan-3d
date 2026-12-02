@@ -26477,8 +26477,8 @@
             if ((boxy || shape === 'fire') && rdPivots[sd]) {               // 厢式车 / 消防车：尾灯装在尾门上，开门时跟着门转，不会悬在半空
               const tl = new THREE.Mesh(new THREE.BoxGeometry(.03, .09, Wd * .16), tailM);
               tl.position.set(-.032, y0 + (belt - y0) * .68 - rdBase, -sd * Wd * .13); rdPivots[sd].add(tl);
-            } else if (shape === 'pickup') {                                  // 皮卡：尾灯做成嵌在车身侧板里的薄红条，位置压低，不再向外凸出
-              box(.02, bodyH * .14, wall * 1.1, tailM, -L * .5 + .005, y0 + bodyH * .32, sd * (halfW - wall / 2));
+            } else if (shape === 'pickup') {                                  // 皮卡：尾灯做成嵌在车身侧板里的薄红条，与两侧车身表面齐平，不外凸不内陷
+              box(.02, bodyH * .14, wall, tailM, -L * .5 + .005, y0 + bodyH * .32, sd * (halfW - wall / 2));
             } else box(.03, .09, Wd * .16, tailM, -L * .5 - .02, y0 + (belt - y0) * .68, sd * Wd * .32);
           }
         });
