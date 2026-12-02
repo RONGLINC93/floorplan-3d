@@ -26419,8 +26419,8 @@
           box(.06, Math.max(.06, bedFloorY - y0), Wd * .90, paintDim, -L * .5 + .03, (y0 + bedFloorY) / 2, 0);   // 尾部下围板：只封底板以下
           const gateW = bedW + .02;
           const gatePivot = new THREE.Group(); gatePivot.position.set(-L * .5 + .07, bedFloorY - .005, 0); grp.add(gatePivot);   // 尾门铰链在底板后缘
-          const gateGeo = new THREE.BoxGeometry(.06, railH, gateW); gateGeo.translate(0, railH / 2, 0);
-          const gatePanel = new THREE.Mesh(gateGeo, paintDim); gatePanel.castShadow = gatePanel.receiveShadow = true; gatePivot.add(gatePanel);   // 一整块净面门板
+          const gateGeo = new THREE.BoxGeometry(.06, railH, gateW);
+          const gatePanel = new THREE.Mesh(gateGeo, paintDim); gatePanel.position.set(0, railH / 2, 0); gatePanel.castShadow = gatePanel.receiveShadow = true; gatePivot.add(gatePanel);   // 门板以铰链为原点向上偏移，几何居中，悬停高亮框才能正对门板
           const gate = { kind: 'car', carId: e.id, part: 'tailgate', field: 'tailgate', axis: 'z', open: !!e.tailgate, cur: e.tailgate ? Math.PI / 2 : 0, a0: 0, a1: Math.PI / 2, pivot: gatePivot, label: ['尾门', 'the tailgate'] };   // 下翻 90°：门板内表面与底板齐平
           gatePivot.rotation.z = gate.cur;
           gatePivot.traverse(o => { if (o.isMesh) { o.userData.door = gate; o.userData.pick3d = { kind: 'extra', id: e.id }; } });
