@@ -26411,7 +26411,7 @@
           box(bedL, .05, bedW, paintDim, bedX, bedFloorY, 0);                        // 底板：一块车身同色平板，斗内不再放其它构件
           [-1, 1].forEach(sd => {
             box(L * .28, .05, Wd * .12, mat('#4c565e', { metalness: .5 }), L * .04, y0 + .10, sd * (halfW + .01));
-            const sideT = Math.max(.10, halfW - bedW / 2);                          // 侧壁从货斗内壁一直连到车身外皮，内侧是一整面实心厚壁，后视看不到空腔
+            const sideT = Math.max(.08, halfW - wall - bedW / 2);                    // 侧壁厚度：内壁到车身外皮内侧，不再压到外皮，两侧看着不臃肿
             box(bedL, railH, sideT, paintDim, bedX, bedFloorY + railH / 2, sd * (bedW / 2 + sideT / 2));
           });
           box(.07, Math.max(.06, bedRailTop - y0), bedW + .04, paintDim, bedFront - .035, (y0 + bedRailTop) / 2, 0);   // 驾驶室后隔板：封住货斗前端，从车尾看不到座舱底部
