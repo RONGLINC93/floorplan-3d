@@ -86,13 +86,90 @@ def countdown(seconds: int = 5):
         pass
 
 
+def is_rebasing() -> bool:
+    """是否处于 rebase 冲突中（pull --rebase 冲突后会留下 rebase-merge/apply 目录）。"""
+    gitdir = ROOT / ".git"
+    return (gitdir / "rebase-merge").exists() or (gitdir / "rebase-apply").exists()
+
+
+def conflicted_files() -> list:
+    """返回当前处于冲突（unmerged）状态的文件列表。"""
+    r = git("diff", "--name-only", "--diff-filter=U", check=False, show=False)
+    if r.returncode != 0:
+        return []
+    return [f for f in r.stdout.splitlines() if f.strip()]
+
+
+def ask_local_or_remote(files: list) -> str:
+    """就 plans 目录的冲突询问用户保留本地还是远程，返回 'local' 或 'remote'。"""
+    print("\n[i] 以下 plans 目录文件存在冲突，请选择保留哪边：")
+    for f in files:
+        print(f"    - {f}")
+    print("    l / 本地  保留你本机上的改动")
+    print("    r / 远程  采用远端仓库的内容")
+    while True:
+        ans = input("请选择 (l/r)：").strip().lower()
+        if ans in ("l", "local", "本地"):
+            return "local"
+        if ans in ("r", "remote", "远程"):
+            return "remote"
+        print("    输入无效，请输入 l 或 r")
+
+
+def resolve_conflicts_interactive() -> bool:
+    """交互式解决拉取冲突。
+
+    plans 目录下的冲突可自动选择本地 / 远程解决；其余目录的冲突需手动处理。
+    返回 True 表示冲突已解决并完成 rebase，False 表示需要用户手动介入。
+    """
+    while True:
+        files = conflicted_files()
+        if not files:
+            # 已无冲突标记，尝试继续 rebase
+            r = git("rebase", "--continue", check=False)
+            if r.returncode == 0:
+                return True
+            print(r.stdout or "", r.stderr or "")
+            # continue 后若再次进入冲突则回到循环，否则视为失败
+            if conflicted_files():
+                continue
+            print("[x] git rebase --continue 失败，请手动处理")
+            return False
+
+        plans = [f for f in files if f.startswith("plans/")]
+
+        print("\n[i] 检测到冲突文件：")
+        for f in files:
+            print(f"    [plans] {f}" if f in plans else f"    [其他] {f}")
+
+        if not plans:
+            print("[x] 存在 plans 目录以外的冲突文件，请手动解决后运行 git rebase --continue")
+            return False
+
+        choice = ask_local_or_remote(plans)
+        for f in plans:
+            # rebase 中 ours/theirs 与直觉相反：HEAD 指向远端 onto，
+            # 被重放的才是本地 commit，故「本地」取 theirs、「远程」取 ours。
+            flag = "--theirs" if choice == "local" else "--ours"
+            git("checkout", flag, "--", f, show=False)
+            git("add", f, show=False)
+        print(f"[ok] 已按「{'本地' if choice == 'local' else '远程'}」解决 {len(plans)} 个 plans 冲突文件")
+
+
 def main():
     env = load_env()
     ensure_repo(env)
     if not remote_has_branch(env):
         print(f"[i] 远端还没有 {BRANCH} 分支，无需拉取")
         return
-    git("pull", "--rebase", "origin", BRANCH)
+    r = git("pull", "--rebase", "origin", BRANCH, check=False)
+    if r.returncode != 0:
+        if is_rebasing():
+            # 冲突时进入交互式解决；仍无法解决则中止
+            if not resolve_conflicts_interactive():
+                sys.exit("[x] 拉取中止，存在无法自动解决的冲突")
+        else:
+            sys.exit(f"[x] git pull --rebase 失败（退出码 {r.returncode}），请检查网络或远端状态")
     print(f"[ok] 已从 origin/{BRANCH} 拉取并 rebase")
     countdown()
 
