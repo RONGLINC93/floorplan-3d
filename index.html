@@ -26071,12 +26071,14 @@
         const steerX = PR.cF - L * (busCabin ? .04 : .12);
         const screenX = PR.cF - L * (busCabin ? .01 : .08);
         const belt = y0 + bodyH * PR.B, top = BH - .03, wall = .055, halfW = Wd * .46, glassZ = halfW - wall - .008;
+        const cabTop = shape === 'fire' ? Math.min(top, belt + .95) : top;                    // 消防车：罐体高 3.3m，驾驶室单独压低，门 / 风挡不再拉到罐体顶
         const busDoor = shape === 'bus' || shape === 'school';                       // 公交 / 校车乘客门在前轮前方，普通乘用车门仍跟随座舱前移
         const cabDoor = shape === 'van' || shape === 'ambulance' || shape === 'fire'; // 面包 / 救护 / 消防：平头车厢，驾驶门贴到 A 柱旁，不再留在车身中段
         const fourDoor = FOUR_DOOR_CAR_TYPES.includes(T3);                           // 警车：左右各前 / 后两扇车门，与轿车一致
         const doorFront = busDoor ? L * .46 : cabDoor ? PR.cF - (shape === 'fire' ? .55 : .40) : fourDoor ? PR.cF - .30 : shape === 'sports' ? PR.cF - .10 : L * .18 + cabDX;   // 跑车门贴 A 柱，不再伸到长车头上
         const doorW = Math.min(1.05, L * .20), doorRear = doorFront - doorW;          // 门前缘在前轮前方，门后缘也越过前轴
-        const doorH = belt - y0 - .05, winH = Math.max(.26, top - belt - .10);
+        const cabBackX = doorRear - .12;                                              // 消防车驾驶室顶与高罐体顶的台阶位置（紧贴车门后缘）
+        const doorH = belt - y0 - .05, winH = Math.max(.26, cabTop - belt - .10);
         const winLean = shape === 'sports' ? .68 : .25;                               // 跑车 A 柱大倾角贴前风挡；其余车维持原窗框
         const rearDoorFront = fourDoor ? doorRear - .10 : 0, rearDoorW = Math.min(.95, L * .19), rearDoorRear = rearDoorFront - rearDoorW;   // 前后门之间留 0.10m 的 B 柱
 
@@ -26087,7 +26089,8 @@
         const sil = [[-L * .5, y0]];
         axleXs.slice().sort((a, b) => a - b).forEach(cx => { for (let i = 0; i <= 10; i++) { const t = Math.PI - i * Math.PI / 10; sil.push([cx + Math.cos(t) * ar, archCY + Math.sin(t) * ar]); } });
         const noseTop = shape === 'sports' ? y0 + (belt - y0) * .68 : belt - .05;       // 跑车鼻锥比风挡下沿更低，侧面形成低趴楔形
-        sil.push([L * .5, y0], [L * .5, noseTop], [PR.cF, belt - .05], [PR.cFR, top], [PR.cRR, top], [PR.cR, belt - .05], [-L * .5, belt - .05]);
+        if (shape === 'fire') sil.push([L * .5, y0], [L * .5, noseTop], [PR.cF, belt - .05], [PR.cFR, cabTop], [cabBackX, cabTop], [cabBackX, top], [PR.cRR, top], [PR.cR, belt - .05], [-L * .5, belt - .05]);   // 消防车：低驾驶室 + 高罐体，中间一道竖向台阶
+        else sil.push([L * .5, y0], [L * .5, noseTop], [PR.cF, belt - .05], [PR.cFR, top], [PR.cRR, top], [PR.cR, belt - .05], [-L * .5, belt - .05]);
         const sideShape = new THREE.Shape();
         sil.forEach(([x, y], i) => i ? sideShape.lineTo(x, y) : sideShape.moveTo(x, y)); sideShape.closePath();
         const hole = pts => { const h = new THREE.Path(); pts.forEach(([x, y], i) => i ? h.lineTo(x, y) : h.moveTo(x, y)); h.closePath(); sideShape.holes.push(h); return pts; };
@@ -26097,7 +26100,8 @@
         let slideDoor = null;                                                      // 面包车侧滑门洞（x0 后缘 / x1 前缘 / w 门宽）：货舱侧面挖通，门扇向后滑
         const doorLow = [];                                                        // 门洞下沿：平头车厢 / 四门车型压到前轮拱处沿拱抬起，其余车型保持平直
         for (let i = 0; i <= 12; i++) { const x = doorRear + (doorFront - doorRear) * i / 12; doorLow.push([x, cabDoor || fourDoor ? Math.max(y0 + .05, archBottomAt(x, .03)) : y0 + .05]); }
-        hole([...doorLow, [doorFront, belt], [doorFront - (top - .08 - belt) * winLean, top - .08], [doorRear, top - .08]]);   // 门洞上段随 A 柱前倾，不再是直上直下的方洞
+        const doorTopY = shape === 'fire' ? cabTop - .08 : top - .08;                     // 消防车门洞只开到低驾驶室顶，不再吃掉整个罐体高度
+        hole([...doorLow, [doorFront, belt], [doorFront - (doorTopY - belt) * winLean, doorTopY], [doorRear, doorTopY]]);   // 门洞上段随 A 柱前倾，不再是直上直下的方洞
         if (fourDoor) hole([[rearDoorRear, y0 + .05], [rearDoorFront, y0 + .05], [rearDoorFront, top - .08], [rearDoorRear + (top - .08 - belt) * winLean, top - .08]]);   // 后门洞：后沿随 C 柱收进，警车第二对车门
         if (shape === 'bus' || shape === 'school') for (let i = 0; i < 6; i++) { const x0 = doorRear - .16 - i * L * .125, x1 = x0 - L * .095; if (x1 > -L * .46) winRects.push(hole([[x1, belt + .01], [x0, belt + .01], [x0, top - .10], [x1, top - .10]])); }
         else if (!fourDoor && shape !== 'fire' && shape !== 'pickup') {             // 面包 / 救护 / 跑车：门洞后方补一块固定侧窗
@@ -26162,11 +26166,14 @@
           const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setIndex(ri); rg.computeVertexNormals();
           const roofMat = oneMat(new THREE.MeshStandardMaterial({ color: new THREE.Color(toneHex), metalness: .38, roughness: .28, side: THREE.DoubleSide })); roofMat.twoTonePaintId = e.id;   // 车顶跟随拼色取色器
           const roof = new THREE.Mesh(rg, roofMat); roof.castShadow = roof.receiveShadow = true; grp.add(roof);
+        } else if (shape === 'fire') {                                                              // 消防车：低驾驶室顶 + 高罐体顶两级车顶，不再用一整块高顶板盖住驾驶室
+          box(PR.cFR - cabBackX, .06, Wd * .92, paint, (PR.cFR + cabBackX) / 2, cabTop + .02, 0);
+          box(cabBackX - PR.cRR, .06, Wd * .92, paint, (cabBackX + PR.cRR) / 2, top + .02, 0);
         } else box(PR.cFR - PR.cRR, .06, Wd * .92, paint, (PR.cFR + PR.cRR) / 2, top + .02, 0);   // 其余车顶只铺到风挡上沿
         box(.06, belt - y0 - .05, Wd * .90, paintDim, L * .49, (y0 + belt) / 2, 0);                // 前围
         const rdPivots = {}; let rdBase = 0;                                                       // 厢式车尾门枢轴 / 门扇底标高：尾灯挂在门扇上随门转
         if (!boxy) box(.06, belt - y0 - .05, Wd * .90, paintDim, -L * .49, (y0 + belt) / 2, 0);     // 后围（厢式车整块车尾由对开门封闭，门扇从地板做到车顶）
-        quad([[PR.cF, belt - .06], [PR.cF + .02, belt], [PR.cFR, top - .03], [PR.cFR, top]], wind, -glassZ, glassZ);      // 前风挡
+        quad([[PR.cF, belt - .06], [PR.cF + .02, belt], [PR.cFR, cabTop - .03], [PR.cFR, cabTop]], wind, -glassZ, glassZ);   // 前风挡（消防车止于低驾驶室顶）
         if (boxy) {                                                                                                        // 厢式车尾门：左右两扇对开门，从地板做到车顶，铰链在外侧，点击门板 / 玻璃 / 拉手都能开合
           const rdBot = y0 + .01, rdH = top - rdBot, rdW = Wd * .45 - .001, rdGlassH = Math.min(.38, rdH * .30);
           rdBase = rdBot;   // 尾门枢轴高度：尾灯挂在门扇上，随门一起转
@@ -26274,16 +26281,18 @@
           });
           box(.30, .16, .30, mat('#b9c0c6', { metalness: .5 }), -L * .06 + cabDX, top + .10, 0);
           pipe(.055, .62, mat('#c6ced5', { metalness: .7 }), -L * .06 + .24 + cabDX, top + .24, 0, Math.PI / 2);
-          pipe(.075, .14, dark, L * .30 + cabDX, top + .24, 0, Math.PI / 2);
-          box(.16, .08, Wd * .30, oneMat(new THREE.MeshBasicMaterial({ color: 0xe5484d })), PR.cFR - L * .05, top + .06, 0);   // 红灯收在车顶前缘内，不再飘出风挡
+          pipe(.075, .14, dark, PR.cFR - .18, cabTop + .09, 0, Math.PI / 2);                            // 短排气管贴驾驶室顶后缘，不再悬在车头上方
+          box(.16, .08, Wd * .30, oneMat(new THREE.MeshBasicMaterial({ color: 0xe5484d })), PR.cFR - L * .05, cabTop + .06, 0);   // 红灯收在驾驶室顶前缘内，不再飘出风挡
         } else if (shape === 'pickup') {                                          // 皮卡：驾驶室后方敞开货斗
-          const bedL = L * .36, bedX = -L * .32, bedTop = belt - .06;
+          const bedFront = PR.cR, bedRear = -L * .5 + .04;                          // 货斗前端对齐驾驶室后沿（含 cabDX），不再留出一段空档
+          const bedL = bedFront - bedRear, bedX = (bedFront + bedRear) / 2, bedTop = belt - .06;
           box(bedL, .06, Wd * .86, dark, bedX, bedTop, 0);
           [-1, 1].forEach(sd => {
             box(bedL, bodyH * .20, .07, paintDim, bedX, bedTop + bodyH * .10, sd * (halfW - .02));
             box(L * .28, .05, Wd * .12, mat('#4c565e', { metalness: .5 }), L * .04, y0 + .10, sd * (halfW + .01));
           });
-          box(.07, bodyH * .20, Wd * .90, paintDim, -L * .5 + .04, bedTop + bodyH * .10, 0);
+          box(.07, bodyH * .20, Wd * .90, paintDim, bedFront - .035, bedTop + bodyH * .10, 0);   // 货斗前挡板：补齐驾驶室与货斗之间的缺口
+          box(.07, bodyH * .20, Wd * .90, paintDim, bedRear + .035, bedTop + bodyH * .10, 0);
           for (let i = 0; i < 5; i++) box(bedL * .86, .012, .03, mat('#3d444a'), bedX, bedTop + .04, -Wd * .32 + i * Wd * .16);
           box(.06, .05, Wd * .26, chrome, -L * .49, bedTop + bodyH * .20, 0);
         } else if (shape === 'sports') {                                          // 跑车：拼色侧裙 / 四出排气 / 薄尾翼 / 前翼进气
@@ -26397,13 +26406,14 @@
         const makeCarDoor = (sd, hingeX, w, part, wField, rear) => {
           if (busDoor && sd > 0 && !rear) { makeBusSlideDoor(sd, hingeX, w, part, wField); return; }   // 副驾驶侧乘客门走两段式侧滑，驾驶侧仍是铰链门
           const pv = new THREE.Group(); pv.position.set(hingeX, belt, sd * (halfW + .006)); grp.add(pv);
+          const doorMat = shape === 'fire' ? paint : paintDim;                         // 消防车白色驾驶室：门板与车身同色，不再是一块显眼的灰补丁
           let panel;
           if ((cabDoor || fourDoor) && !rear) {                                     // 平头车厢 / 四门车型：门板下沿绕过前轮拱，门压到轮拱上方也不盖住车轮
             const pShape = new THREE.Shape(), pBot = x => Math.max(-doorH, archBottomAt(hingeX + x, .03) - belt);
             pShape.moveTo(-w, 0); pShape.lineTo(0, 0); pShape.lineTo(0, pBot(0));
             for (let i = 11; i >= 1; i--) { const x = -w * i / 12; pShape.lineTo(x, pBot(x)); }
             pShape.lineTo(-w, pBot(-w)); pShape.closePath();
-            panel = new THREE.Mesh(new THREE.ExtrudeGeometry(pShape, { depth: .035, bevelEnabled: false }), paintDim); panel.position.z = -.0175;
+            panel = new THREE.Mesh(new THREE.ExtrudeGeometry(pShape, { depth: .035, bevelEnabled: false }), doorMat); panel.position.z = -.0175;
           } else { panel = new THREE.Mesh(new THREE.BoxGeometry(w, doorH, .035), paintDim); panel.position.set(-w / 2, -doorH / 2, 0); }
           panel.castShadow = panel.receiveShadow = true; pv.add(panel);
           const winG = new THREE.Group(); pv.add(winG);                             // 玻璃升降组留在铰链原点，动画每帧会覆写该组位置；偏移放到子网格上才不会被打回
@@ -26426,7 +26436,7 @@
           const inner = new THREE.Path();
           inner.moveTo(gxF, gBot); inner.lineTo(gxR, gBot); inner.lineTo(txR, gTop); inner.lineTo(txF, gTop); inner.closePath();
           ring.holes.push(inner);
-          const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: .03, bevelEnabled: false }), paintDim);
+          const frame = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: .03, bevelEnabled: false }), doorMat);
           frame.position.z = -.015; frame.castShadow = frame.receiveShadow = true; pv.add(frame);
           const d = { kind: 'car', carId: e.id, part, field: part, axis: 'y', open: !!e[part], cur: e[part] ? 1 : 0, a0: 0, a1: sd * 1.12, pivot: pv, len: w, label: [sd < 0 ? (rear ? '左后门' : '左前门') : (rear ? '右后门' : '右前门'), sd < 0 ? (rear ? 'rear left door' : 'front left door') : (rear ? 'rear right door' : 'front right door')] };
           const wd = { kind: 'carWin', carId: e.id, part: wField, field: wField, slide: true, open: !!e[wField], cur: e[wField] ? 1 : 0, pivots: [{ g: winG, px: 0, pz: 0, ax: 0, az: 0, dist: 0, ay: -winH }], label: [sd < 0 ? (rear ? '左后车窗' : '左车窗') : (rear ? '右后车窗' : '右车窗'), sd < 0 ? (rear ? 'rear left window' : 'front left window') : (rear ? 'rear right window' : 'front right window')] };
@@ -26445,6 +26455,10 @@
           const inHit = new THREE.Mesh(new THREE.BoxGeometry(.21, .11, .08), oneMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))); inHit.position.copy(inHd.position); inHit.userData.carHandle = true; pv.add(inHit);
           const wb = new THREE.Mesh(new THREE.BoxGeometry(.07, .025, .016), mat('#ffc94d')); wb.position.set(-w * .36, -doorH * .18, -sd * .028); wb.userData.carWin = wd; pv.add(wb);
           const wbHit = new THREE.Mesh(new THREE.BoxGeometry(.11, .08, .05), oneMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))); wbHit.position.copy(wb.position); wbHit.userData.carWin = wd; pv.add(wbHit);
+          if (shape === 'fire') {                                                   // 消防车车门红色识别带：与红色罐体呼应，挂在门枢轴上随门开合
+            const band = new THREE.Mesh(new THREE.BoxGeometry(w - .04, .13, .014), mat(st.accent || '#d23b32'));
+            band.position.set(-w / 2, -doorH * .40, sd * .022); band.userData.carHandle = true; pv.add(band);
+          }
           if (!rear) {                                                              // 车外后视镜挂在前门上，随前门开合；后门不重复
           const stalk = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .17), dark); stalk.position.set(.02, .02, sd * .085); pv.add(stalk);   // 镜臂：从门板横向伸出车身
           const mHead = new THREE.Group(); mHead.position.set(0, .10, sd * .17); mHead.rotation.y = -sd * .30; pv.add(mHead);                  // 镜壳绕竖轴内倾：镜面朝车尾并偏向驾驶员一侧（左右对称，之前倾角方向反了）
