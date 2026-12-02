@@ -8759,8 +8759,8 @@
         [-1, 1].forEach(sy => { g += line(hx, sy * W2 * .86, hx - hl * .58, sy * (W2 * .86 + hl * .42), '#b5653a', 3, .9); });   // 后备箱盖掀起投影
       }
       if ((shape === 'van' || shape === 'ambulance' || shape === 'fire') && e.backDoor) {
-        const ld = Wd * .45;   // 厢式车 / 消防车后门：从车尾两角外开，俯视画出门扇
-        [-1, 1].forEach(sy => { g += line(-L2 + 20, sy * W2 * .90, -L2 - ld * .96, sy * (W2 * .90 - ld * .20), '#b5653a', 3, .9); });
+        const ld = Wd * .45;   // 厢式车 / 消防车后门：从车尾两角外开，俯视画出门扇（与 3D 106° 开启同源：向后 .96 门宽、略向车外偏 .28 门宽）
+        [-1, 1].forEach(sy => { g += line(-L2 + 20, sy * W2 * .90, -L2 - ld * .96, sy * (W2 * .90 + ld * .28), '#b5653a', 3, .9); });
       }
       if (shape === 'fire') {                                                    // 消防车器材舱门上翻，俯视在车身两侧分别画左右舱门的开启投影
         for (let i = 0; i < 3; i++) {
@@ -26266,7 +26266,7 @@
             [-1, 1].forEach(sx => { const pl = new THREE.Mesh(new THREE.BoxGeometry(.05, rdGlassH, pillarW), paintDim); pl.position.set(0, glY, glZ + sx * (glW / 2 + pillarW / 2)); pl.castShadow = pl.receiveShadow = true; pv.add(pl); });   // 左右窗柱，中间留出窗洞
             const gl = new THREE.Mesh(new THREE.BoxGeometry(.012, rdGlassH, glW), glass); gl.position.set(-.02, glY, glZ); pv.add(gl);   // 后窗玻璃嵌在窗洞内，无边框，能透看车内
             const hd = new THREE.Mesh(new THREE.BoxGeometry(.03, .035, .10), chrome); hd.position.set(-.055, rdH * .40, -sd * rdW * .78); pv.add(hd);          // 拉手：门扇中部靠中缝一侧
-            const d = { kind: 'car', carId: e.id, part: 'backDoor', field: 'backDoor', axis: 'y', walkInDoor: true, walkInFloorY: y0 + .075, open: !!e.backDoor, cur: e.backDoor ? 1 : 0, a0: 0, a1: sd * 1.35, pivot: pv, label: ['后门', 'rear doors'] };
+            const d = { kind: 'car', carId: e.id, part: 'backDoor', field: 'backDoor', axis: 'y', walkInDoor: true, walkInFloorY: y0 + .075, open: !!e.backDoor, cur: e.backDoor ? 1 : 0, a0: 0, a1: sd * 1.85, pivot: pv, label: ['后门', 'rear doors'] };   // 开约 106°：门扇越过垂直位向车尾外侧展开，入口更通透
             pv.traverse(o => { if (o.isMesh) { o.userData.door = d; o.userData.pick3d = { kind: 'extra', id: e.id }; } });
             doors.push(d);
           });
@@ -26493,7 +26493,7 @@
             }
             const hd = new THREE.Mesh(new THREE.BoxGeometry(.03, .04, .10), chrome);
             hd.position.set(-.05, rdH * .48, zc - sd * rdW * .28); pv.add(hd);
-            const d = { kind: 'car', carId: e.id, part: 'backDoor', field: 'backDoor', axis: 'y', open: !!e.backDoor, cur: e.backDoor ? 1 : 0, a0: 0, a1: sd * 1.35, pivot: pv, label: ['后门', 'rear doors'] };
+            const d = { kind: 'car', carId: e.id, part: 'backDoor', field: 'backDoor', axis: 'y', open: !!e.backDoor, cur: e.backDoor ? 1 : 0, a0: 0, a1: sd * 1.85, pivot: pv, label: ['后门', 'rear doors'] };   // 开约 106°：门扇越过垂直位向车尾外侧展开，入口更通透
             pv.traverse(o => { if (o.isMesh) { o.userData.door = d; o.userData.pick3d = { kind: 'extra', id: e.id }; } });
             doors.push(d);
           });
