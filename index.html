@@ -281,6 +281,88 @@
       border-color: var(--accent)
     }
 
+    /* 库内搜索：固定在选项夹下方，只过滤当前打开的库（建筑 / 家具 / 动物） */
+    .libsearch {
+      position: relative;
+      flex-shrink: 0;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .libsearch>svg {
+      position: absolute;
+      left: 19px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+      pointer-events: none
+    }
+
+    .libsearch input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 26px 6px 28px;
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none
+    }
+
+    .libsearch input:focus {
+      border-color: var(--accent);
+      background: #fff
+    }
+
+    .libsearch input::-webkit-search-cancel-button {
+      display: none
+    }
+
+    .libsearch-clear {
+      position: absolute;
+      right: 17px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center
+    }
+
+    .libsearch-clear:hover {
+      background: #efe8dc;
+      color: var(--ink)
+    }
+
+    .libsearch-clear[hidden] {
+      display: none
+    }
+
+    .libempty {
+      padding: 10px 14px;
+      color: var(--muted);
+      font-size: 12px
+    }
+
+    /* 搜索不命中的条目隐藏（.item / .btn 自带 display，hidden 属性压不住） */
+    .lib-srch-off {
+      display: none !important
+    }
+
     .lib h4 {
       position: sticky;
       top: 0;
@@ -2601,10 +2683,19 @@
       border-top: 0
     }
 
+    /* 工具名较长时在按钮内换行，不越出边框、不挤进相邻列 */
     #designTools .dtg .btn {
       width: 100%;
       min-width: 0;
-      padding: 4px 6px
+      padding: 4px 6px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      line-height: 1.35;
+      align-items: flex-start
+    }
+
+    #designTools .dtg .btn svg {
+      margin-top: 1px
     }
 
     /* ---------- 触屏漫游摇杆 ---------- */
@@ -3435,6 +3526,14 @@
         <button class="btn chip on" data-libt="furn" data-en="Furniture">家具库</button>
         <button class="btn chip" data-libt="animal" data-en="Animals">动物库</button>
       </div>
+      <div class="libsearch">
+        <i data-lucide="search"></i>
+        <input id="libSearch" type="search" autocomplete="off" placeholder="搜索家具"
+          data-en-placeholder="Search furniture" aria-label="搜索">
+        <button class="libsearch-clear" id="libSearchClear" type="button" hidden
+          aria-label="清除搜索">×</button>
+      </div>
+      <div class="libempty" id="libEmpty" hidden data-en="No matches — try another keyword">没有找到匹配项，换个关键词试试</div>
       <div id="libPaneFurn">
         <div id="lib3d" class="only3d">
           <h4 data-en="Rooms · click to fly there">房间 · 点击飞到该房间</h4>
@@ -18307,6 +18406,7 @@
         if (e.button || !canEditFurn()) return;                       // 预览模式：家具库只读
         libDrag = { el, id: e.pointerId, sx: e.clientX, sy: e.clientY, it: itemOf(el), ghost: null };
       }));
+      applyLibSearch();                                               // 重建列表后按当前库的关键词重新过滤
     }
     const itemOf = el => { const [ci, ii] = el.dataset.key.split(':').map(Number); return LIB[ci].items[ii]; };
 
@@ -18468,6 +18568,85 @@
     document.querySelectorAll('#viewSeg .btn').forEach(b => b.onclick = () => setView(b.dataset.view));
 
     document.querySelectorAll('#tools .btn').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+    /* 左侧库搜索：选项夹下方一个输入框，打开哪个库就只过滤哪个库 */
+    let libTab = 'furn';
+    const LIB_QUERY = { arch: '', furn: '', animal: '' };   // 每个库各自记住关键词，切库回来仍保留
+    const normQ = s => (s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const libHay = (el, extra) => normQ([el.textContent, el.dataset.en, extra].filter(Boolean).join(' '));
+    function libItemHit(el, q, catHit) {
+      if (!q || catHit) return true;
+      const [ci, ii] = (el.dataset.key || '').split(':').map(Number);
+      const it = LIB[ci]?.items[ii];
+      return libHay(el, it ? it[0] + ' ' + it[1] : '').includes(q);   // 名称 / 尺寸 / 类型，中英文关键词都能搜
+    }
+    function filterItemLib(root, q) {
+      let groups = 0;
+      root?.querySelectorAll('.lib-grid').forEach(grid => {
+        const head = grid.previousElementSibling;
+        const catHit = !!q && normQ(head?.textContent).includes(q);
+        let any = false;
+        grid.querySelectorAll('.item').forEach(el => {
+          const hit = libItemHit(el, q, catHit);
+          el.classList.toggle('lib-srch-off', !hit);
+          if (hit) any = true;
+        });
+        if (head) head.classList.toggle('lib-srch-off', !!q && !any);   // 整类都不命中时连分类标题一起收起
+        if (any) groups++;
+      });
+      root?.querySelectorAll('.hint').forEach(h => h.classList.toggle('lib-srch-off', !!q));   // 搜索时收起底部说明
+      return groups;
+    }
+    function filterArchLib(q) {
+      let groups = 0;
+      document.querySelectorAll('#designTools .dtg').forEach(g => {
+        const head = g.querySelector('.dth');
+        const catHit = !!q && normQ(head?.textContent).includes(q);
+        let any = false;
+        g.querySelectorAll('.btn[data-dt]').forEach(b => {
+          const hit = !q || catHit || libHay(b, b.dataset.dt).includes(q);
+          b.classList.toggle('lib-srch-off', !hit);
+          if (hit) any = true;
+        });
+        if (head) head.classList.toggle('lib-srch-off', !!q && !any);
+        g.classList.toggle('lib-srch-off', !!q && !any);
+        if (any) groups++;
+      });
+      return groups;
+    }
+    function clearLibSearch() {
+      document.querySelectorAll('#lib .lib-srch-off, #libAnimal .lib-srch-off, #designTools .lib-srch-off')
+        .forEach(el => el.classList.remove('lib-srch-off'));
+      const e = $('#libEmpty'); if (e) e.hidden = true;
+    }
+    function syncLibSearch() {
+      const inp = $('#libSearch'); if (!inp) return;
+      inp.value = LIB_QUERY[libTab] || '';
+      const ph = libTab === 'arch' ? tr('搜索建筑工具', 'Search building tools')
+        : libTab === 'animal' ? tr('搜索动物', 'Search animals') : tr('搜索家具', 'Search furniture');
+      inp.placeholder = ph; inp.setAttribute('aria-label', ph);
+      const clr = $('#libSearchClear');
+      clr.hidden = !inp.value;
+      clr.setAttribute('aria-label', tr('清除搜索', 'Clear search'));
+    }
+    function applyLibSearch() {
+      const inp = $('#libSearch'); if (!inp) return;
+      const q = normQ(inp.value);
+      clearLibSearch();
+      const hits = libTab === 'arch' ? filterArchLib(q) : libTab === 'animal' ? filterItemLib($('#libAnimal'), q) : filterItemLib($('#lib'), q);
+      $('#libEmpty').hidden = !q || hits > 0;
+      $('#libSearchClear').hidden = !inp.value;
+    }
+    $('#libSearch')?.addEventListener('input', e => {
+      LIB_QUERY[libTab] = e.target.value;
+      applyLibSearch();
+    });
+    $('#libSearch')?.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      e.target.value = ''; LIB_QUERY[libTab] = ''; applyLibSearch(); e.target.blur();
+    });
+    $('#libSearchClear')?.addEventListener('click', () => {
+      const inp = $('#libSearch'); inp.value = ''; LIB_QUERY[libTab] = ''; applyLibSearch(); inp.focus();
+    });
     // 左侧「建筑库 / 家具库 / 动物库」选项夹
     function syncArchHint() { const h = $('#archHint'); if (h) h.hidden = ui.tool === 'draw'; }
     function setLibTab(k) {
@@ -18475,6 +18654,9 @@
       if (!f || !a || !n) return;
       f.hidden = k !== 'furn'; a.hidden = k !== 'arch'; n.hidden = k !== 'animal';
       document.querySelectorAll('#libTabs [data-libt]').forEach(b => b.classList.toggle('on', b.dataset.libt === k));
+      libTab = k;
+      syncLibSearch();   // 占位文字 / 记住的关键词跟随当前打开的库
+      applyLibSearch();
       syncArchHint();
     }
     $('#libTabs')?.addEventListener('click', e => {
@@ -19181,6 +19363,7 @@
     function setLang(l) {
       LANG = l; try { localStorage.setItem(LANG_KEY, l); } catch (e) { console.warn('语言偏好写入 localStorage 失败', e); }
       applyStaticLang(); syncFullscreen(); syncModeHint(); syncPaneBtns();
+      syncLibSearch();   // 搜索框占位文字跟随语言，关键词保留
       buildLib(); renderOpenings(); renderAll();
       $('#tip').textContent = TIPS()[viewMode];
       window.View3D?.relang();
@@ -19189,6 +19372,7 @@
 
     applyStaticLang(); syncFullscreen();
     buildDefs(); buildLib(); renderOpenings(); renderDims();
+    syncLibSearch();   // 初始化搜索框文案（语言偏好可能在刷新后仍是 English）
     $('#tip').textContent = TIPS()['2d'];
 
     /* 启动：不自动加载任何方案（默认设计方案待命），首次绘制后弹出欢迎界面让用户自己选择 */
