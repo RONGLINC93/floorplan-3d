@@ -5006,17 +5006,26 @@
           if (e.sunW == null) e.sunW = 1100;                                                                                      // 旧方案补默认天窗玻璃宽 1100mm
           if (e.opDoor == null) e.opDoor = 90; if (e.opFront == null) e.opFront = 16;                                            // 旧方案补默认玻璃不透明度（%）
           if (e.opRear == null) e.opRear = 16; if (e.opSun == null) e.opSun = 16;
+          if (e.rim == null) e.rim = 'sport';                                                                                     // 旧方案补默认轮毂样式（运动分叉）
+          if (e.rimIn == null) e.rimIn = '18';                                                                                    // 旧方案补默认 18 寸轮毂
+          if (e.tire == null) e.tire = '225/45';                                                                                  // 旧方案补默认轮胎型号 225/45
           ['winFL', 'winFR', 'winRL', 'winRR'].forEach(k => { e[k] = !!e[k]; });                                            // 旧方案补默认车窗升起
           if (e.intColor == null && CAR_INTERIORS[e.int]) e.intColor = CAR_INTERIORS[e.int].seat;                             // 旧内饰样式迁移为颜色值
         }
         if (e.type === 'carTruck') {                                                                                       // 货箱颜色 / 材质 / 内饰旧存档补默认
           if (e.boxColor == null) e.boxColor = '#dfe3e6';
           if (e.boxMat == null) e.boxMat = 'metal';
+          if (e.rim == null) e.rim = 'sport';
+          if (e.rimIn == null) e.rimIn = '18';
+          if (e.tire == null) e.tire = '225/45';
           if (e.intColor == null) e.intColor = '#3b4249';
         }
         if (isNewVehicle(e.type)) {                                                                                        // 新增 11 种车辆：旧存档补默认，沿用现有车门 / 车灯 / 驾驶字段
           if (e.color == null) e.color = 'white';
           if (e.intColor == null) e.intColor = '#3b4249';
+          if (isNewCar(e.type) && e.rim == null) e.rim = 'sport';                                                          // 四轮车旧存档补默认轮毂样式
+          if (isNewCar(e.type) && e.rimIn == null) e.rimIn = '18';                                                         // 旧存档补默认轮毂尺寸
+          if (isNewCar(e.type) && e.tire == null) e.tire = '225/45';                                                       // 旧存档补默认轮胎型号
           if (e.lights == null) e.lights = true;
           if (isNewCar(e.type)) ['doorFL', 'doorFR', 'winFL', 'winFR', ...(FOUR_DOOR_CAR_TYPES.includes(e.type) ? ['doorRL', 'doorRR', 'winRL', 'winRR'] : [])].forEach(k => { e[k] = !!e[k]; });
           if (HOOD_CAR_TYPES.includes(e.type)) e.hood = !!e.hood;   // 皮卡 / 跑车 / 消防车 / 警车：旧存档补引擎盖状态
@@ -7995,6 +8004,17 @@
       return Math.max(.62, Math.min(1.0, BH - y0 - .26));                                    // 其余新增车型压在车顶下避免穿顶
     };
     const isCar = t => t === 'carSedan' || t === 'carSuv' || t === 'carTruck' || isNewVehicle(t);   // 全部车辆共用选中 / 车灯 / 驾驶整套交互
+    const CAR_RIMS = [['sport', '运动分叉', 'Sport split'], ['star', '五星双辐（高光唇 · 铆钉）', 'Star twin-spoke (polished lip · rivets)'], ['classic', '经典五辐', 'Classic five-spoke']];   // 四轮车轮毂样式：3D 共用 buildCarWheel
+    const CAR_RIM_OPT = ['rim', '轮毂样式', 'Rim style', CAR_RIMS];
+    const CAR_RIM_SIZES = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24].map(n => [String(n), `${n} 寸`, `${n}″`]);   // 轮毂直径（英寸）：与轮胎型号共同决定轮辋占胎径的视觉比例
+    const CAR_RIM_SIZE_OPT = ['rimIn', '轮毂尺寸', 'Rim size', CAR_RIM_SIZES];
+    const CAR_TIRES = [
+      ['185/65', '185/65 经济厚胎', '185/65 economy'], ['205/55', '205/55 舒适', '205/55 comfort'],
+      ['215/60', '215/60 高胎壁', '215/60 tall sidewall'], ['225/45', '225/45 运动（默认）', '225/45 sport (default)'],
+      ['235/40', '235/40 低扁平', '235/40 low profile'], ['245/35', '245/35 超低扁平', '245/35 ultra-low'],
+      ['265/35', '265/35 宽胎', '265/35 wide'], ['285/30', '285/30 性能宽胎', '285/30 performance'], ['315/35', '315/35 越野宽胎', '315/35 off-road']
+    ];   // 轮胎型号：胎宽 / 扁平比，与轮毂尺寸一起换算轮辋比例并微调胎宽
+    const CAR_TIRE_OPT = ['tire', '轮胎型号', 'Tire model', CAR_TIRES];
     const vehBound = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)) / 10) * 10;
     function carPanelMeta(type, summary, enSummary, extra) {                     // 新增四轮车：统一尺寸 / 车漆 / 内饰 / 前门 / 车窗 / 车灯面板
       const d = FACILITY_DEFS[type], z = extra || {};
@@ -8003,6 +8023,7 @@
         hl: ['车高', 'Height'], hmin: vehBound(d.h * .6, 900, 8000), hmax: vehBound(d.h * 1.4, 1200, 9000),
         dl: ['车宽', 'Width'], dmin: vehBound(d.d * .7, 600, 4000), dmax: vehBound(d.d * 1.3, 900, 4500),
         cols: [['color', '车身色', 'Colour'], ['intColor', '内饰颜色', 'Interior colour', '#3b4249']],
+        sels: [CAR_RIM_OPT, CAR_RIM_SIZE_OPT, CAR_TIRE_OPT],
         chks: [['doorFL', '左前门', 'Front left door'], ['doorFR', '右前门', 'Front right door'],
           ...(FOUR_DOOR_CAR_TYPES.includes(type) ? [['doorRL', '左后门', 'Rear left door'], ['doorRR', '右后门', 'Rear right door']] : []),
           ['winFL', '左车窗降下', 'Front left window down'], ['winFR', '右车窗降下', 'Front right window down'],
@@ -8012,7 +8033,7 @@
           ...(BACK_DOOR_CAR_TYPES.includes(type) ? [['backDoor', '后门', 'Rear doors']] : []),
           ...(SLIDE_DOOR_CAR_TYPES.includes(type) ? [['slideDoor', '侧滑门', 'Sliding door']] : []), ['lights', '车灯', 'Headlights']],
         tip: [`${d.zh}：${summary}`, `${d.en}: ${enSummary}`], ...z,
-        def: { color: 'white', intColor: '#3b4249', doorFL: false, doorFR: false, winFL: false, winFR: false, ...(FOUR_DOOR_CAR_TYPES.includes(type) ? { doorRL: false, doorRR: false, winRL: false, winRR: false } : {}), ...(HOOD_CAR_TYPES.includes(type) ? { hood: false } : {}), ...(TRUNK_CAR_TYPES.includes(type) ? { trunk: false } : {}), ...(BACK_DOOR_CAR_TYPES.includes(type) ? { backDoor: false } : {}), ...(SLIDE_DOOR_CAR_TYPES.includes(type) ? { slideDoor: false } : {}), lights: true, ...(z.def || {}) }
+        def: { color: 'white', intColor: '#3b4249', rim: 'sport', rimIn: '18', tire: '225/45', doorFL: false, doorFR: false, winFL: false, winFR: false, ...(FOUR_DOOR_CAR_TYPES.includes(type) ? { doorRL: false, doorRR: false, winRL: false, winRR: false } : {}), ...(HOOD_CAR_TYPES.includes(type) ? { hood: false } : {}), ...(TRUNK_CAR_TYPES.includes(type) ? { trunk: false } : {}), ...(BACK_DOOR_CAR_TYPES.includes(type) ? { backDoor: false } : {}), ...(SLIDE_DOOR_CAR_TYPES.includes(type) ? { slideDoor: false } : {}), lights: true, ...(z.def || {}) }
       };
     }
     function bikePanelMeta(type, summary, enSummary, extra) {                    // 两轮车：无车门 / 车窗，保留车灯与车架 / 座椅配色
@@ -8263,8 +8284,9 @@
         ['opDoor', '四门玻璃不透明度 (%)', 'Door glass opacity', 5, 100, 5], ['opFront', '前挡玻璃不透明度 (%)', 'Front windshield opacity', 5, 100, 5],
         ['opRear', '后挡玻璃不透明度 (%)', 'Rear windshield opacity', 5, 100, 5], ['opSun', '天窗玻璃不透明度 (%)', 'Sunroof glass opacity', 5, 100, 5]],
         cols: [['color', '车身色', 'Colour'], ['intColor', '内饰颜色', 'Interior colour', '#3b4249']],
+        sels: [CAR_RIM_OPT, CAR_RIM_SIZE_OPT, CAR_TIRE_OPT],
         chks: [['doorFL', '左前门', 'Front left door'], ['doorFR', '右前门', 'Front right door'], ['doorRL', '左后门', 'Rear left door'], ['doorRR', '右后门', 'Rear right door'], ['hood', '前引擎盖', 'Hood'], ['trunk', '后备箱门', 'Trunk'], ['sunroof', '天窗', 'Sunroof'], ['winFL', '左车窗降下', 'Front left window down'], ['winFR', '右车窗降下', 'Front right window down'], ['winRL', '左后窗降下', 'Rear left window down'], ['winRR', '右后窗降下', 'Rear right window down'], ['lights', '车灯', 'Headlights']],
-        def: { color: 'white', intColor: '#3b4249', doorFL: false, doorFR: false, doorRL: false, doorRR: false, hood: false, trunk: false, sunroof: false, winFL: false, winFR: false, winRL: false, winRR: false, sunL: 740, sunW: 1100, opDoor: 90, opFront: 16, opRear: 16, opSun: 16, lights: true },
+        def: { color: 'white', intColor: '#3b4249', rim: 'sport', rimIn: '18', tire: '225/45', doorFL: false, doorFR: false, doorRL: false, doorRR: false, hood: false, trunk: false, sunroof: false, winFL: false, winFR: false, winRL: false, winRR: false, sunL: 740, sunW: 1100, opDoor: 90, opFront: 16, opRear: 16, opSun: 16, lights: true },
         tip: ['轿车：点击放置的三厢小客车，四扇车门 / 前引擎盖 / 后备箱门 / 天窗可各自独立开合——3D 设计态点击车门内 / 外侧门把手开关四门（漫游瞄准把手按 E），机盖 / 尾门 / 天窗点本体即可，门内侧玻璃升降按钮可单独降下 / 升起该车窗，右侧属性面板也能勾选；天窗打开时玻璃后端上翘通风；前照灯带聚光照明，夜间照向前方；2D 俯视同步显示开启的门盖。车头朝本地朝向（0° 指向画面右方），可改车长 / 车宽 / 车高、车顶天窗玻璃的长 / 宽（默认长 740mm × 宽 1100mm，只改玻璃开口、不含整块车顶棚）、四门 / 前挡 / 后挡 / 天窗玻璃的不透明度可分别设置（5%~100%，越大越不透明）、车身色、内饰颜色（实时取色，影响座椅 / 地毯 / 仪表台 / 门内饰板）与朝向；车灯可开关——点前照灯（漫游按 E）或勾选面板「车灯」切换前照灯聚光与尾灯亮灭；漫游中走近车身按 F 可上车驾驶——WASD 行驶转向、Shift 加速、空格刹车，F 或屏幕「下车」按钮退出；按 C 切第一人称后 E 可开关车门 / 车窗，停稳后位置与朝向自动存回方案；整车挡人。', 'Sedan: click to place a three-box passenger car. All four doors, the hood, the trunk and the sunroof open independently — click either the inside or outside door handle in 3D design mode (E on the handle in walk); the hood / trunk / sunroof open by clicking the panel itself; the inside switch lowers / raises the window of that door; or tick them in the property panel. The open sunroof slides back along the roof as a clear glass panel. Headlights cast a real spotlight ahead. The 2D plan mirrors open panels. The nose follows the heading (0° = screen right); edit length / width / height, sunroof glass length / width (default 740×1100 mm — the glass opening only, not the whole roof), independent opacity for door / front / rear / sunroof glass (5–100%, higher = more opaque), body colour, interior colour (live colour picker for seats, carpet, dashboard and door panels) and angle. Headlights toggle on/off — click a headlamp (E in walk) or tick “Headlights” in the panel to switch the spot beam and tail lamps. In walk mode press F near the body to get in and drive: WASD to steer and move, Shift to boost, Space to brake; press F or the on-screen Exit button to get out, and press C for 1st person to use E on the inside handles / window buttons — the final position and heading are saved back to the plan. Blocks walking in 3D.']
       },
       carSuv: {
@@ -8273,17 +8295,18 @@
         ['opDoor', '四门玻璃不透明度 (%)', 'Door glass opacity', 5, 100, 5], ['opFront', '前挡玻璃不透明度 (%)', 'Front windshield opacity', 5, 100, 5],
         ['opRear', '后挡玻璃不透明度 (%)', 'Rear windshield opacity', 5, 100, 5], ['opSun', '天窗玻璃不透明度 (%)', 'Sunroof glass opacity', 5, 100, 5]],
         cols: [['color', '车身色', 'Colour'], ['intColor', '内饰颜色', 'Interior colour', '#3b4249']],
+        sels: [CAR_RIM_OPT, CAR_RIM_SIZE_OPT, CAR_TIRE_OPT],
         chks: [['doorFL', '左前门', 'Front left door'], ['doorFR', '右前门', 'Front right door'], ['doorRL', '左后门', 'Rear left door'], ['doorRR', '右后门', 'Rear right door'], ['hood', '前引擎盖', 'Hood'], ['trunk', '后备箱门', 'Trunk'], ['sunroof', '天窗', 'Sunroof'], ['winFL', '左车窗降下', 'Front left window down'], ['winFR', '右车窗降下', 'Front right window down'], ['winRL', '左后窗降下', 'Rear left window down'], ['winRR', '右后窗降下', 'Rear right window down'], ['lights', '车灯', 'Headlights']],
-        def: { color: 'white', intColor: '#3b4249', doorFL: false, doorFR: false, doorRL: false, doorRR: false, hood: false, trunk: false, sunroof: false, winFL: false, winFR: false, winRL: false, winRR: false, sunL: 900, sunW: 1100, opDoor: 90, opFront: 16, opRear: 16, opSun: 16, lights: true },
+        def: { color: 'white', intColor: '#3b4249', rim: 'sport', rimIn: '18', tire: '225/45', doorFL: false, doorFR: false, doorRL: false, doorRR: false, hood: false, trunk: false, sunroof: false, winFL: false, winFR: false, winRL: false, winRR: false, sunL: 900, sunW: 1100, opDoor: 90, opFront: 16, opRear: 16, opSun: 16, lights: true },
         tip: ['越野车：点击放置的高顶四驱车，共用轿车的全套交互——四扇车门 / 前引擎盖 / 后备箱门 / 天窗各自独立开合（3D 点门把手 / 本体或漫游按 E，也可勾选面板），门内侧按钮单独升降车窗，前照灯聚光可开关，漫游走近按 F 上车驾驶（WASD 行驶、Shift 加速、空格刹车、F 下车，按 C 切第一人称后 E 可开关车门 / 车窗，位置与朝向写回方案）。2D 俯视与 3D 均为方盒高顶车身：大尺寸越野轮胎、车顶行李架与射灯、侧踏板、尾门外挂备胎、较平直的前后风挡；2D 随朝向整体旋转并画出开启的门盖。车头朝本地朝向（0° 指向画面右方），可改车长 / 车宽 / 车高（默认 4800×1950×1850mm）、天窗玻璃长宽（默认 900×1100mm）、四组玻璃不透明度、车身色、内饰颜色与朝向；整车挡人。', 'SUV / off-road vehicle: click to place a tall four-wheel-drive vehicle sharing all sedan interactions — four doors, hood, tailgate and sunroof open independently (click the handles / panel in 3D or press E in walk), inside buttons lower each window, headlights cast a spotlight, and F near the body gets in to drive (WASD, Shift boost, Space brake, F to exit; press C for 1st person to use E on the inside handles / window buttons; final position and heading are saved back). Both views show a boxy tall body: large off-road tyres, roof rack with spot lamps, side steps, a tailgate-mounted spare wheel and upright windshields. The nose follows the heading (0° = screen right); edit length / width / height (default 4800×1950×1850 mm), sunroof glass size (default 900×1100 mm), four glass opacities, body colour, interior colour and angle. Blocks walking in 3D.']
       },
       carTruck: {
         wl: ['车长', 'Length'], wmin: 4500, wmax: 11000, hl: ['车高', 'Height'], hmin: 2200, hmax: 4200, dl: ['车宽', 'Width'], dmin: 1900, dmax: 2600,
         nums: [['opDoor', '车门玻璃不透明度 (%)', 'Cab window opacity', 5, 100, 5], ['opFront', '前挡玻璃不透明度 (%)', 'Windshield opacity', 5, 100, 5]],
         cols: [['color', '驾驶室车身色', 'Cab colour'], ['boxColor', '货箱颜色', 'Cargo colour', '#dfe3e6'], ['intColor', '内饰颜色', 'Interior colour', '#3b4249']],
-        sels: [['boxMat', '货箱材质', 'Cargo material', [['metal', '金属', 'Metal'], ['glass', '玻璃（半透明）', 'Glass (translucent)'], ['wood', '木质', 'Wood']]]],
+        sels: [['boxMat', '货箱材质', 'Cargo material', [['metal', '金属', 'Metal'], ['glass', '玻璃（半透明）', 'Glass (translucent)'], ['wood', '木质', 'Wood']]], CAR_RIM_OPT, CAR_RIM_SIZE_OPT, CAR_TIRE_OPT],
         chks: [['doorFL', '左车门', 'Left cab door'], ['doorFR', '右车门', 'Right cab door'], ['winFL', '左车窗降下', 'Left cab window down'], ['winFR', '右车窗降下', 'Right cab window down'], ['boxOpen', '货箱后门开', 'Cargo doors open'], ['lights', '车灯', 'Headlights']],
-        def: { color: 'white', boxColor: '#dfe3e6', boxMat: 'metal', intColor: '#3b4249', doorFL: false, doorFR: false, winFL: false, winFR: false, boxOpen: false, opDoor: 90, opFront: 16, lights: true },
+        def: { color: 'white', boxColor: '#dfe3e6', boxMat: 'metal', rim: 'sport', rimIn: '18', tire: '225/45', intColor: '#3b4249', doorFL: false, doorFR: false, winFL: false, winFR: false, boxOpen: false, opDoor: 90, opFront: 16, lights: true },
         tip: ['卡车：点击放置的厢式货车——3D 为平头驾驶室（车身色车漆 / 透亮前风挡与侧窗 / 进气格栅与保险杠；点门外把手开关车门，门内侧琥珀色按钮升降车窗，开门可见内饰座椅与方向盘）+ 空腔货箱（后双开门可点击开合或勾选面板，开门可见木地板内衬）+ 车架与六轮，车灯可开关、漫游走近按 F 可上车驾驶（WASD 行驶，按 C 切第一人称后 E 可开关车门 / 车窗，位置与朝向写回方案）。2D 俯视同步画驾驶室 / 货箱 / 车轮 / 前后灯，车门 / 货箱门开启时同步画开门。车头朝本地朝向（0° 指向画面右方），可改车长 / 车宽 / 车高（默认 6800×2400×3100mm）、车门玻璃 / 前挡玻璃不透明度（5%~100%）、驾驶室车身色、货箱颜色与材质（金属 / 玻璃半透明 / 木质，选色时 2D / 3D 同步实时预览）、驾驶室内饰颜色；整车挡人。', 'Truck: click to place a box-van truck — the 3D model has a cab-over cab (paint colour, clear windshield and side windows, grille and bumper; click the outer door handle to open / close, the amber inside button lowers / raises the window, open doors reveal seats and a steering wheel) and a hollow cargo box with double rear doors (click to open / close or tick the panel; open doors reveal the plywood floor), chassis and six wheels; headlights toggle and F near the cab gets in to drive (WASD, press C for 1st person to use E on the inside handles / window buttons, position and heading saved back). The 2D plan mirrors cab / box / wheels / lamps and open doors. The nose follows the heading (0° = screen right); edit length / width / height (default 6800×2400×3100 mm), cab window / windshield opacity (5–100%), cab colour and cargo colour / material (metal / translucent glass / wood, with live 2D / 3D preview while picking a colour) and cab interior colour. Blocks walking in 3D.']
       },
       carVan: carPanelMeta('carVan',
@@ -8325,6 +8348,14 @@
     };
     const CAR_COLORS = { white: '#e9ecee', black: '#2b3035', silver: '#b8c0c6', grey: '#79848c', blue: '#2c4f78', red: '#ae3030' };   // 轿车车身色：2D 填充与 3D 车漆共用
     const carColor = e => CAR_COLORS[e.color] || e.color || CAR_COLORS.white;   // 车身色：旧方案枚举键映射色板，新值（面板颜色选择器写入的 hex）直接使用
+    const carWheel2D = e => {                                                     // 2D 轮毂视觉比例：轮芯只随轮毂尺寸变化；换轮胎型号只缩放外圈轮胎，轮毂大小不变
+      const m = /(\d{3})\s*\/\s*(\d{2})/.exec(String(e.tire || '')) || [0, 225, 45];
+      const tw = +m[1] || 225, ar = +m[2] || 45, rin = Math.max(15, Math.min(24, +e.rimIn || 18));
+      const tireScale = Math.max(.95, Math.min(1.06, (18 * 25.4 + 2 * tw * ar / 100) / 659.7));
+      const rimFrac = Math.max(.70, Math.min(.87, .776 + (rin - 18) * .017));
+      const k = rimFrac / .776;
+      return [Math.max(.38, Math.min(.80, .55 * k)), Math.max(.40, Math.min(.82, .56 * k)), tireScale];
+    };
     const twoToneColor = e => CAR_COLORS[e.twoTone] || e.twoTone || '#171b1e';   // 跑车拼色：车顶 / 后翼子板 / 尾翼等第二色，默认黑
     const srgbToLinear = hex => {                                                 // sRGB hex → 线性分量：顶点色存的是线性值，与 3D 模块里 THREE.Color(hex) 的结果一致（本脚本拿不到 THREE）
       const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return [1, 1, 1];
@@ -8449,10 +8480,11 @@
           + rect(-L2 + Wd * .01, 0, Wd * .05, Wd * .18, '#e8ecef', 1, '#9aa3a9', 1);
       }
       const ax = st.axles === 3 ? [L * .32, -L * .06, -L * .36] : [L * .32, -L * .32];
+      const [whL, whW, whS] = carWheel2D(e);
       ax.forEach(wx => [-1, 1].forEach(sy => {
         const wy = sy * (W2 - Wd * .03), wl = L * .11, ww = Wd * .15;
-        g += rect(wx, wy, wl, ww, '#191c1f', 1, '#454d53', 1) + rect(wx, wy, wl * .55, ww * .56, '#a9b2b8', .95, '#6c757b', 1)
-          + rect(wx, wy + sy * ww * .52, wl * 1.06, ww * .14, paint, 1, null);   // 轮眉：与车身同色
+        g += rect(wx, wy, wl * whS, ww * whS, '#191c1f', 1, '#454d53', 1) + rect(wx, wy, wl * whL, ww * whW, '#a9b2b8', .95, '#6c757b', 1)
+          + rect(wx, wy + sy * ww * whS * .52, wl * whS * 1.06, ww * whS * .14, paint, 1, null);   // 轮眉：与车身同色
       }));
       [-1, 1].forEach(sy => {
         const mx = cabDoor || fourDoor2D ? doorX + 20 : L * .24 + cabDX;          // 后视镜随座舱 / 车门一起前移
@@ -9419,10 +9451,11 @@
                 inner += line(hx, z0, hx - leaf * .94, z0 + sy * leaf * .34, '#b5653a', 3, .95);
               });
               const wheels = [[L2 - cabL * .42, false], [-L2 + 900, true]]; if (L >= 6000) wheels.push([-L2 + 1650, true]);    // 前轴 + 后轴（车长 ≥6m 双后轴）
+              const [whL, whW, whS] = carWheel2D(e);
               wheels.forEach(([wx, dual]) => [-1, 1].forEach(sy => {
                 const wy = sy * (W2 - 20), wl = Wd * .16, ww = Wd * .115;
-                inner += rect(wx, wy, wl, ww, '#191c1f', 1, '#454d53', 1) + rect(wx, wy, wl * .57, ww * .56, '#a9b2b8', .95, '#6c757b', 1);
-                if (dual) inner += rect(wx, sy * (W2 - 20 - Wd * .13), wl, ww, '#191c1f', 1, '#454d53', 1) + rect(wx, sy * (W2 - 20 - Wd * .13), wl * .57, ww * .56, '#a9b2b8', .95, '#6c757b', 1);
+                inner += rect(wx, wy, wl * whS, ww * whS, '#191c1f', 1, '#454d53', 1) + rect(wx, wy, wl * whL, ww * whW, '#a9b2b8', .95, '#6c757b', 1);
+                if (dual) inner += rect(wx, sy * (W2 - 20 - Wd * .13), wl * whS, ww * whS, '#191c1f', 1, '#454d53', 1) + rect(wx, sy * (W2 - 20 - Wd * .13), wl * whL, ww * whW, '#a9b2b8', .95, '#6c757b', 1);
               }));
               [-1, 1].forEach(sy => inner += rect(L2 - 70, sy * W2 * .58, 140, Wd * .20, e.lights !== false ? '#fff4d2' : '#8a8272', .98, '#c9a86b', 1)     // 前照灯
                 + rect(-L2 + 60, sy * W2 * .58, 120, Wd * .22, e.lights !== false ? '#c42b2b' : '#6f3a3a', .98, '#7c1b1b', 1));                              // 尾灯
@@ -9474,9 +9507,10 @@
                 const spareX = e.trunk ? -L * .46 : -L * .44;                                            // 备胎画在尾门范围内，尾门开启时随门后移，不再悬在车尾保险杠外
                 inner += rect(spareX, 0, Wd * .10, Wd * .34, '#191c1f', 1, '#454d53', 1) + rect(spareX, 0, Wd * .055, Wd * .20, '#a9b2b8', .9, '#6c757b', 1);
               }
+              const [whL, whW, whS] = carWheel2D(e);
               [-1, 1].forEach(sx => [-1, 1].forEach(sy => {                                                                                       // 四轮：越野车轮胎更大
                 const wx = sx * L * .32, wy = sy * (W2 - Wd * .045), wl = suv ? L * .18 : L * .15, ww = suv ? Wd * .20 : Wd * .17;
-                inner += rect(wx, wy, wl, ww, '#191c1f', 1, '#454d53', 1) + rect(wx, wy, wl * .57, ww * .56, '#a9b2b8', .95, '#6c757b', 1);
+                inner += rect(wx, wy, wl * whS, ww * whS, '#191c1f', 1, '#454d53', 1) + rect(wx, wy, wl * whL, ww * whW, '#a9b2b8', .95, '#6c757b', 1);
               }));
               [-1, 1].forEach(sy => {                                                                                                             // 后视镜 / 门把手 / 前后灯
                 const mx = suv ? L * .23 : L * .14, mEnd = suv ? L * .26 : L * .17;                                                                      // 越野车后视镜跟前门 / A 柱一起前移，不再画在座舱中段
@@ -11055,7 +11089,7 @@
       if (t === 'facFlashBeacon') { const s = SOLAR_BEACON; return { ...base, w: FACILITY_DEFS[t].w, h: FACILITY_DEFS[t].h, rot: 0, battery: s.battery, charge: s.charge, drain: s.drain }; }   // 太阳能爆闪灯：带电量 / 充放电速度（%/秒）
       if (isFacility(t)) {                                      // 道路设施：默认尺寸 / 朝向 + 可选字段（保安亭/地感进深 d、道闸开合 open、车道灯信号 sig、停车场配套的样式 / 层列数等）
         const d = FACILITY_DEFS[t];
-        return { ...base, w: d.w, h: d.h, rot: 0, z: 0, ...(d.d != null ? { d: d.d } : {}), ...(d.open != null ? { open: d.open } : {}), ...(d.sig != null ? { sig: d.sig } : {}), ...((PARK_EXT[t] && PARK_EXT[t].def) || {}) };   // z=底标高：让移动工具显示竖直轴（向上箭头），可拖动改标高
+        return { ...base, w: d.w, h: d.h, rot: 0, z: 0, ...(isCar(t) && !isBike(t) ? { rim: 'sport', rimIn: '18', tire: '225/45' } : {}), ...(d.d != null ? { d: d.d } : {}), ...(d.open != null ? { open: d.open } : {}), ...(d.sig != null ? { sig: d.sig } : {}), ...((PARK_EXT[t] && PARK_EXT[t].def) || {}) };   // z=底标高：让移动工具显示竖直轴（向上箭头），可拖动改标高；四轮车补默认轮毂 / 轮胎参数
       }
       if (isNewSign(t)) {                                  // 新增 GB 5768 标志：板宽 / 杆高 / 朝向 / 伸出，按配置表带动态参数
         const d = SIGN_DEFS[t];
@@ -25517,26 +25551,77 @@
       }
       /* 非标志类道路设施 3D：凸面镜 / 限高杆 / 道口标柱 / 太阳能爆闪灯 / 公交站牌 / 减速带。
          px/pz 为世界坐标（m），h 为标高，ang 为朝向；统一 tagPick 为普通构件可点选。 */
-      /* 三种车共用：真实分叉镂空轮毂（10 组 Y 形辐条 + 亮银轮辋 + 中心盖螺栓孔）。整组挂 driveWheel 标记，驾驶时绕轮轴整体旋转，辐条不会各自变形 */
-      function buildCarWheel(parent, cx, cy, cz, wr, ww, mats) {
-        const wg = new THREE.Group(); wg.position.set(cx, cy, cz); wg.userData.driveWheel = wr; parent.add(wg);
-        const side = cz >= 0 ? 1 : -1, zf = side * ww * .46;
+      /* 三种车共用：真实分叉镂空轮毂。整组挂 driveWheel 标记，驾驶时绕轮轴整体旋转，辐条不会各自变形。
+         style：sport = 10 组 Y 形分叉（默认）；star = 五星双辐高光唇轮毂（外侧铆钉圈 + 黑色轮辋）；classic = 经典五辐。
+         rimIn 只决定轮辋直径（换轮胎型号不会改变轮毂大小）；tire 决定轮胎外径 / 胎壁厚度 / 胎宽，轮底始终贴地。 */
+      function buildCarWheel(parent, cx, cy, cz, wr, ww, mats, style, rimIn, tire) {
+        const tm = /(\d{3})\s*\/\s*(\d{2})/.exec(String(tire || '')) || [0, 225, 45];
+        const tw = Math.max(120, Math.min(400, +tm[1] || 225)), ar = Math.max(20, Math.min(85, +tm[2] || 45));
+        const rin = Math.max(15, Math.min(24, +rimIn || 18));
+        const od18 = 18 * 25.4 + 2 * tw * ar / 100;                                                    // 以 18 寸为基准的胎外径：轮胎型号只决定厚薄，轮毂尺寸单独控制
+        const tireR = wr * Math.max(.95, Math.min(1.06, od18 / 659.7));                                // 轮胎半径只随型号变化，默认 225/45 R18 = 原设计
+        const rimFrac = Math.max(.70, Math.min(.87, .776 + (rin - 18) * .017));                        // 轮辋比例只随轮毂尺寸变化：15 寸小、24 寸大
+        const rf = wr * rimFrac;                                                                       // 轮辋半径（与轮胎型号无关，选轮胎不会改变轮毂大小）
+        const rk = rf / (wr * .795);                                                                   // 辐条按轮辋缩放（1 = 原设计）
+        const wmax = ww > .25 ? 1.10 : 1.32;                                                           // 后双胎留出间距，普通车允许更明显的宽胎
+        const wt = ww * Math.max(.78, Math.min(wmax, tw / 225));                                       // 胎宽随型号变化，限制在轮拱内
+        const wg = new THREE.Group(); wg.position.set(cx, cy + (tireR - wr), cz); wg.userData.driveWheel = tireR; parent.add(wg);   // 轮心随胎径升降，保证轮底贴地
+        const side = cz >= 0 ? 1 : -1, zf = side * wt * .46;
         const add = (geo, m, x, y, z, rz, rx) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx || 0, 0, rz || 0); o.castShadow = o.receiveShadow = true; wg.add(o); return o; };
-        add(new THREE.CylinderGeometry(wr, wr, ww, 28), mats.tire, 0, 0, 0, 0, Math.PI / 2);                       // 轮胎
-        add(new THREE.CylinderGeometry(wr * .72, wr * .72, ww * .30, 24), mats.dark, 0, 0, 0, 0, Math.PI / 2);          // 深色内盘：镂空处透出阴影
-        add(new THREE.TorusGeometry(wr * .76, wr * .04, 8, 28), mats.rim, 0, 0, zf);                                // 亮银轮辋外圈（收紧，露出更多胎面）
-        for (let k = 0; k < 10; k++) {                                                                            // 10 组分叉 Y 辐条
-          const a = k * Math.PI / 5;
-          add(new THREE.BoxGeometry(wr * .42, wr * .085, ww * .10), mats.rim, Math.cos(a) * wr * .32, Math.sin(a) * wr * .32, zf, a, 0);   // 主辐
-          [-1, 1].forEach(s => {
-            const a2 = a + s * .16;                                                             // 末端两叉撑到轮辋，中间留镂空
-            add(new THREE.BoxGeometry(wr * .36, wr * .05, ww * .10), mats.rim, Math.cos(a2) * wr * .58, Math.sin(a2) * wr * .58, zf, a2 + s * .42, 0);
-          });
-        }
-        add(new THREE.CylinderGeometry(wr * .14, wr * .14, ww * .22, 16), mats.chrome, 0, 0, zf, 0, Math.PI / 2);         // 中心盖
-        for (let k = 0; k < 5; k++) {
-          const a = k * Math.PI * 2 / 5;                                                    // 五孔螺栓
-          add(new THREE.CylinderGeometry(wr * .026, wr * .026, ww * .24, 8), mats.dark, Math.cos(a) * wr * .20, Math.sin(a) * wr * .20, zf, 0, Math.PI / 2);
+        add(new THREE.CylinderGeometry(tireR, tireR, wt, 28), mats.tire, 0, 0, 0, 0, Math.PI / 2);                      // 轮胎
+        add(new THREE.CylinderGeometry(tireR * .72, tireR * .72, wt * .30, 24), mats.dark, 0, 0, 0, 0, Math.PI / 2);    // 深色内盘：镂空处透出阴影
+        const rimStyle = style === 'star' || style === 'classic' ? style : 'sport';
+        if (rimStyle === 'star') {                                                                                       // 五星双辐：抛光轮唇 + 黑色轮辋 + 铆钉圈
+          add(new THREE.CylinderGeometry(rf * .985, rf * .985, wt * .52, 28), mats.dark, 0, 0, 0, 0, Math.PI / 2);        // 黑色轮辋筒壁
+          add(new THREE.TorusGeometry(rf, wr * .058, 10, 32), mats.chrome, 0, 0, zf);                                    // 高光外唇
+          add(new THREE.TorusGeometry(rf * .90, wr * .022, 8, 30), mats.chrome, 0, 0, zf);                               // 唇内台阶亮圈
+          for (let k = 0; k < 20; k++) {                                                                                 // 轮辋铆钉（沿黑色轮辋一圈）
+            const a = k * Math.PI / 10, rr = rf * .84;
+            add(new THREE.CylinderGeometry(wr * .028, wr * .032, wt * .20, 8), mats.chrome, Math.cos(a) * rr, Math.sin(a) * rr, zf, 0, Math.PI / 2);
+            add(new THREE.CylinderGeometry(wr * .016, wr * .016, wt * .24, 6), mats.dark, Math.cos(a) * rr, Math.sin(a) * rr, zf, 0, Math.PI / 2);
+          }
+          for (let k = 0; k < 5; k++) {                                                                                  // 5 组双辐：根部合一、中段分叉成两根抛光辐条
+            const a = k * Math.PI * 2 / 5, px = Math.cos(a + Math.PI / 2), py = Math.sin(a + Math.PI / 2);
+            add(new THREE.BoxGeometry(wr * .24 * rk, wr * .13, wt * .13), mats.chrome, Math.cos(a) * wr * .27 * rk, Math.sin(a) * wr * .27 * rk, zf, a, 0);   // 根部
+            [-1, 1].forEach(s => {
+              const aa = a + s * .085, rr = wr * .55 * rk;
+              add(new THREE.BoxGeometry(wr * .42 * rk, wr * .075, wt * .13), mats.chrome, Math.cos(aa) * rr + px * s * wr * .040 * rk, Math.sin(aa) * rr + py * s * wr * .040 * rk, zf, aa + s * .03, 0);   // 双辐条
+              add(new THREE.BoxGeometry(wr * .16 * rk, wr * .022, wt * .145), mats.dark, Math.cos(a) * wr * .49 * rk + px * s * wr * .020 * rk, Math.sin(a) * wr * .49 * rk + py * s * wr * .020 * rk, zf, a, 0);    // 中缝暗槽
+            });
+          }
+          add(new THREE.CylinderGeometry(wr * .145, wr * .145, wt * .22, 20), mats.chrome, 0, 0, zf, 0, Math.PI / 2);   // 中心盖
+          const badge = add(new THREE.SphereGeometry(wr * .062, 14, 10), mats.dark, 0, 0, zf + side * wt * .13);         // 椭圆车标
+          badge.scale.set(1.7, .68, .32);
+          for (let k = 0; k < 5; k++) {
+            const a = k * Math.PI * 2 / 5 + Math.PI / 5;                                                                // 五孔螺栓
+            add(new THREE.CylinderGeometry(wr * .032, wr * .032, wt * .24, 8), mats.dark, Math.cos(a) * wr * .215, Math.sin(a) * wr * .215, zf, 0, Math.PI / 2);
+          }
+        } else if (rimStyle === 'classic') {                                                                            // 经典五辐：亮银宽辐
+          add(new THREE.TorusGeometry(rf, wr * .045, 8, 30), mats.rim, 0, 0, zf);
+          for (let k = 0; k < 5; k++) {
+            const a = k * Math.PI * 2 / 5;
+            add(new THREE.BoxGeometry(wr * .60 * rk, wr * .13, wt * .12), mats.rim, Math.cos(a) * wr * .46 * rk, Math.sin(a) * wr * .46 * rk, zf, a, 0);
+          }
+          add(new THREE.CylinderGeometry(wr * .15, wr * .15, wt * .22, 18), mats.chrome, 0, 0, zf, 0, Math.PI / 2);
+          for (let k = 0; k < 5; k++) {
+            const a = k * Math.PI * 2 / 5;
+            add(new THREE.CylinderGeometry(wr * .028, wr * .028, wt * .24, 8), mats.dark, Math.cos(a) * wr * .21, Math.sin(a) * wr * .21, zf, 0, Math.PI / 2);
+          }
+        } else {                                                                                                       // 运动分叉：10 组 Y 形辐条
+          add(new THREE.TorusGeometry(rf, wr * .04, 8, 28), mats.rim, 0, 0, zf);                                         // 亮银轮辋外圈（收紧，露出更多胎面）
+          for (let k = 0; k < 10; k++) {
+            const a = k * Math.PI / 5;
+            add(new THREE.BoxGeometry(wr * .42 * rk, wr * .085, wt * .10), mats.rim, Math.cos(a) * wr * .32 * rk, Math.sin(a) * wr * .32 * rk, zf, a, 0);   // 主辐
+            [-1, 1].forEach(s => {
+              const a2 = a + s * .16;                                                             // 末端两叉撑到轮辋，中间留镂空
+              add(new THREE.BoxGeometry(wr * .36 * rk, wr * .05, wt * .10), mats.rim, Math.cos(a2) * wr * .58 * rk, Math.sin(a2) * wr * .58 * rk, zf, a2 + s * .42, 0);
+            });
+          }
+          add(new THREE.CylinderGeometry(wr * .14, wr * .14, wt * .22, 16), mats.chrome, 0, 0, zf, 0, Math.PI / 2);     // 中心盖
+          for (let k = 0; k < 5; k++) {
+            const a = k * Math.PI * 2 / 5;                                                    // 五孔螺栓
+            add(new THREE.CylinderGeometry(wr * .026, wr * .026, wt * .24, 8), mats.dark, Math.cos(a) * wr * .20, Math.sin(a) * wr * .20, zf, 0, Math.PI / 2);
+          }
         }
       }
       function buildBikeWheel(parent, cx, cy, cz, wr, ww, mats) {                // 两轮车轮：细胎 + 辐条 + 轮辋，整组挂 driveWheel 供驾驶时滚动
@@ -26120,7 +26205,7 @@
         const axles = st.axles === 3 ? [L * .32, -L * .06, -L * .34] : [L * .31, -L * .31];
         const wheelMats = { tire, rim: rimM, chrome, dark: mat('#2a2f34', { roughness: .9 }) };
         axles.forEach(ax => [-1, 1].forEach(sd => {
-          buildCarWheel(grp, ax, wr, sd * (halfW - .03), wr, wr * (shape === 'sports' ? .68 : .60), wheelMats);
+          buildCarWheel(grp, ax, wr, sd * (halfW - .03), wr, wr * (shape === 'sports' ? .68 : .60), wheelMats, e.rim, e.rimIn, e.tire);
           const arch = new THREE.Mesh(new THREE.TorusGeometry(wr * 1.08, .045, 8, 20, Math.PI), paintDim);
           arch.position.set(ax, wr, sd * (halfW + .005)); arch.castShadow = true; grp.add(arch);
         }));
@@ -26513,7 +26598,7 @@
           }
           [-1, 1].forEach(sd => P(new THREE.BoxGeometry(.04, .22, Wd * .18), tailM, -L * .5 - .035, floorY - .22, sd * Wd * .34));       // 尾灯：降到货箱下角（约 0.83m），真卡车灯组高度
           const wheelMats = { tire, rim: rimM, chrome, dark: mat('#2a2f34', { roughness: .9 }) };
-          const mkWheel = (wx, zoff) => buildCarWheel(grp, wx, wr, zoff, wr, .26, wheelMats);   // 六轮统一真实分叉轮毂
+          const mkWheel = (wx, zoff) => buildCarWheel(grp, wx, wr, zoff, wr, .26, wheelMats, e.rim, e.rimIn, e.tire);   // 六轮统一真实分叉轮毂
           const axF = L * .5 - cabL * .42, rearAxles = L >= 5.2 ? [-L * .5 + .95, -L * .5 + 1.75] : [-L * .5 + .95];
           [axF, ...rearAxles].forEach(ax => {                                                                           // 每根轴：贯通桥壳横穿左右轮心 + 悬架座把桥壳顶到纵梁
             P(new THREE.BoxGeometry(.14, .14, Wd * .98), frameM, ax, wr, 0);
@@ -26731,7 +26816,7 @@
           const wheelMats2 = { tire, rim: rimM, chrome, dark: mat('#2a2f34', { roughness: .9 }) };
           [-1, 1].forEach(sd => [-1, 1].forEach(sx => {                                                                    // 四轮：轮心 x 必须与车身轮廓的轮拱中心 ±L*.31 对齐，否则轮子和轮拱缺口错开
             const wx = sx * L * .31, ww = suv ? .24 : .20;   // 越野车宽胎
-            buildCarWheel(grp, wx, wr, sd * (halfW - .02), wr, ww, wheelMats2);
+            buildCarWheel(grp, wx, wr, sd * (halfW - .02), wr, ww, wheelMats2, e.rim, e.rimIn, e.tire);
           }));
           const lightsOn = e.lights !== false;                                                                           // 车灯开关：旧方案未设按开灯处理
           if (suv) {                                                                                                       // 越野车专属：车顶行李架 + 射灯 + 侧踏板（备胎已在尾门上）
