@@ -8711,7 +8711,7 @@
         g += rect(L2 - Wd * .01, 0, Wd * .05, Wd * .18, '#e8ecef', 1, '#9aa3a9', 1)
           + rect(-L2 + Wd * .01, 0, Wd * .05, Wd * .18, '#e8ecef', 1, '#9aa3a9', 1);
       }
-      const ax = st.axles === 3 ? [L * .32, -L * .06, -L * .36] : [L * .32, -L * .32];
+      const ax = st.axles === 3 ? [L * .32, -L * .23, -L * .38] : [L * .32, -L * .32];
       const [whL, whW, whS] = carWheel2D(e);
       ax.forEach(wx => [-1, 1].forEach(sy => {
         const wy = sy * (W2 - Wd * .03), wl = L * .11, ww = Wd * .15;
@@ -26124,7 +26124,7 @@
         const rearDoorFront = fourDoor ? doorRear - (shape === 'pickup' ? .15 : .10) : 0, rearDoorW = fourDoor ? Math.min(.95, L * .19, rearDoorFront - (shape === 'pickup' ? PR.cR + .05 : -L * .5)) : 0, rearDoorRear = rearDoorFront - rearDoorW;   // 前后门之间留 B 柱（皮卡 150mm、其余 100mm）；皮卡后门收在驾驶室后沿内，不穿货斗
 
         // 侧板：外形带轮拱切口 + 真实门洞 / 窗洞；挖洞后从洞口能看进座舱，玻璃嵌在洞里而非贴在实心盒子上
-        const axleXs = st.axles === 3 ? [L * .32, -L * .06, -L * .34] : [L * .31, -L * .31];
+        const axleXs = st.axles === 3 ? [L * .32, -L * .23, -L * .38] : [L * .31, -L * .31];
         const ar = wr * (shape === 'van' ? 1.22 : 1.12);                           // 轮拱半径随轮径放大；面包车轮拱圆心对齐真实轮心，切口比车轮一圈
         const archCY = shape === 'van' ? wr : y0;                                   // 车轮实际中心在 wr，此前按 y0 画拱导致门板下沿仍压住车轮上缘
         const sil = [[-L * .5, y0]];
@@ -26160,12 +26160,13 @@
             if (sx1 - sx0 > .50) {
               const mkPath = pts => { const h = new THREE.Path(); pts.forEach(([x, y], i) => i ? h.lineTo(x, y) : h.moveTo(x, y)); h.closePath(); return h; };
               ambSlide = { x0: sx0, x1: sx1, w: sx1 - sx0, hole: mkPath([[sx1, y0 + .05], [sx0, y0 + .05], [sx0, top - .10], [sx1, top - .10]]) };
-              ambWinHole = mkPath([[sx0, belt + .03], [sx1, belt + .03], [sx1, top - .10], [sx0, top - .10]]);
-              const fw = [[sx0, belt + .03], [sx1, belt + .03], [sx1, top - .10], [sx0, top - .10]]; fw.onlyLeft = true;
+              const winY0 = belt + .12, winY1 = belt + .60;                      // 左侧固定窗下移并压低：贴着腰线上方一条窗带，上沿不再顶到车顶（上方留给满墙收纳架）
+              ambWinHole = mkPath([[sx0, winY0], [sx1, winY0], [sx1, winY1], [sx0, winY1]]);
+              const fw = [[sx0, winY0], [sx1, winY0], [sx1, winY1], [sx0, winY1]]; fw.onlyLeft = true;
               winRects.push(fw);                                                     // 左侧前窗玻璃；右侧由滑门自带玻璃
               const wSpan = sx0 - .08 + L * .46, wW = Math.min(1.0, wSpan * .36), wGap = Math.max(.10, (wSpan - 2 * wW) / 3);   // 车尾两侧各补两扇固定玻璃窗
               let wx1 = sx0 - .08 - wGap;
-              for (let i = 0; i < 2; i++) { const wx0 = wx1 - wW; if (wW > .25) winRects.push(hole([[wx0, belt + .03], [wx1, belt + .03], [wx1, top - .10], [wx0, top - .10]])); wx1 = wx0 - wGap; }
+              for (let i = 0; i < 2; i++) { const wx0 = wx1 - wW; if (wW > .25) winRects.push(hole([[wx0, winY0], [wx1, winY0], [wx1, winY1], [wx0, winY1]])); wx1 = wx0 - wGap; }
             }
           } else if (shape === 'sports') {                                        // 跑车后三角窗沿溜背收低，不再挖一块穿出车身的矩形窗
             const rearTop = x => top - (PR.cRR - x) * (top - belt) / Math.max(.01, PR.cRR - PR.cR);
@@ -26329,9 +26330,9 @@
           box(.44, cushionH, .44, intM, attX, cushionY, attZ);                                                            // 坐垫
           const attBack = box(.12, backH, .44, intM, attX + .19, backY, attZ); attBack.rotation.z = .12;                  // 靠背在车头一侧，乘坐者面朝车尾
           box(.12, .12, .20, intM, attX + .21, headY, attZ);                                                              // 头枕
-          /* 左侧医疗床：床架 + 床垫 + 枕头 + 四个万向滑轮 + 两侧护栏，床身沿车长摆放，床尾朝尾门 */
-          const bedL = Math.min(1.95, (benchF - bayRear) * .55), bedW = Math.min(.64, Wd * .28);
-          const bedX = benchF - bedL / 2 - .25, bedZ = -(halfW - wall - bedW / 2), bedTop = y0 + .72;   // 床面比座椅略高，靠近左壁
+          /* 医疗床：床架 + 床垫 + 枕头 + 四个万向滑轮 + 两侧护栏，摆在舱室正中（左侧整排柜、右侧长椅分列两侧） */
+          const bedL = Math.min(1.95, (benchF - bayRear) * .55), bedW = Math.min(.58, Wd * .25);
+          const bedX = benchF - bedL / 2 - .25, bedZ = 0, bedTop = y0 + .72;   // 床面比座椅略高，横向居中，两侧留出站位与通行空间
           box(bedL, .12, bedW, mat('#e8eef1', { roughness: .95 }), bedX, bedTop, bedZ);                                  // 床垫
           box(bedL, .05, bedW, chrome, bedX, bedTop - .085, bedZ);                                                       // 床架
           box(.30, .08, bedW * .60, mat('#f4f8fa', { roughness: .95 }), bedX + bedL / 2 - .24, bedTop + .10, bedZ);       // 头端枕头（朝驾驶室一侧）
@@ -26347,6 +26348,82 @@
             box(bedL * .66, .025, .025, chrome, bedX, bedTop + .19, rz);
             [-1, 1].forEach(sx => box(.025, .17, .025, chrome, bedX + sx * bedL * .30, bedTop + .11, rz));
           });
+          /* 左侧整排收纳柜：柜体 + 通长不锈钢台面 + 多组抽屉 / 柜门，台面摆小药箱、除颤仪与监护仪 */
+          const cabX0 = bayRear + .06, cabX1 = Math.max(cabX0 + .62, benchF - .06);                                  // 柜体从舱尾一直排到驾驶室隔断
+          const cabL = cabX1 - cabX0, cabCX = (cabX0 + cabX1) / 2, cabD = Math.min(.36, Wd * .17), cabZ = -(halfW - wall - cabD / 2), cabT = carpetY + .84;
+          box(cabL, .84, cabD, partM, cabCX, carpetY + .42, cabZ);                                                   // 整排柜体
+          box(cabL + .02, .04, cabD + .04, mat('#b6c1c8', { roughness: .5, metalness: .35 }), cabCX, cabT + .02, cabZ);   // 通长台面
+          const nBay = Math.max(2, Math.round(cabL / .52)), bayW = cabL / nBay;                                      // 按柜长分格：每组上抽屉 + 下柜门
+          for (let i = 0; i < nBay; i++) {
+            const bx = cabX0 + bayW * (i + .5), fz = cabZ + cabD / 2 + .008;
+            box(bayW * .86, .14, .014, mat('#f7fafb', { roughness: .9 }), bx, carpetY + .66, fz);                    // 上抽屉
+            box(bayW * .86, .46, .014, mat('#eef3f6', { roughness: .9 }), bx, carpetY + .26, fz);                    // 下柜门
+            box(bayW * .28, .018, .018, chrome, bx, carpetY + .66, fz + .014);                                       // 抽屉拉手
+            box(bayW * .28, .018, .018, chrome, bx, carpetY + .47, fz + .014);                                       // 柜门拉手
+          }
+          const ordY = cabT + .04, devDX = Math.min(.55, cabL * .22), capY = ordY + .075;                            // 台面设备：右侧监护仪、左侧除颤仪（机身底贴台面）
+          const monX = cabCX + devDX, defX = cabCX - devDX;
+          box(.16, .12, .16, mat('#e8eef1', { roughness: .85 }), cabX1 - .22, ordY + .06, cabZ);                     // 柜头小药箱
+          box(.09, .012, .012, mat('#2f7f5c'), cabX1 - .22, ordY + .10, cabZ + .082);                                // 药箱绿色标识（横）
+          box(.012, .075, .012, mat('#2f7f5c'), cabX1 - .22, ordY + .065, cabZ + .082);                              // 药箱绿色标识（竖）
+          /* 满墙收纳架：玻璃窗上沿到车顶做开放格架，与下部地柜连成整面墙，窗带正好夹在中间 */
+          const upZ = -(halfW - wall - .14), upY0 = belt + .64, upY1 = top - .04, upH = upY1 - upY0, upMid = (upY0 + upY1) / 2;
+          box(cabL, .02, .28, partM, cabCX, upY0, upZ);                                                              // 底板
+          box(cabL, .02, .28, partM, cabCX, upY1, upZ);                                                              // 顶板
+          [-1, 1].forEach(s => box(.02, upH, .28, partM, cabCX + s * (cabL / 2 - .01), upMid, upZ));                  // 两端侧板
+          box(cabL, upH, .02, mat('#dce4e9', { roughness: .9 }), cabCX, upMid, -(halfW - wall - .01));                // 背板贴住左壁
+          for (let i = 1; i <= 3; i++) box(cabL, .02, .28, partM, cabCX, upY0 + upH * i / 4, upZ);                    // 三层搁板
+          for (let i = 0; i < 6; i++) {                                                                               // 架上药品盒 / 器械盒
+            const bx2 = cabX0 + cabL * (.07 + i * .16);
+            box(.13, .09, .10, mat(i % 2 ? '#dfe8ee' : '#eff4f7', { roughness: .85 }), bx2, upY0 + upH * (i % 3) / 4 + .06, upZ);
+          }
+          [-1, 1].forEach(s => pipe(.024, .11, mat(s > 0 ? '#cfe0ea' : '#e8eef2', { roughness: .7 }), cabCX + s * cabL * .28, upY0 + upH / 2 + .08, upZ - .02));   // 两支药瓶
+          box(.20, .15, .22, mat('#2f363b', { roughness: .6, metalness: .15 }), monX, capY, cabZ);                   // 监护仪机身
+          box(.13, .09, .012, oneMat(new THREE.MeshBasicMaterial({ color: 0x0d2a2f })), monX, capY + .01, cabZ + .112);   // 监护仪屏幕
+          box(.10, .005, .004, oneMat(new THREE.MeshBasicMaterial({ color: 0x35e08a })), monX, capY + .03, cabZ + .119);  // 心电波形亮线
+          box(.06, .004, .003, oneMat(new THREE.MeshBasicMaterial({ color: 0x35e08a })), monX - .03, capY - .01, cabZ + .119);
+          box(.11, .018, .018, chrome, monX, capY + .085, cabZ - .08);                                               // 监护仪提手
+          box(.19, .10, .21, mat('#e9eef1', { roughness: .8 }), defX, ordY + .05, cabZ);                            // 除颤仪机身
+          box(.09, .06, .010, oneMat(new THREE.MeshBasicMaterial({ color: 0x0d2a2f })), defX - .03, ordY + .055, cabZ + .107);   // 除颤仪屏幕
+          [-1, 1].forEach(sz => box(.05, .018, .06, mat('#3d4549', { metalness: .4 }), defX + .02, ordY + .105, cabZ + sz * .05));   // 两块除颤电极板
+          box(.08, .016, .016, chrome, defX, ordY + .105, cabZ - .075);                                              // 除颤仪提手
+          const o2X = Math.max(bayRear + .26, benchX - benchLen / 2 - .35), o2Z = halfW - wall - .10;                // 氧气瓶壁挂：右壁长椅后方、靠近尾门，带上下支架与底部托架
+          [-1, 1].forEach(sx => {
+            const ox = o2X + sx * .22, oy = carpetY + .31;
+            pipe(.068, .56, mat('#2f7f5c', { metalness: .45, roughness: .4 }), ox, oy, o2Z);                          // 瓶身
+            pipe(.028, .05, chrome, ox, oy + .30, o2Z);                                                               // 瓶阀
+            pipe(.03, .022, mat('#e8ecef', { roughness: .5 }), ox, oy + .34, o2Z - .04, 0, Math.PI / 2);              // 压力表（朝舱内）
+            [-1, 1].forEach(s => box(.06, .035, .12, mat('#b9c2c8', { metalness: .4 }), ox, oy + s * .16, halfW - wall - .06));   // 上下壁挂支架：从侧壁伸出抱紧瓶身
+            box(.20, .03, .14, mat('#b9c2c8', { metalness: .4 }), ox, carpetY + .02, o2Z);                            // 底部托架
+          });
+          const ivX = bedX + bedL * .30, ivZ = bedZ + bedW / 2 + .03, ivTop = top - .10;                             // 床沿输液架
+          pipe(.014, ivTop - (bedTop + .04), chrome, ivX, (bedTop + .04 + ivTop) / 2, ivZ);
+          pipe(.05, .02, chrome, ivX, bedTop + .055, ivZ, Math.PI / 2);                                              // 插在床沿的底座
+          box(.30, .018, .018, chrome, ivX, ivTop, ivZ);                                                             // 顶部横臂（沿车长）
+          box(.018, .018, .30, chrome, ivX, ivTop, ivZ);                                                             // 顶部横臂（沿车宽，四向挂钩）
+          [-1, 1].forEach(s => {
+            box(.014, .13, .014, chrome, ivX + s * .14, ivTop - .065, ivZ);
+            box(.014, .13, .014, chrome, ivX, ivTop - .065, ivZ + s * .14);                                          // 两端挂钩下垂
+          });
+          box(.12, .22, .07, mat('#cfe8f5', { transparent: true, opacity: .8, roughness: .5 }), ivX, ivTop - .27, ivZ - .14);   // 输液袋（挂在通道侧，从尾门 / 侧门都一眼能看到）
+          box(.05, .07, .012, mat('#f4f8fa', { roughness: .9 }), ivX, ivTop - .24, ivZ - .177);                      // 输液袋标签
+          box(.02, .06, .02, mat('#cfd8dd'), ivX, ivTop - .13, ivZ - .14);                                           // 袋口
+          pipe(.006, .42, mat('#cfd8dd', { transparent: true, opacity: .8 }), ivX + .04, ivTop - .55, ivZ - .14);    // 输液管垂到床侧
+          const panZ = halfW - wall - .015, panX = benchX + benchLen * .5 - .30, panY = cushionY + .78;              // 长椅上方壁挂氧气 / 吸引接口面板
+          box(.34, .18, .03, mat('#e9eef1', { roughness: .85 }), panX, panY, panZ);
+          [-1, 1].forEach(s => pipe(.028, .03, mat('#8e989e', { metalness: .5 }), panX + s * .10, panY, panZ - .03, 0, Math.PI / 2));   // 氧气 / 吸引接口
+          pipe(.032, .022, mat('#e8ecef', { roughness: .5 }), panX - .10, panY + .05, panZ - .03, 0, Math.PI / 2);   // 面板压力表
+          pipe(.007, panY - cushionY - .08, mat('#8fd3b6', { roughness: .6 }), panX + .10, (panY + cushionY + .08) / 2, panZ - .04);   // 氧气软管垂到长椅侧
+          pipe(.007, panY - cushionY - .08, mat('#aeb7bc', { roughness: .6 }), panX - .10, (panY + cushionY + .08) / 2, panZ - .04);   // 吸引管
+          const lampX = (bulkX + bayRear) / 2, lampY = top - .06;                                                    // 舱顶医疗灯
+          P(new THREE.CylinderGeometry(.19, .19, .035, 24), mat('#c9d2d7', { metalness: .4 }), lampX, lampY, 0);
+          P(new THREE.CylinderGeometry(.16, .16, .04, 24), oneMat(new THREE.MeshBasicMaterial({ color: 0xf6fbff })), lampX, lampY - .012, 0);
+          [-1, 1].forEach(sz => box(.05, .04, .05, mat('#aeb7bc'), lampX, lampY + .035, sz * .12));                  // 吊装支座
+          const kitX = benchX + benchLen * .24, kitY = cushionY + .12, kitZ = benchZ - benchD * .10;                 // 长椅上急救包
+          box(.26, .14, .16, mat('#2f7a51', { roughness: .8 }), kitX, kitY, kitZ);
+          box(.02, .16, .008, mat('#8e989e', { metalness: .4 }), kitX, kitY + .09, kitZ);                            // 提手
+          box(.13, .018, .008, mat('#f4f8fa'), kitX, kitY, kitZ - .082);                                             // 白十字（横）
+          box(.018, .09, .008, mat('#f4f8fa'), kitX, kitY, kitZ - .082);                                             // 白十字（竖）
         }
         box(.26, .16, Wd * .74, intM, dashX, dashY, 0);
         box(.02, .12, Wd * .20, oneMat(new THREE.MeshBasicMaterial({ color: 0x1c2730 })), screenX, dashY + .16, -Wd * .06);
@@ -26777,7 +26854,7 @@
         }
 
         // 车轮 + 轮眉（轮眉与轮心同轴、贴车身侧面，不再悬空）
-        const axles = st.axles === 3 ? [L * .32, -L * .06, -L * .34] : [L * .31, -L * .31];
+        const axles = st.axles === 3 ? [L * .32, -L * .23, -L * .38] : [L * .31, -L * .31];
         const wheelMats = { tire, rim: rimM, chrome, dark: mat('#2a2f34', { roughness: .9 }) };
         axles.forEach(ax => [-1, 1].forEach(sd => {
           buildCarWheel(grp, ax, wr, sd * (halfW - .03), wr, wr * (shape === 'sports' ? .68 : .60), wheelMats, e.rim, e.rimIn, e.tire);
