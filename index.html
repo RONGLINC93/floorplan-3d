@@ -8607,7 +8607,7 @@
       const busDoor = shape === 'bus' || shape === 'school';                        // 与 3D 门铰链同源：门前缘位置
       const cabDoor = shape === 'van' || shape === 'ambulance' || shape === 'fire';  // 平头车厢：驾驶门贴到 A 柱旁
       const fourDoor2D = FOUR_DOOR_CAR_TYPES.includes(e.type);                     // 四门车型：前门在 A 柱后方留出翼子板段，与 3D 的 doorFront = PR.cFR - .18 同源
-      const doorX = busDoor ? L * .46 : cabDoor ? L * (shape === 'fire' ? .30 : .42) + cabDX - (shape === 'fire' ? 550 : 400) : fourDoor2D ? L * .185 + cabDX - 300 : shape === 'sports' ? L * .14 + cabDX - 100 : L * .18 + cabDX, doorW = Math.min(1050, L * .20);
+      const doorX = busDoor ? L * .46 : cabDoor ? L * (shape === 'fire' ? .30 : .42) + cabDX - (shape === 'fire' ? 550 : 400) : fourDoor2D ? L * .185 + cabDX - 300 : shape === 'pickup' ? L * .24 + cabDX - 150 : shape === 'sports' ? L * .14 + cabDX - 100 : L * .18 + cabDX, doorW = Math.min(1050, L * .20);
       let g = face([[-L2 - 140, -W2 - 140], [L2 + 140, -W2 - 140], [L2 + 140, W2 + 140], [-L2 - 140, W2 + 140]], 'transparent', 0, null)
         + rect(60, 80, L + 100, Wd + 100, '#000', .10, null);                   // 透明命中带 + 落影
       if (shape === 'bus' || shape === 'school') {                               // 公交 / 校车：长车身 + 窗带 + 乘客门
@@ -26086,16 +26086,16 @@
         if (boxy) { PR.cR = -L * .49; PR.cRR = -L * .49; }                            // 车尾轮廓钉回车尾（原来被 cabDX 前移 8% 车长，尾巴上沿缺一大块）
         if (shape === 'fire') { PR.cR = PR.cRR = -L * .5 + .02; }                     // 消防车：车厢顶与侧板上沿同样做到车尾，车尾上方不再敞开
         const busCabin = shape === 'bus' || shape === 'school';                       // 公交 / 校车车厢长，驾驶区要再贴近车头一档
-        const dashX = PR.cF - L * (busCabin ? .03 : .06);                            // 仪表台贴近前风挡下沿，不再缩在车身中段
+        const dashX = PR.cF - (busCabin ? L * .03 : .13);                            // 仪表台前缘贴到前风挡下沿，不再留缝
         const seatX = PR.cF - L * (busCabin ? .07 : .18);                            // 前排座椅紧跟仪表台；公交 / 校车排到车门内侧前端
-        const steerX = PR.cF - L * (busCabin ? .04 : .12);
-        const screenX = PR.cF - L * (busCabin ? .01 : .08);
+        const steerX = dashX - (busCabin ? L * .01 : .30);                           // 方向盘紧贴仪表台后方，由转向柱连接，不再悬空
+        const screenX = PR.cF - (busCabin ? L * .01 : .05);                          // 中控屏贴近风挡，立在仪表台前部上方
         const belt = y0 + bodyH * PR.B, top = BH - .03, wall = .055, halfW = Wd * .46, glassZ = halfW - wall - .008;
         const cabTop = shape === 'fire' ? Math.min(top, belt + .95) : top;                    // 消防车：罐体高 3.3m，驾驶室单独压低，门 / 风挡不再拉到罐体顶
         const busDoor = shape === 'bus' || shape === 'school';                       // 公交 / 校车乘客门在前轮前方，普通乘用车门仍跟随座舱前移
         const cabDoor = shape === 'van' || shape === 'ambulance' || shape === 'fire'; // 面包 / 救护 / 消防：平头车厢，驾驶门贴到 A 柱旁，不再留在车身中段
         const fourDoor = FOUR_DOOR_CAR_TYPES.includes(T3);                           // 警车：左右各前 / 后两扇车门，与轿车一致
-        const doorFront = busDoor ? L * .46 : cabDoor ? PR.cF - (shape === 'fire' ? .55 : .40) : fourDoor ? PR.cF - .30 : shape === 'sports' ? PR.cF - .10 : L * .18 + cabDX;   // 消防车门贴回 A 柱（不后移挡视线），门板下沿靠正确的轮拱轮廓切割避让前轮
+        const doorFront = busDoor ? L * .46 : cabDoor ? PR.cF - (shape === 'fire' ? .55 : .40) : fourDoor ? PR.cF - .30 : shape === 'pickup' ? PR.cF - .15 : shape === 'sports' ? PR.cF - .10 : L * .18 + cabDX;   // 皮卡 A 柱收窄到 150mm、门随之前移；消防车门贴回 A 柱（不后移挡视线），门板下沿靠正确的轮拱轮廓切割避让前轮
         const doorW = Math.min(1.05, L * .20), doorRear = doorFront - doorW;          // 门前缘在前轮前方，门后缘也越过前轴
         const cabBackX = doorRear - .12;                                              // 消防车驾驶室顶与高罐体顶的台阶位置（紧贴车门后缘）
         const doorH = belt - y0 - .05, winH = Math.max(.26, cabTop - belt - .10);
@@ -26246,6 +26246,7 @@
           btn.userData.door = btnHit.userData.door = ctrlDoor;
           btn.userData.pick3d = btnHit.userData.pick3d = { kind: 'extra', id: e.id };
         }
+        box(dashX - steerX, .05, .05, dark, (dashX + steerX) / 2, y0 + doorH * .92, -Wd * .22);   // 转向柱：从仪表台连到方向盘，不再悬空
         const sw = P(new THREE.TorusGeometry(.14, .022, 8, 16), dark, steerX, y0 + doorH * .98, -Wd * .22); sw.rotation.y = Math.PI / 2;
         const swHub = P(new THREE.CylinderGeometry(.045, .045, .03, 12), dark, steerX, y0 + doorH * .98, -Wd * .22); swHub.rotation.z = Math.PI / 2;
 
