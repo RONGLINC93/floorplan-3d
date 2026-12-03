@@ -4804,8 +4804,8 @@
               data-en-title="Minivan: click to place; high-roof van with interactive doors / windows / twin rear doors / lights; press F to drive" data-en="Minivan"><i data-lucide="truck"></i>面包车</button>
             <button class="btn chip" data-dt="carPickup" title="皮卡：点击放置；带敞开货斗，前门 / 车窗 / 前引擎盖 / 下翻尾门 / 车灯交互，按 F 上车驾驶"
               data-en-title="Pickup: click to place; open bed with interactive doors / windows / hood / fold-down tailgate / lights; press F to drive" data-en="Pickup"><i data-lucide="truck"></i>皮卡</button>
-            <button class="btn chip" data-dt="carSports" title="跑车：点击放置；低矮楔形车身 + 尾翼，前门 / 车窗 / 前引擎盖 / 后备箱盖 / 车灯交互，按 F 上车驾驶"
-              data-en-title="Sports car: click to place; low wedge body with a spoiler and openable hood / trunk; press F to drive" data-en="Sports car"><i data-lucide="car"></i>跑车</button>
+            <button class="btn chip" data-dt="carSports" title="跑车：点击放置；低矮楔形车身 + 尾翼，硬顶顶棚可掀起变敞篷，前门 / 车窗 / 前引擎盖 / 后备箱盖 / 车灯交互，按 F 上车驾驶"
+              data-en-title="Sports car: click to place; low wedge body with a spoiler, an openable hardtop roof (convertible), and openable hood / trunk; press F to drive" data-en="Sports car"><i data-lucide="car"></i>跑车</button>
             <button class="btn chip" data-dt="carAmbulance" title="救护车：点击放置；高顶医疗舱 + 红十字 + 车顶警灯 + 车尾对开门，按 F 上车驾驶"
               data-en-title="Ambulance: click to place; high medical box with red cross, beacons and openable twin rear doors; press F to drive" data-en="Ambulance"><i data-lucide="ambulance"></i>救护车</button>
             <button class="btn chip" data-dt="carFire" title="消防车：点击放置；水罐 + 云梯 + 六轮 + 可开引擎盖，按 F 上车驾驶"
@@ -5651,6 +5651,7 @@
           if (e.type === 'carAmbulance' && e.slideDoorR == null) e.slideDoorR = false;   // 救护车：旧存档补右侧滑门关闭状态
           if (e.type === 'carSports' && (!e.color || e.color === 'white')) e.color = '#f3b400';   // 跑车旧默认白改为参考款黄黑双色；用户已选的其它颜色不覆盖
           if (e.type === 'carSports' && e.twoTone == null) e.twoTone = '#171b1e';   // 旧方案补默认黑色拼色
+          if (e.type === 'carSports') e.roofOpen = !!e.roofOpen;   // 跑车：旧存档补顶棚（敞篷）关闭状态
           if (e.type === 'carBus' || e.type === 'carSchoolBus') {                                                         // 公交 / 校车：旧存档补电子路牌文字
             if (e.signText == null || !String(e.signText).trim()) e.signText = e.type === 'carBus' ? '公交' : '校车';
           }
@@ -8779,6 +8780,7 @@
           ...(FOUR_DOOR_CAR_TYPES.includes(type) ? [['winRL', '左后窗降下', 'Rear left window down'], ['winRR', '右后窗降下', 'Rear right window down']] : []),
           ...(HOOD_CAR_TYPES.includes(type) ? [['hood', '前引擎盖', 'Hood']] : []),
           ...(TRUNK_CAR_TYPES.includes(type) ? [['trunk', '后备箱门', 'Trunk']] : []),
+          ...(type === 'carSports' ? [['roofOpen', '顶棚打开（敞篷）', 'Roof open']] : []),
           ...(TAILGATE_CAR_TYPES.includes(type) ? [['tailgate', '尾门（下翻）', 'Tailgate (down)']] : []),
           ...(BACK_DOOR_CAR_TYPES.includes(type) ? [['backDoor', '后门', 'Rear doors']] : []),
           ...(SLIDE_DOOR_CAR_TYPES.includes(type) ? [['slideDoorL', '左侧滑门', 'Left sliding door'], ['slideDoorR', '右侧滑门', 'Right sliding door']] : []),
@@ -8788,7 +8790,7 @@
           ...(type === 'carBus' ? [['slideDoorMid', '右侧中门', 'Middle sliding door (right)']] : []),
           ['lights', '车灯', 'Headlights']],
         tip: [`${d.zh}：${summary}`, `${d.en}: ${enSummary}`], ...z,
-        def: { color: CAR_DEFAULT_COLOR[type] || 'white', intColor: '#3b4249', rim: 'sport', rimIn: '18', tire: '225/45', doorFL: false, doorFR: false, winFL: false, winFR: false, ...(FOUR_DOOR_CAR_TYPES.includes(type) ? { doorRL: false, doorRR: false, winRL: false, winRR: false } : {}), ...(HOOD_CAR_TYPES.includes(type) ? { hood: false } : {}), ...(TRUNK_CAR_TYPES.includes(type) ? { trunk: false } : {}), ...(TAILGATE_CAR_TYPES.includes(type) ? { tailgate: false } : {}), ...(BACK_DOOR_CAR_TYPES.includes(type) ? { backDoor: false } : {}), ...(SLIDE_DOOR_CAR_TYPES.includes(type) ? { slideDoorL: false, slideDoorR: false } : {}), ...(type === 'carAmbulance' ? { slideDoorR: false } : {}), ...(type === 'carFire' ? { compL0: false, compL1: false, compL2: false, compR0: false, compR1: false, compR2: false } : {}), ...(type === 'carVan' ? { seats: true } : {}), ...(type === 'carBus' ? { slideDoorMid: false } : {}), lights: true, ...(z.def || {}) }   // 车身色取 CAR_DEFAULT_COLOR 的车型涂装默认值；z.def 在这里合并，避免整块覆盖丢默认（公交 / 校车要带路牌文字）
+        def: { color: CAR_DEFAULT_COLOR[type] || 'white', intColor: '#3b4249', rim: 'sport', rimIn: '18', tire: '225/45', doorFL: false, doorFR: false, winFL: false, winFR: false, ...(FOUR_DOOR_CAR_TYPES.includes(type) ? { doorRL: false, doorRR: false, winRL: false, winRR: false } : {}), ...(HOOD_CAR_TYPES.includes(type) ? { hood: false } : {}), ...(TRUNK_CAR_TYPES.includes(type) ? { trunk: false } : {}), ...(type === 'carSports' ? { roofOpen: false } : {}), ...(TAILGATE_CAR_TYPES.includes(type) ? { tailgate: false } : {}), ...(BACK_DOOR_CAR_TYPES.includes(type) ? { backDoor: false } : {}), ...(SLIDE_DOOR_CAR_TYPES.includes(type) ? { slideDoorL: false, slideDoorR: false } : {}), ...(type === 'carAmbulance' ? { slideDoorR: false } : {}), ...(type === 'carFire' ? { compL0: false, compL1: false, compL2: false, compR0: false, compR1: false, compR2: false } : {}), ...(type === 'carVan' ? { seats: true } : {}), ...(type === 'carBus' ? { slideDoorMid: false } : {}), lights: true, ...(z.def || {}) }   // 车身色取 CAR_DEFAULT_COLOR 的车型涂装默认值；z.def 在这里合并，避免整块覆盖丢默认（公交 / 校车要带路牌文字）
       };
     }
     function bikePanelMeta(type, summary, enSummary, extra) {                    // 两轮车：无车门 / 车窗，保留车灯与车架 / 座椅配色
@@ -9071,8 +9073,8 @@
         '2D 画带敞开货斗的皮卡，3D 为车头机盖 + 双排驾驶室 + 低位货斗底板（栏板与地板筋）+ 前后灯；前门把手开车门、门内按钮升降车窗，点前引擎盖本体掀盖、点尾门向下翻开（漫游按 E，或勾选面板），漫游按 F 上车驾驶，WASD 行驶、Shift 加速、空格刹车、F 下车。车身色 / 内饰色 / 尺寸 / 朝向可改；车身外壳挡人，漫游可从尾门开口走进空货斗并站在底板上。',
         '2D shows a pickup with an open bed; 3D adds an openable hood, double cab, lowered bed floor with rails and ribs, and a tailgate that folds down. Front door handles, power windows and headlights; click the hood or tailgate to open (E in walk or tick the panel); F to drive (WASD, Shift, Space, F). Body / interior colours and size editable. The body blocks walking, but in walk mode you can step through the tailgate opening into the empty bed and stand on its floor.'),
       carSports: carPanelMeta('carSports',
-        '2D 画低矮溜背跑车与尾翼，3D 为低趴长车头 + 圆弧车顶 + 拼色后翼子板 / 车顶 + 彩色车门 + 细 LED 灯 + 大格栅 + 薄尾翼；前门 / 车窗 / 前引擎盖 / 后备箱盖 / 车灯均可交互（盖板点本体或漫游按 E 开合），漫游按 F 上车驾驶，WASD 行驶、Shift 加速、空格刹车、F 下车。车长 / 车宽 / 车高 / 主色 / 拼色 / 内饰 / 朝向可改，拼色默认黑，整车挡人。',
-        '2D shows a low fastback with a rear spoiler; 3D builds a long low nose, curved two-tone roof and rear quarters, coloured doors, slim LED lamps, a broad grille and a thin wing. Front doors / windows / hood / trunk / lights are interactive (click a lid or press E in walk); F to drive (WASD, Shift, Space, F). Main / two-tone colours and angle editable. Blocks walking.',
+        '2D 画低矮溜背跑车与尾翼，3D 为低趴长车头 + 圆弧车顶 + 拼色后翼子板 / 车顶 + 彩色车门 + 细 LED 灯 + 大格栅 + 薄尾翼；顶棚可整体掀起（硬顶敞篷，点车顶点本体或漫游按 E，面板「顶棚打开」也可勾选），前门 / 车窗 / 前引擎盖 / 后备箱盖 / 车灯均可交互（盖板点本体或漫游按 E 开合），漫游按 F 上车驾驶，WASD 行驶、Shift 加速、空格刹车、F 下车。车长 / 车宽 / 车高 / 主色 / 拼色 / 内饰 / 朝向可改，拼色默认黑，整车挡人。',
+        '2D shows a low fastback with a rear spoiler; 3D builds a long low nose, curved two-tone roof and rear quarters, coloured doors, slim LED lamps, a broad grille and a thin wing. The hardtop roof lifts open as a convertible (click the roof or press E in walk, or tick “Roof open”). Front doors / windows / hood / trunk / lights are interactive (click a lid or press E in walk); F to drive (WASD, Shift, Space, F). Main / two-tone colours and angle editable. Blocks walking.',
         { cols: [['color', '主色', 'Main colour'], ['twoTone', '拼色', 'Two-tone colour'], ['intColor', '内饰颜色', 'Interior colour', '#3b4249']], def: { color: '#f3b400', twoTone: '#171b1e' } }),
       carAmbulance: carPanelMeta('carAmbulance',
         '2D 画高顶救护车 + 红十字 + 车顶警灯，3D 为平头驾驶室 + 高顶医疗舱（驾驶室与医疗舱之间带玻璃窗隔断、侧面红十字 + 右侧靠壁侧向长椅 + 左侧医疗床）+ 顶部长排警示灯；前门 / 车窗 / 车灯可点按或漫游按 E 交互，车尾左右对开门点门板 / 玻璃 / 拉手即开（漫游按 E，面板可勾选），按 F 上车驾驶，WASD 行驶、Shift 加速、空格刹车、F 下车。尺寸 / 颜色 / 朝向可改；车厢外壳挡人，漫游可从车尾对开门走进医疗舱，左侧医疗床带护栏与四个万向滑轮，右侧长椅缩短到约舱长 1/3 并向车尾偏移，长椅前方靠右壁另有一张朝车尾的单人座椅，车尾两侧各两扇固定玻璃窗，隔断玻璃窗可看到驾驶室。',
@@ -9208,8 +9210,12 @@
         const sportsRoof = [[L * .08 + cabDX, -W2 * .72], [L * .18 + cabDX, -W2 * .64], [-L * .16 + cabDX, -W2 * .60], [-L * .16 + cabDX, W2 * .60], [L * .18 + cabDX, W2 * .64], [L * .08 + cabDX, W2 * .72]];
         g += face([[-L2 + Wd * .04, -W2 * .88], [L2 - Wd * .12, -W2], [L2, -W2 * .52], [L2, W2 * .52], [L2 - Wd * .12, W2], [-L2 + Wd * .04, W2 * .88], [-L2, W2 * .62], [-L2, -W2 * .62]], paint, .96, edge, ew)
           + face([[doorX - doorW - 70, -W2 * .82], [-L2 + Wd * .05, -W2 * .84], [-L2 + Wd * .04, -W2 * .88], [-L2 + Wd * .04, W2 * .88], [-L2 + Wd * .05, W2 * .84], [doorX - doorW - 70, W2 * .82]], tone, .97, edge, 1)
-          + face(sportsRoof, tone, .98, '#33383d', 1)
-          + face([[L * .18 + cabDX, -W2 * .55], [L * .08 + cabDX, -W2 * .68], [-L * .16 + cabDX, -W2 * .56], [-L * .16 + cabDX, W2 * .56], [L * .08 + cabDX, W2 * .68], [L * .18 + cabDX, W2 * .55]], '#263847', .68, '#5f7483', 1)
+          + (e.roofOpen
+            ? rect(L * .01 + cabDX, 0, L * .30, Wd * .55, '#525c66', .95, '#aab6c0', 1)                                   // 顶棚打开：浅色座舱地板，与关闭时的黑顶一眼区分
+              + [-1, 1].map(sy => rect(L * .045 + cabDX, sy * Wd * .13, L * .10, Wd * .17, '#c9b79a', .96, '#efe4d2', 1)).join('')   // 两张浅色座椅
+              + rect(-L * .005 + cabDX, 0, L * .07, Wd * .16, '#39424a', .95, '#aab6c0', 1)                                // 中控台
+            : face(sportsRoof, tone, .98, '#33383d', 1)
+              + face([[L * .18 + cabDX, -W2 * .55], [L * .08 + cabDX, -W2 * .68], [-L * .16 + cabDX, -W2 * .56], [-L * .16 + cabDX, W2 * .56], [L * .08 + cabDX, W2 * .68], [L * .18 + cabDX, W2 * .55]], '#263847', .68, '#5f7483', 1))
           + rect(L2 - Wd * .035, 0, Wd * .07, Wd * .42, tone, .98, '#33383d', 1)
           + rect(L2 - Wd * .018, -W2 * .31, Wd * .036, Wd * .13, '#e8f4ff', .98, null)
           + rect(L2 - Wd * .018, W2 * .31, Wd * .036, Wd * .13, '#e8f4ff', .98, null)
@@ -20968,7 +20974,7 @@
           doorTip.textContent = h.carWin
             ? tr(`点击按钮${h.carWin.open ? '升起' : '降下'}${h.carWin.label[0]}`, `Click to ${h.carWin.open ? 'raise' : 'lower'} ${h.carWin.label[1]}`)
             : h.door.kind === 'car'
-              ? tr(`点击门把手${h.door.open ? '关上' : '打开'}${h.door.label[0]}`, `Click the handle to ${h.door.open ? 'close' : 'open'} ${h.door.label[1]}`)
+              ? tr(`点击${h.door.open ? '关上' : '打开'}${h.door.label[0]}`, `Click to ${h.door.open ? 'close' : 'open'} ${h.door.label[1]}`)
               : h.door.win
                 ? (h.door.open ? tr('点击关窗', 'Click to close') : tr('点击开窗', 'Click to open'))
                 : (h.door.open ? tr('点击关门', 'Click to close') : tr('点击开门', 'Click to open'));
@@ -27072,7 +27078,7 @@
         const doorFront = busDoor ? L * .46 : cabDoor ? PR.cF - (shape === 'fire' ? .55 : .40) : fourDoor ? PR.cF - .30 : shape === 'pickup' ? PR.cF - .15 : shape === 'sports' ? PR.cF - .10 : L * .18 + cabDX;   // 皮卡 A 柱收窄到 150mm、门随之前移；消防车门贴回 A 柱（不后移挡视线），门板下沿靠正确的轮拱轮廓切割避让前轮
         const doorW = shape === 'pickup' ? .85 : Math.min(1.05, L * .20), doorRear = doorFront - doorW;          // 门前缘在前轮前方，门后缘也越过前轴；皮卡前门缩窄给后门让位
         const cabBackX = doorRear - .12;                                              // 消防车驾驶室顶与高罐体顶的台阶位置（紧贴车门后缘）
-        const doorH = belt - y0 - .05, winH = Math.max(.26, cabTop - belt - .10);
+        const doorH = belt - y0 - .05, winH = Math.max(.26, cabTop - belt - (shape === 'sports' ? .02 : .10));   // 跑车车门窗框顶与车身顶边齐平（开门后不留车身条），其余车留 10cm 窗上沿
         const winLean = shape === 'sports' ? .68 : .25;                               // 跑车 A 柱大倾角贴前风挡；其余车维持原窗框
         const rearDoorFront = fourDoor ? doorRear - (shape === 'pickup' ? .15 : .10) : 0, rearDoorW = fourDoor ? Math.min(.95, L * .19, rearDoorFront - (shape === 'pickup' ? PR.cR + .05 : -L * .5)) : 0, rearDoorRear = rearDoorFront - rearDoorW;   // 前后门之间留 B 柱（皮卡 150mm、其余 100mm）；皮卡后门收在驾驶室后沿内，不穿货斗
 
@@ -27103,7 +27109,7 @@
         let ambSlide = null, ambWinHole = null;                                    // 救护车右侧滑门洞 / 左侧固定侧窗洞：左右两侧分别开洞，不能共用一个 sideShape
         const doorLow = [];                                                        // 门洞下沿：平头车厢 / 四门车型压到前轮拱处沿拱抬起，其余车型保持平直
         for (let i = 0; i <= 12; i++) { const x = doorRear + (doorFront - doorRear) * i / 12; doorLow.push([x, cabDoor || fourDoor || shape === 'pickup' ? Math.max(y0 + .05, archBottomAt(x, .03)) : y0 + .05]); }
-        const doorTopY = shape === 'fire' ? cabTop - .08 : top - .08;                     // 消防车门洞只开到低驾驶室顶，不再吃掉整个罐体高度
+        const doorTopY = shape === 'fire' ? cabTop - .08 : shape === 'sports' ? top : top - .08;   // 跑车门洞开到车身边沿（不留车身条，开门后门框顶与车身顶边齐平）；消防车门洞只开到低驾驶室顶，不再吃掉整个罐体高度
         hole([...doorLow, [doorFront, belt], [doorFront - (doorTopY - belt) * winLean, doorTopY], [doorRear, doorTopY]]);   // 门洞上段随 A 柱前倾，不再是直上直下的方洞
         if (fourDoor) hole([[rearDoorRear, y0 + .05], [rearDoorFront, y0 + .05], [rearDoorFront, top - .08], [rearDoorRear + (shape === 'pickup' ? 0 : (top - .08 - belt) * winLean), top - .08]]);   // 后门洞：警车后沿随 C 柱收进；皮卡后沿竖直成方形
         if (shape === 'bus' || shape === 'school') for (let i = 0; i < 6; i++) { const x0 = doorRear - .16 - i * L * .125, x1 = x0 - L * .095; if (x1 > -L * .46 && !(shape === 'bus' && i === 3)) winRects.push(hole([[x1, belt + .01], [x0, belt + .01], [x0, top - .10], [x1, top - .10]])); }   // 公交第 4 扇窗的位置让给右侧中门，其余侧窗全部保留
@@ -27196,7 +27202,8 @@
         }
         P(new THREE.BoxGeometry(L * 1.01, .012, Wd * 1.01), oneMat(new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .2, depthWrite: false })), 0, .008, 0);
         box(L * .98, .06, Wd * .92, paintDim, 0, y0 + .03, 0);                                   // 地板
-        if (shape === 'sports') {                                                   // 跑车圆弧黑顶：横向拱起、纵向轻微鼓面，不再是一块方盒盖板
+        let sportsRoofPivot = null, sportsGlassPivot = null, sportsRoofMesh = null;   // 跑车敞篷机构：顶棚 / 后风挡枢轴（收起顺序：后玻璃摆正下沉 → 顶棚后移 → 下沉）
+        if (shape === 'sports') {                                                   // 跑车圆弧黑顶：横向拱起、纵向轻微鼓面；整块顶棚可收起（后移 + 下沉）
           const rp = [], ri = [], nx = 12, nz = 18;
           for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
             const u = i / nx, v = j / nz * 2 - 1;
@@ -27205,7 +27212,9 @@
           for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = i * (nz + 1) + j, b = a + nz + 1; ri.push(a, b, a + 1, b, b + 1, a + 1); }
           const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setIndex(ri); rg.computeVertexNormals();
           const roofMat = oneMat(new THREE.MeshStandardMaterial({ color: new THREE.Color(toneHex), metalness: .38, roughness: .28, side: THREE.DoubleSide })); roofMat.twoTonePaintId = e.id;   // 车顶跟随拼色取色器
-          const roof = new THREE.Mesh(rg, roofMat); roof.castShadow = roof.receiveShadow = true; grp.add(roof);
+          const roofPivot = new THREE.Group(); roofPivot.position.set(PR.cRR, 0, 0); grp.add(roofPivot);
+          const roof = new THREE.Mesh(rg, roofMat); roof.position.set(-PR.cRR, 0, 0); roof.castShadow = roof.receiveShadow = true; roofPivot.add(roof);
+          sportsRoofPivot = roofPivot; sportsRoofMesh = roof;
         } else if (shape === 'fire') {                                                              // 消防车：低驾驶室顶 + 高罐体顶两级车顶，不再用一整块高顶板盖住驾驶室
           box(PR.cFR - cabBackX, .06, Wd * .92, paint, (PR.cFR + cabBackX) / 2, cabTop + .02, 0);
           box(cabBackX - PR.cRR, .06, Wd * .92, paint2s, (cabBackX + PR.cRR) / 2, top + .02, 0);   // 高罐体顶用双面车漆：货箱内不再另铺顶板，从后门看进去顶部就是车顶内壁
@@ -27231,7 +27240,30 @@
             pv.traverse(o => { if (o.isMesh) { o.userData.door = d; o.userData.pick3d = { kind: 'extra', id: e.id }; } });
             doors.push(d);
           });
-        } else if (shape !== 'fire') quad([[PR.cR, belt - .06], [PR.cR - .02, belt], [PR.cRR, top - .03], [PR.cRR, top]], wind, -glassZ, glassZ); // 后窗（消防车是封闭厢体，不画后窗）
+        } else if (shape !== 'fire') {                                              // 后窗（消防车是封闭厢体，不画后窗）
+          const wp = [[PR.cR, belt - .06], [PR.cR - .02, belt], [PR.cRR, top - .03], [PR.cRR, top]];
+          if (shape === 'sports') {                                                 // 跑车后风挡：下沿铰接，收起时绕铰点向前倒平，铺在后甲板上
+            const gp = new THREE.Group(); gp.position.set(PR.cR, belt, 0); grp.add(gp);
+            const gg = quad(wp, wind, -glassZ, glassZ);
+            grp.remove(gg); gg.position.set(-PR.cR, -belt, 0); gp.add(gg);
+            sportsGlassPivot = gp;
+          } else quad(wp, wind, -glassZ, glassZ);
+        }
+        if (shape === 'sports' && sportsRoofPivot) {                                // 敞篷机构：后玻璃先向前倒平并下沉，顶棚再后移、最后沉到腰线以下
+          const roofPart = { kind: 'car', carId: e.id, part: 'roofOpen', field: 'roofOpen', open: !!e.roofOpen, cur: e.roofOpen ? 1 : 0, label: ['顶棚', 'the roof'] };
+          const gFall = Math.PI / 2 - Math.atan2(PR.cRR - PR.cR, top - .03 - belt);   // 后风挡由原倾角向前倒到水平所需角度
+          roofPart.stow = p => {
+            const cl = v => v < 0 ? 0 : v > 1 ? 1 : v;
+            const gF = cl(p / .34), gD = cl((p - .34) / .16);                      // 0~.34 后风挡绕下沿向前倒平，随后下沉藏进后舱
+            const rA = cl((p - .52) / .26), rB = cl((p - .78) / .22);              // .52~.78 顶棚后移，.78~1 沉到腰线以下（车身侧板完全挡住，不再露边）
+            if (sportsGlassPivot) { sportsGlassPivot.rotation.z = -gFall * gF; sportsGlassPivot.position.set(PR.cR, belt - .12 * gD, 0); sportsGlassPivot.visible = p < .97; }   // 收到底后后风挡整块隐去，不再从门洞 / 敞篷口露出玻璃板
+            sportsRoofPivot.position.x = PR.cRR - .66 * rA;
+            sportsRoofPivot.position.y = -.60 * rB;
+            sportsRoofMesh.visible = p < .97;                                     // 顶棚收到底后整块隐藏：停在腰线高度会被门洞上沿挡出一横黑条，隐藏后敞篷口干净通透
+          };
+          sportsRoofMesh.userData.door = roofPart; sportsRoofMesh.userData.pick3d = { kind: 'extra', id: e.id };
+          doors.push(roofPart);
+        }
 
         // 座舱：地毯 / 前排座椅 / 后排长椅 / 仪表台 / 中控屏 / 方向盘（从门窗洞可见）
         // 座舱高度随驾驶室高度（门高 doorH）缩放：消防车 3.3m 高驾驶室座椅 / 中控台自然抬高，不能一律压在地板上
@@ -27610,7 +27642,7 @@
           [-1, 1].forEach(sd => {
             box(.045, top - belt + .035, .045, twoTone, -L * .43, belt + (top - belt) / 2 - .008, sd * Wd * .38);   // 细斜立柱
             box(.035, .09, .018, twoTone, -L * .44, top + .02, sd * Wd * .505);          // 端板
-            box(L * .22, .045, Wd * .12, twoToneDim, -L * .01, y0 + .075, sd * halfW);   // 侧裙
+            box(L * .22, .05, Wd * .03, twoToneDim, -L * .01, y0 + .025, sd * (halfW + .002));   // 侧裙：压到车身最下沿，顶边与车门下沿齐平，不再横切门板
             box(.16, .07, .018, twoTone, L * .47, y0 + (belt - y0) * .62, sd * (halfW + .006));   // 前翼进气口
             [-1, 1].forEach(q => pipe(.045, .12, mat('#2f363c', { metalness: .75, roughness: .25 }), -L * .485, y0 + .075, sd * (Wd * .20 + q * .07), Math.PI / 2));   // 四出排气
           });
@@ -32770,7 +32802,7 @@
         walkTip.textContent = h.carWin
           ? (touchWalk ? tr(`点按按钮${h.carWin.open ? '升起' : '降下'}${h.carWin.label[0]}`, `Tap to ${h.carWin.open ? 'raise' : 'lower'} ${h.carWin.label[1]}`) : tr(`E 按钮${h.carWin.open ? '升起' : '降下'}${h.carWin.label[0]}${seatLb ? ` · F 上车${seatLb[0]}` : ''}`, `E to ${h.carWin.open ? 'raise' : 'lower'} ${h.carWin.label[1]}${seatLb ? ` · F to get in (${seatLb[1]})` : ''}`))
           : h.door.kind === 'car'
-            ? (touchWalk ? tr(`点按门把手${h.door.open ? '关上' : '打开'}${h.door.label[0]}`, `Tap the handle to ${h.door.open ? 'close' : 'open'} ${h.door.label[1]}`) : tr(`E 门把手${h.door.open ? '关上' : '打开'}${h.door.label[0]}${seatLb ? ` · F 上车${seatLb[0]}` : ''}`, `E at the handle to ${h.door.open ? 'close' : 'open'} ${h.door.label[1]}${seatLb ? ` · F to get in (${seatLb[1]})` : ''}`))
+            ? (touchWalk ? tr(`点按${h.door.open ? '关上' : '打开'}${h.door.label[0]}`, `Tap to ${h.door.open ? 'close' : 'open'} ${h.door.label[1]}`) : tr(`E ${h.door.open ? '关上' : '打开'}${h.door.label[0]}${seatLb ? ` · F 上车${seatLb[0]}` : ''}`, `E to ${h.door.open ? 'close' : 'open'} ${h.door.label[1]}${seatLb ? ` · F to get in (${seatLb[1]})` : ''}`))
             : h.door.auto ? tr('自动感应门（走近自动开合）', 'Automatic door (opens as you approach)')
               : h.door.lift ? (touchWalk ? tr('点电梯门开关（稍后自动关）', 'Tap elevator door; auto-closes') : tr('点 / E 开电梯门（稍后自动关）', 'Tap / E to open; auto-closes'))
                 : touchWalk ? (h.door.win ? tr('点窗开关', 'Tap to toggle') : tr('点门开关', 'Tap to toggle')) : (h.door.win ? tr('E 开关窗', 'Press E to toggle') : tr('E 开关门', 'Press E to toggle'));
@@ -32979,7 +33011,7 @@
           const two = !!(p.tph || p.oz);                                                  // 两段式：前半程先离框（天窗升起 / 侧滑门向外），后半程再平移（天窗前移 / 侧滑门后滑）
           const k = two ? Math.max(0, d.cur * 2 - 1) : d.cur, r = two ? Math.min(1, d.cur * 2) : d.cur;
           p.g.position.set(p.px + p.ax * p.dist * k, (p.ay || 0) * r, p.pz + (p.az || 0) * p.dist * k + (p.oz || 0) * r);
-        }); else if (d.slat) d.grp.scale.y = Math.max(.02, d.cur); else if (d.fold) d.parts.forEach(p => p.g.rotation.y = p.a * d.cur); else d.pivot.rotation[d.axis || 'y'] = d.cur;
+        }); else if (d.slat) d.grp.scale.y = Math.max(.02, d.cur); else if (d.fold) d.parts.forEach(p => p.g.rotation.y = p.a * d.cur); else if (d.stow) d.stow(d.cur); else d.pivot.rotation[d.axis || 'y'] = d.cur;
       });   // slide = 平移门（电梯门双扇同步 / 轿车天窗两段式 / 面包车侧滑门先外后后）/ slat = 卷帘门向上卷收 / fold = 折叠门折起 / axis:z = 轿车机盖与尾门绕横轴掀起
       gateArms.forEach(g => { const tg = g.open ? g.a1 : g.a0; g.cur += (tg - g.cur) * Math.min(1, dt * 4); if (g.pivot) g.pivot.rotation.z = g.cur; g.syncCol?.(g.cur); });   // 道闸机闸杆升降动画与碰撞同步：落下 0 → 抬起 +1.35rad（向上）
       parkAnims.forEach(a => { const tg = a.open ? 1 : 0; a.cur += (tg - a.cur) * Math.min(1, dt * 5); a.apply(a.cur); a.syncCol?.(a.cur); });   // 停车场配套：升降柱上下 / 伸缩门收拢展开，碰撞体随动画同步
