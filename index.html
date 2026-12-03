@@ -27134,11 +27134,10 @@
               let wx1 = sx0 - .08 - wGap;
               for (let i = 0; i < 2; i++) { const wx0 = wx1 - wW; if (wW > .25) winRects.push(hole([[wx0, winY0], [wx1, winY0], [wx1, winY1], [wx0, winY1]])); wx1 = wx0 - wGap; }
             }
-          } else if (shape === 'sports') {                                        // 跑车后排侧窗：长楔形、顶边顺着溜背收低向前抬，前端贴门后端、向后越收越窄（沿 C 柱前倾），深色内饰前也清晰可见
-            const roofAt = x => x >= PR.cRR ? top : top - (PR.cRR - x) * (top - belt) / Math.max(.01, PR.cRR - PR.cR);
-            const wx1 = doorRear - .06, wx0 = PR.cRR - L * .08;
-            const wBot = belt + .03, wTopF = top - .05, wTopR = roofAt(wx0) - .04;
-            if (wx1 - wx0 > .30 && wTopR > wBot + .08) winRects.push(hole([[wx0, wBot], [wx1, wBot], [wx1, wTopF], [wx0, wTopR]]));
+          } else if (shape === 'sports') {                                        // 跑车后排侧窗：合并成整块梯形窗，后缘沿溜背斜线收尖，顶边与前门玻璃齐高并拉平，前缘停在车门后柱
+            const wxRear = PR.cR + .14, wxKnee = PR.cRR + .01, wxFront = doorRear - .04;
+            const wBot = belt + .035, wTop = belt + winH * .98 + .01;             // 上沿对齐前门玻璃顶端，不再比前窗矮一截
+            if (wxFront - wxRear > .30 && wTop - wBot > .20) winRects.push(hole([[wxRear, wBot], [wxFront, wBot], [wxFront, wTop], [wxKnee, wTop]]));
           } else if (x1 - x0 > .25) winRects.push(hole([[x0, belt + .03], [x1, belt + .03], [x1, top - .10], [x0, top - .10]]));
         }
         if (shape === 'fire') {                                                     // 消防车：侧板挖出 3 个器材舱口，舱门上翻后能直接看到舱内器材架
@@ -27639,12 +27638,9 @@
           gatePivot.rotation.z = gate.cur;
           gatePivot.traverse(o => { if (o.isMesh) { o.userData.door = gate; o.userData.pick3d = { kind: 'extra', id: e.id }; } });
           doors.push(gate);
-        } else if (shape === 'sports') {                                          // 跑车：拼色侧裙 / 四出排气 / 薄尾翼 / 前翼进气
+        } else if (shape === 'sports') {                                          // 跑车：拼色侧裙 / 四出排气 / 前翼进气（尾翼改挂在后备箱盖上，见 trunkPivot）
           box(L * .06, .075, Wd * 1.00, twoToneDim, -L * .47, y0 + .055, 0);   // 尾部扩散器
-          box(L * .075, .035, Wd * 1.00, twoTone, -L * .44, top + .012, 0);              // 薄尾翼，不再是一块粗厚板
           [-1, 1].forEach(sd => {
-            box(.045, top - belt + .035, .045, twoTone, -L * .43, belt + (top - belt) / 2 - .008, sd * Wd * .38);   // 细斜立柱
-            box(.035, .09, .018, twoTone, -L * .44, top + .02, sd * Wd * .505);          // 端板
             box(L * .22, .05, Wd * .03, twoToneDim, -L * .01, y0 + .025, sd * (halfW + .002));   // 侧裙：压到车身最下沿，顶边与车门下沿齐平，不再横切门板
             box(.16, .07, .018, twoTone, L * .47, y0 + (belt - y0) * .62, sd * (halfW + .006));   // 前翼进气口
             [-1, 1].forEach(q => pipe(.045, .12, mat('#2f363c', { metalness: .75, roughness: .25 }), -L * .485, y0 + .075, sd * (Wd * .20 + q * .07), Math.PI / 2));   // 四出排气
@@ -27911,6 +27907,15 @@
           const lidMat = shape === 'sports' ? uTone(mat(toneHex, { metalness: .35, roughness: .32 })) : paint;   // 跑车短尾盖与后翼同为拼色，随取色器实时换色
           const tp = new THREE.Mesh(new THREE.BoxGeometry(lidLen, .04, halfW * 2), lidMat); tp.position.set(-lidLen / 2, 0, 0); tp.castShadow = tp.receiveShadow = true; trunkPivot.add(tp);   // 盖板与侧板尾板平台齐平，盖住行李厢开口
           [-1, 1].forEach(sl => { const ln = new THREE.Mesh(new THREE.BoxGeometry(lidLen * .9, .008, .018), shape === 'sports' ? dark : paintDim); ln.position.set(-lidLen / 2, .006, sl * Wd * .22); trunkPivot.add(ln); });   // 尾盖纵筋
+          if (shape === 'sports') {                                               // 跑车短支架小尾翼：刀片只离盖面约 5cm，两根短支架落在尾盖上，无端板、随盖开合
+            const spX = -lidLen * .72, spBaseY = .02, spRise = .05, spW = Wd * .88, spBladeY = spBaseY + spRise + .0125;
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(L * .07, .025, spW), lidMat);
+            blade.position.set(spX, spBladeY, 0); blade.rotation.z = -.06; blade.castShadow = true; trunkPivot.add(blade);
+            [-1, 1].forEach(sd => {
+              const post = new THREE.Mesh(new THREE.BoxGeometry(.03, spRise, .035), lidMat);
+              post.position.set(spX, spBaseY + spRise / 2, sd * Wd * .32); trunkPivot.add(post);
+            });
+          }
           const trunk = { kind: 'car', carId: e.id, part: 'trunk', field: 'trunk', axis: 'z', open: !!e.trunk, cur: e.trunk ? 1 : 0, a0: 0, a1: -.95, pivot: trunkPivot, label: ['后备箱门', 'the trunk'] };
           trunkPivot.traverse(o => { if (o.isMesh) { o.userData.door = trunk; o.userData.pick3d = { kind: 'extra', id: e.id }; } });
           doors.push(trunk);
