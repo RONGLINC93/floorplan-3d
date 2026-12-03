@@ -208,9 +208,20 @@
       border-top: 1px dashed var(--line)
     }
 
+    /* 2D / 3D 切换与鸟瞰 / 漫游相邻成组，两组外框等高（.seg 的 padding 为 3px） */
+    #viewBar {
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    #viewBar #modes3d {
+      padding: 3px
+    }
+
     /* 宽屏：视图切换居中于主栏，仿设计软件标题栏 */
     @media (min-width:1300px) {
-      header #viewSeg {
+      header #viewBar {
         position: absolute;
         left: 50%;
         top: 8px;
@@ -2275,10 +2286,25 @@
       color: #fff
     }
 
-    /* 全屏按钮：描边白底强调样式（原先写在内联 style 里，现统一到样式表） */
+    /* 全屏按钮：描边白底强调样式（原先写在内联 style 里，现统一到样式表）；padding 与相邻 .grp 外壳对齐 */
     #fullscreen {
       border: 1px solid var(--line);
-      background: #fff
+      background: #fff;
+      padding: 8px 9px
+    }
+
+    /* 顶栏第一行各按钮组统一外壳高度 */
+    header > #editGrp,
+    header > #langSel {
+      padding: 3px
+    }
+
+    /* 右上角横屏 / 工具组：内部按钮默认隐藏，整壳跟着隐藏，避免宽屏出现空壳 */
+    #topRightGrp {
+      display: none;
+      order: 5;
+      margin-left: auto;
+      padding: 3px
     }
 
     .menu-pop {
@@ -2736,7 +2762,7 @@
       display: none
     }
 
-    /* ---------- 触屏：加大点击区域 ---------- */
+    /* ---------- 触屏：按钮高度与桌面端保持一致（不额外加大） ---------- */
     @media (pointer:coarse) {
       body {
         font-size: 14px
@@ -2770,9 +2796,10 @@
       }
 
       .btn {
-        padding: 8px 12px;
-        min-height: 38px;
-        border-radius: 8px
+        padding: 5px 9px;
+        min-height: 0;
+        border-radius: 6px;
+        font-size: 13px
       }
 
       .seg .btn,
@@ -2999,7 +3026,7 @@
         font-size: 13px
       }
 
-      #viewSeg {
+      #viewBar {
         order: 3
       }
 
@@ -3007,24 +3034,21 @@
         display: none
       }
 
-      #landscapeBtn {
-        order: 5;
-        margin-left: auto;
-        border: 1px solid var(--line);
-        background: #fff
+      #topRightGrp {
+        display: flex;
+        padding: 2px
       }
 
-      #landscapeBtn.on {
-        background: var(--ink);
-        color: #fff
+      #topRightGrp .btn {
+        width: 34px;
+        height: 30px;
+        padding: 0;
+        font-size: 0;
+        gap: 0;
+        justify-content: center
       }
 
-      #mobileMore {
-        order: 6;
-        border: 1px solid var(--line);
-        background: #fff
-      }
-
+      #landscapeBtn.on,
       #mobileMore.on {
         background: var(--ink);
         color: #fff
@@ -3301,8 +3325,12 @@
       }
     }
 
-    /* 横屏按钮：触屏设备（pointer:coarse 且无 hover）恒显示，需在窄屏规则之后声明 */
+    /* 横屏按钮：触屏设备（pointer:coarse 且无 hover）恒显示，需在窄屏规则之后声明；外壳同步显示 */
     @media (pointer:coarse) and (hover:none) {
+      #topRightGrp {
+        display: flex
+      }
+
       #landscapeBtn {
         display: inline-flex
       }
@@ -3328,12 +3356,33 @@
       }
 
       .menu summary,
-      #quickSave,
-      #landscapeBtn,
-      #mobileMore {
+      #quickSave {
         padding: 6px 8px;
         min-height: 34px;
         font-size: 12px
+      }
+
+      /* 与视图切换 / 鸟瞰漫游外壳等高（36px），纯图标：按钮套在 #topRightGrp 壳内 */
+      #topRightGrp .btn {
+        width: 34px;
+        height: 30px;
+        padding: 0;
+        font-size: 0;
+        gap: 0;
+        justify-content: center
+      }
+
+      #viewBar #modes3d {
+        padding: 2px
+      }
+
+      #modes3d .btn {
+        width: 34px;
+        height: 30px;
+        padding: 0;
+        font-size: 0;
+        gap: 0;
+        justify-content: center
       }
 
       #viewSeg {
@@ -3400,10 +3449,16 @@
           尺寸单位 mm</span>
       </div>
       <div class="spacer"></div>
-      <div class="grp seg" id="viewSeg" title="切换 2D / 3D (T)" data-en-title="Switch 2D / 3D (T)">
-        <span class="pill"></span>
-        <button class="btn" data-view="2d" data-short="2D" data-en="2D Plan">2D 平面</button>
-        <button class="btn" data-view="3d" data-short="3D" data-en="3D Scene">3D 场景</button>
+      <div id="viewBar">
+        <div class="grp seg" id="viewSeg" title="切换 2D / 3D (T)" data-en-title="Switch 2D / 3D (T)">
+          <span class="pill"></span>
+          <button class="btn" data-view="2d" data-short="2D" data-en="2D Plan">2D 平面</button>
+          <button class="btn" data-view="3d" data-short="3D" data-en="3D Scene">3D 场景</button>
+        </div>
+        <div class="grp only3d" id="modes3d">
+          <button class="btn on" data-mode="orbit" data-en="Orbit"><i data-lucide="orbit"></i>鸟瞰</button>
+          <button class="btn" data-mode="walk" data-en="Walk"><i data-lucide="footprints"></i>漫游</button>
+        </div>
       </div>
       <div class="spacer"></div>
       <div id="subbar">
@@ -3485,10 +3540,6 @@
           <button class="btn" id="wallFree" title="自由：绘制与拖动可任意方向；按住 Shift 临时锁水平 / 垂直"><i
               data-lucide="pencil-line"></i>自由</button>
         </div>
-        <div class="grp only3d" id="modes3d">
-          <button class="btn on" data-mode="orbit" data-en="Orbit"><i data-lucide="orbit"></i>鸟瞰</button>
-          <button class="btn" data-mode="walk" data-en="Walk"><i data-lucide="footprints"></i>漫游</button>
-        </div>
         <div class="grp only3d">
           <button class="btn" id="vIso" data-en="Iso"><i data-lucide="rotate-3d"></i>斜视</button>
           <button class="btn" id="vTop" data-en="Top"><i data-lucide="eye"></i>俯视</button>
@@ -3509,11 +3560,13 @@
         <button class="btn chip" data-lang="en" title="English">EN</button>
       </div>
       <button class="btn" id="fullscreen" title="全屏 (Shift+F)"><i data-lucide="maximize"></i>全屏</button>
-      <button class="btn touch-only" id="landscapeBtn" title="切换横屏（锁定屏幕方向，再点恢复竖屏）"
-        data-en-title="Switch to landscape (lock orientation; tap again to restore portrait)" data-en="Landscape"><i
-          data-lucide="rotate-cw"></i>横屏</button>
-      <button class="btn mobile-only" id="mobileMore" aria-expanded="false" data-en="More"><i
-          data-lucide="ellipsis"></i>工具</button>
+      <div class="grp" id="topRightGrp">
+        <button class="btn touch-only" id="landscapeBtn" title="切换横屏（锁定屏幕方向，再点恢复竖屏）"
+          data-en-title="Switch to landscape (lock orientation; tap again to restore portrait)" data-en="Landscape"><i
+            data-lucide="rotate-cw"></i>横屏</button>
+        <button class="btn mobile-only" id="mobileMore" aria-expanded="false" data-en="More"><i
+            data-lucide="ellipsis"></i>工具</button>
+      </div>
       <div class="mobile-break" aria-hidden="true"></div>
       <input type="file" id="fileIn" accept=".json,application/json" hidden>
     </header>
