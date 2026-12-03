@@ -13,6 +13,7 @@ BASE = Path(__file__).resolve().parent
 WWW = BASE if (BASE / "index.html").exists() else BASE / "www"
 LIBS = WWW / "libs"
 DATA_DIR = BASE / "plans"          # 可被 --data-dir 覆盖
+SETTINGS_NAME = "_settings.json"   # 应用设置（与方案同目录，方案列表里不显示）
 
 CTYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
           ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -111,10 +112,19 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if self._static(path):
             return
+        if path == "/api/settings":
+            try:
+                data = json.loads((DATA_DIR / SETTINGS_NAME).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                data = {}
+            self._reply(200, data if isinstance(data, dict) else {})
+            return
         if path == "/api/plans":
             DATA_DIR.mkdir(parents=True, exist_ok=True)
             items = []
             for f in DATA_DIR.glob("*.json"):
+                if f.name == SETTINGS_NAME:
+                    continue
                 try:
                     st = f.stat()
                 except OSError:
@@ -149,6 +159,29 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         path = urlsplit(self.path).path
+        if path == "/api/settings":
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                n = 0
+            if n <= 0 or n > 64 * 1024:
+                self._reply(400, {"detail": "请求体大小异常"}); return
+            try:
+                data = json.loads(self.rfile.read(n).decode("utf-8"))
+            except Exception:
+                self._reply(400, {"detail": "请求体不是合法 JSON"}); return
+            if not isinstance(data, dict):
+                self._reply(400, {"detail": "设置数据格式不正确"}); return
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            f = DATA_DIR / SETTINGS_NAME
+            try:
+                with _plan_lock(f):
+                    tmp = f.with_suffix(".json.tmp")
+                    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+                    tmp.replace(f)
+            except OSError:
+                self._reply(500, {"detail": "设置写入失败（磁盘 / 权限）"}); return
+            self._reply(200, {"ok": True}); return
         if not path.startswith("/api/plans/"):
             self._reply(404, {"detail": "接口不存在"}); return
         thumbnail = path.endswith("/thumbnail")

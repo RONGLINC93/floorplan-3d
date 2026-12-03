@@ -1891,6 +1891,100 @@
       margin-top: 14px
     }
 
+    /* 设置弹窗：对象列表悬停高亮等偏好 */
+    #setMask {
+      position: fixed;
+      inset: 0;
+      background: rgba(40, 30, 20, .35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 70
+    }
+
+    #setMask.open {
+      display: flex
+    }
+
+    #setBox {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+      width: min(380px, 92vw);
+      box-shadow: 0 18px 50px rgba(40, 30, 20, .2)
+    }
+
+    #setBox h3 {
+      margin: 0 0 2px;
+      font-size: 14px
+    }
+
+    #setSub {
+      color: var(--muted);
+      font-size: 11.5px;
+      line-height: 1.5;
+      margin-bottom: 12px
+    }
+
+    .set-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--paper)
+    }
+
+    .set-row label {
+      font-size: 12.5px;
+      font-weight: 600
+    }
+
+    .set-color {
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    #setHiColor {
+      width: 36px;
+      height: 26px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer
+    }
+
+    #setHiHex {
+      min-width: 62px;
+      font: 600 11.5px ui-monospace, SFMono-Regular, Consolas, monospace;
+      letter-spacing: .3px;
+      color: var(--ink)
+    }
+
+    #setDemo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 10px;
+      padding: 5px 12px;
+      border: 1.5px dashed currentColor;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 600
+    }
+
+    #setFoot {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 14px
+    }
+
     .btn.primary {
       background: var(--accent);
       border-color: var(--accent);
@@ -1952,11 +2046,6 @@
     /* 左下比例尺 / 右下缩放条在 3D 下也显示；右上旋转罗盘只用于 2D 平面，3D 下仍隐藏 */
     body.m3d #zoomPad {
       display: flex !important
-    }
-
-    /* 3D 预览：右侧只留属性面板，整条隐藏「对象列表 / 属性」选项夹 */
-    body.m3d.m3dprev #rightTabs {
-      display: none !important
     }
 
     .only2d,
@@ -3591,6 +3680,7 @@
             </div>
           </details>
           <button class="btn" id="quickSave" title="保存方案 (Ctrl+S)" data-en="Save"><i data-lucide="save"></i>保存</button>
+          <button class="btn" id="settingsBtn" title="设置：对象列表悬停高亮颜色等" data-en-title="Settings: object list hover highlight colour and more" data-en="Settings"><i data-lucide="settings"></i>设置</button>
         </div>
         <div class="grp" id="paneBtns">
           <button class="btn chip" id="tgLib" data-en="◧ Library"><i data-lucide="panel-left"></i>库</button>
@@ -5642,10 +5732,14 @@
     let state = fixState(blankState());            // 启动即空白方案；持久化走「文件 ▾ → 保存方案」
     window.stateRev = 1;                           // 方案数据版本号：凡是改变 state 的入口（mutate / commit / undo / redo）都要 bump；View3D.sync 用它代替每帧全量 JSON 签名比对。太阳能路灯充放电、信号灯轮播等每 0.5s 的状态字段变化刻意不 bump（视觉由 applyLight / updateSolarVisuals 直改，不需要重建建筑）
     const ui = {
-      tool: 'select', drawTool: 'select', wallFree: false, sel: null, multi: [], mq: null, mA: null, mCur: null, dimA: null, dimCur: null, railA: null, railCur: null, beamA: null, beamCur: null, slabA: null, slabCur: null, parapetA: null, parapetCur: null, canopyA: null, canopyCur: null, rectA: null, rectCur: null, rectKind: null,
+      tool: 'select', drawTool: 'select', wallFree: false, sel: null, multi: [], mq: null, mA: null, mCur: null, dimA: null, dimCur: null, railA: null, railCur: null, beamA: null, beamCur: null, slabA: null, slabCur: null, parapetA: null, parapetCur: null, canopyA: null, canopyCur: null, rectA: null, rectCur: null, rectKind: null, objHover: null,
       rotBase: null, rotSnap: null, rotBefore: null, rotCur: null, rotAngle: 0, rotPick: false, rotMode: null, gizmoHover: null, pitches: null, pitchNow: 0,
       layers: { dims: true, labels: true, furn: true, links: false, lightRadius: false, grid: false, axis: true, bearing: false, wallSnap: true, notes: true, ghost: true, ghostUp: false, slab: true }
     };
+    /* 对象列表悬停高亮颜色：设置弹窗里可改，存服务器（plans/_settings.json），本机 localStorage 只做离线缓存 */
+    const HI_COLOR_KEY = 'huxing-hi-color', HI_COLOR_DEF = '#b5653a';
+    let hiColor = (() => { try { const v = localStorage.getItem(HI_COLOR_KEY); return /^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : HI_COLOR_DEF; } catch (e) { return HI_COLOR_DEF; } })();
+    const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
     /* 图层开关与「直角 / 自由」随方案保存：存到服务器（方案 JSON 的 layers / wallFree 字段），打开方案时还原 */
     function applyLayers(s) {
       const ly = s && s.layers && typeof s.layers === 'object' ? s.layers : null;
@@ -10832,6 +10926,16 @@
         s += `<rect x="${mx}" y="${my}" width="${Math.abs(a.x1 - a.x0)}" height="${Math.abs(a.y1 - a.y0)}" fill="#2f5d62" fill-opacity=".06"
         stroke="#2f5d62" stroke-width="1.2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
       }
+      const hv = ui.objHover;                                        // 对象列表悬停：橙色虚线框标出画板上对应对象（只作定位提示，不改变选中）
+      if (hv && !(ui.sel && ui.sel.kind === hv.kind && String(ui.sel.id) === String(hv.id))
+        && !ui.multi.some(m => m.kind === hv.kind && String(m.id) === String(hv.id))) {
+        const b = objBBox({ kind: hv.kind, id: hv.id });
+        if (b) {
+          const p = 6 * k, x = b[0] - p, y = b[1] - p, w = b[2] - b[0] + p * 2, h = b[3] - b[1] + p * 2;
+          s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${hexA(hiColor, .10)}" stroke="${hiColor}" stroke-width="1.6" stroke-dasharray="7 4" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+          if (hv.name) s += `<text x="${x}" y="${y - 8 * k}" font-size="${12 * k}" fill="${hiColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${esc(hv.name)}</text>`;
+        }
+      }
       if (ui.multi.length) {                                         // 多选：逐个描边 + 整体虚线框
         let mx0 = Infinity, my0 = Infinity, mx1 = -Infinity, my1 = -Infinity;
         ui.multi.forEach(it => {
@@ -15532,8 +15636,8 @@
         if (!entering3D) {                                        // 仅进入 3D 那一次同步不动预览态；入场动画期间用户点击也要即时生效
           m3dPreview = t !== 'draw';
           toolBefore3D = t === 'draw' ? 'draw' : (toolBefore3D === 'measure' ? 'measure' : 'select');   // 统一模式：3D 内切换即改写保存的模式，返回 2D 按它还原
-          document.body.classList.toggle('m3dprev', m3dPreview);  // 预览整条隐藏选项夹（同步生效，无延迟）
-          setRightTab(m3dPreview ? 'prop' : 'obj');
+          document.body.classList.toggle('m3dprev', m3dPreview);  // 预览态标记（右侧对象列表 / 属性与 2D 一致，照常显示）
+          if (!m3dPreview) setRightTab('obj');                    // 预览保留当前页签，切回设计默认对象列表
           $('#tip').textContent = m3dPreview ? TIP3DPREV() : TIPS()['3d'];
         }                                                        // 进入 3D 不重置子工具：2D 选的「移动」/ 建筑工具带进 3D
       }
@@ -18727,7 +18831,7 @@
         m3dPreview = toolBefore3D !== 'draw';                            // 入场动画期间若切换过模式，以最后一次选择为准
         document.body.classList.toggle('m3dprev', m3dPreview);
         if (m3dPreview) setLibTab('furn');          // 仅预览态回到家具 / 房间列表；设计态保留用户当前选项夹
-        setRightTab(m3dPreview ? 'prop' : 'obj');    // 设计态默认对象列表；预览只留属性页
+        if (!m3dPreview) setRightTab('obj');         // 设计态默认对象列表；预览保留 2D 当前页签，对象列表 / 属性都可切换
         const hasDoors = state.openings.some(o => o.kind === 'door' && openingWallGeom(o.wall)) || DOORS.some((d, i) => !bopenRemoved('d' + i) && !bopenOnDeadWall('d' + i));
         if (m3dPreview) toast(tr('3D 预览模式：可点门窗开合、点房间查看；家具编辑请切「设计」', '3D preview: click doors / windows & rooms; switch to "Design" to edit furniture'));
         if (!m3dPreview && hasDoors && !setView.doorTipShown) { setView.doorTipShown = true; toast(tr('小提示：点击门即可开门 / 关门', 'Tip: click a door to open / close')); }
@@ -18739,7 +18843,7 @@
         drawToolBefore3D = null;
         m3dPreview = false;
         if (window.View3D?.getAllFloors?.()) window.View3D.setAllFloors(false, false);   // 退出 3D 时收起整栋视图，回到当前层
-        document.body.classList.remove('m3dprev', 'm3d');   // 恢复 2D：显示右侧选项夹
+        document.body.classList.remove('m3dprev', 'm3d');   // 恢复 2D：清掉 3D 预览标记
         renderFloorBar();
         setTool(back);   // 不等 3D 退出动画结束就同步模式，避免先看到预览再跳设计
         await window.View3D.exit(); applyView();
@@ -18852,6 +18956,7 @@
       const o = $('#paneObj'), p = $('#paneProp');
       if (!o || !p) return;
       o.hidden = k !== 'obj'; p.hidden = k !== 'prop';
+      if (k !== 'obj') setObjHover(null);                        // 切走对象列表：清掉画板上的悬停高亮
       document.querySelectorAll('#rightTabs [data-rt]').forEach(b => b.classList.toggle('on', b.dataset.rt === k));
     }
     $('#rightTabs')?.addEventListener('click', e => {
@@ -19142,6 +19247,26 @@
       panel.querySelectorAll('h4[data-objgrp]').forEach(h => h.onclick = () => { const k = h.dataset.objgrp; objGroupCollapsed[k] = !objGroupCollapsed[k]; renderObjList(); });
       $('#objHead').onclick = () => { objCollapsed = !objCollapsed; renderObjList(); };   // 点标题收起 / 展开
     }
+    function setObjHover(kind, id, name) {                          // 对象列表悬停 → 画板 / 3D 高亮对应对象（只定位，不改变选中）
+      const h = ui.objHover;
+      if (!kind) { if (!h) return; ui.objHover = null; }
+      else {
+        if (h && h.kind === kind && String(h.id) === String(id)) { if (name && h.name !== name) h.name = name; return; }
+        ui.objHover = { kind, id, name: name || '' };
+      }
+      renderSel();                                                  // 2D 立即重绘；3D 由主循环的 updateHi 读取 ui.objHover 自动跟进
+    }
+    $('#objPanel')?.addEventListener('mouseover', e => {            // 事件委托：列表重绘后无需重新绑定
+      const b = e.target.closest('button[data-kind]'); if (!b) return;
+      setObjHover(b.dataset.kind, b.dataset.oid, b.querySelector('span')?.textContent || '');
+    });
+    $('#objPanel')?.addEventListener('mouseout', e => {             // 离开条目（不是移到同一行的子元素）即取消高亮
+      const b = e.target.closest('button[data-kind]'); if (!b) return;
+      const to = e.relatedTarget;
+      if (to && b.contains(to)) return;
+      setObjHover(null);
+    });
+    $('#objPanel')?.addEventListener('mouseleave', () => setObjHover(null));
     $('#objSearch')?.addEventListener('input', e => {
       objQuery = e.target.value;
       $('#objSearchClear').hidden = !objQuery;
@@ -19366,6 +19491,72 @@
         input.focus(); input.select();
       });
     }
+
+    /* ======================= 设置弹窗：外观 / 交互偏好 ======================= */
+    function settingsMask() {
+      let mask = $('#setMask');
+      if (!mask) {
+        mask = document.createElement('div'); mask.id = 'setMask';
+        mask.innerHTML = `<div id="setBox" role="dialog" aria-modal="true"><h3 id="setTitle"></h3><div id="setSub"></div>
+          <div class="set-row"><label for="setHiColor" id="setHiLabel"></label><div class="set-color"><input type="color" id="setHiColor"><code id="setHiHex"></code></div></div>
+          <div id="setDemo"></div>
+          <div id="setFoot"><button class="btn" id="setReset"></button><button class="btn primary" id="setClose"></button></div></div>`;
+        document.body.appendChild(mask);
+        mask.addEventListener('pointerdown', e => { if (e.target === mask) mask.classList.remove('open'); });   // 点遮罩关闭（不涉及数据，无需确认）
+        mask.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); mask.classList.remove('open'); } });
+        mask.querySelector('#setClose').onclick = () => mask.classList.remove('open');
+        mask.querySelector('#setReset').onclick = () => applyHiColor(HI_COLOR_DEF);
+        mask.querySelector('#setHiColor').oninput = e => applyHiColor(e.target.value);   // 实时预览：画板 / 3D 同步换色
+      }
+      return mask;
+    }
+    function applyHiColor(v, persist = true) {                   // persist=false：启动时读服务器设置，回填界面但不再写回
+      if (!/^#[0-9a-f]{6}$/i.test(v || '')) return;
+      hiColor = v.toLowerCase();
+      try { localStorage.setItem(HI_COLOR_KEY, hiColor); } catch (e) { /* 浏览器禁用本地存储：离线兜底失效，服务器文件仍是准 */ }
+      if (persist) saveSettingsToServer();
+      const mask = $('#setMask');
+      if (mask) {
+        mask.querySelector('#setHiColor').value = hiColor;
+        mask.querySelector('#setHiHex').textContent = hiColor.toUpperCase();
+        const demo = mask.querySelector('#setDemo');
+        demo.style.color = hiColor; demo.style.background = hexA(hiColor, .1);
+      }
+      renderSel();                                              // 2D 立即换色；3D 的 updateHi 把颜色写进 key，下一帧重建包围盒
+    }
+    let settingsPutT = null;
+    function saveSettingsToServer() {                            // 改色后节流写入服务器设置文件；离线 / 静态托管时静默跳过（本机缓存兜底）
+      clearTimeout(settingsPutT);
+      settingsPutT = setTimeout(() => {
+        fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hiColor }) })
+          .catch(() => { /* 服务器不可达：下次改色再试，不影响本次使用 */ });
+      }, 300);
+    }
+    async function loadSettingsFromServer() {                    // 启动时读服务器设置；服务器上还没有就先把本机已有的配色推上去
+      try {
+        const r = await fetch('/api/settings');
+        if (!r.ok) return;
+        const s = await r.json();
+        const v = s && typeof s.hiColor === 'string' ? s.hiColor : '';
+        if (/^#[0-9a-f]{6}$/i.test(v)) applyHiColor(v, false);
+        else if (hiColor !== HI_COLOR_DEF) saveSettingsToServer();
+      } catch (e) { /* 离线 / 静态托管：沿用本机缓存 */ }
+    }
+    function openSettings() {
+      const mask = settingsMask();
+      mask.querySelector('#setTitle').textContent = tr('设置', 'Settings');
+      mask.querySelector('#setSub').textContent = tr('外观与交互偏好，保存到服务器（离线时暂存本机）', 'Appearance and interaction preferences, saved on the server (cached locally when offline)');
+      mask.querySelector('#setHiLabel').textContent = tr('悬停高亮颜色', 'Hover highlight colour');
+      mask.querySelector('#setDemo').textContent = tr('对象列表悬停高亮', 'Object list hover highlight');
+      mask.querySelector('#setReset').textContent = tr('恢复默认', 'Reset');
+      mask.querySelector('#setClose').textContent = tr('完成', 'Done');
+      mask.querySelector('#setBox').setAttribute('aria-label', tr('设置', 'Settings'));
+      applyHiColor(hiColor, false);
+      mask.classList.add('open');
+      mask.querySelector('#setHiColor').focus();
+    }
+    $('#settingsBtn').onclick = openSettings;
+    loadSettingsFromServer();                                    // 打开页面即从服务器同步设置（取不到就沿用本机缓存）
 
     /* 方案弹窗骨架：标题 + 副标题 + 可选名称输入行 + 方案列表 + 底部按钮；mode: 'save' | 'open' */
     function cloudMask(mode) {
@@ -24846,6 +25037,7 @@
 
     function buildArch() {
       window.clearDoorHover?.();                                   // 门被重建后悬停高亮引用已失效，立即清除
+      hiClear();                                                   // 对象列表悬停框同样随场景重建清掉，updateHi 下一帧按 ui.objHover 重画
       selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selKey = null; selMeshes = [];
       clearGroup(archFloor); clearGroup(archUp); lampG.clear(); doors.length = 0; gateArms.length = 0; parkAnims.length = 0; parkLamps.clear(); stackCells.clear(); stackOps.length = 0; sanVisuals.clear(); wtVisuals.clear(); wtRuns.length = 0; washVisuals.clear(); pumpScreens.forEach(s => s.tex?.dispose()); pumpScreens.clear(); colliders = []; barriers = []; sills = []; revolveSpins = []; revolveHit = []; escSteps = []; lampGlowMats.length = 0; fanSpins = []; liftRides.clear(); liftDisp.clear();   // washRuns 保留：洗车流程跨重建续播，其余碰撞 / 动画登记必须随重建清空，否则其它楼层的碰撞会串到当前层挡人
       survRigs.forEach(r => r.rt && r.rt.dispose()); survRigs = []; survScreens = []; survScreenMeshes = []; survTexs.forEach(t => t.dispose()); survTexs = [];   // 安防监控：释放上一轮离屏渲染目标 / 屏幕纹理
@@ -29878,7 +30070,7 @@
         if (f.rot) col.obb = { x: cx, z: cz, hl: (f.w || 0) / 2000, hw: (f.d || 0) / 2000, a: f.rot * Math.PI / 180 };   // 旋转家具按本体 OBB 判定，AABB 只作粗筛
         furnCols.push(col);
       });
-      furnG.visible = opt.furn; selKey = null; selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selMeshes = []; applyGrow();
+      furnG.visible = opt.furn; selKey = null; selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selMeshes = []; hiClear(); applyGrow();
     }
 
     function buildLabels() {
@@ -30633,6 +30825,44 @@
       if (!slideGizmo.visible) slideSetHover(false);
       if (!sillGizmo.visible) sillSetHover(false);
     }
+    function pickTargets(sel, withRoom) {                        // 选中 / 悬停共用的 3D 对象查找：家具按 fid，其余按 pick3d 标记（墙段可能有多块）
+      const eg = sel.floor && sel.floor !== state.activeFloor ? extraGroups.find(g => g.floorId === sel.floor) : null;   // 全楼层模式下其它层对象在对应层组里找
+      const st = floored(sel.floor), out = [];
+      if (withRoom && sel.kind === 'room') {                      // 房间只有地面板没有 pick3d 标记，仅悬停定位时用它补包围盒
+        (eg ? eg.archFloor : archFloor).children.forEach(o => { if (o.userData.room === sel.id) out.push(o); });
+      } else if (sel.kind === 'furn') {
+        const g = (eg ? eg.furnG : furnG).children.find(g => g.userData.fid === sel.id);
+        if (g) out.push(g);
+      } else if (sel.id != null) {
+        const ex = (st.extras || []).find(x => String(x.id) === String(sel.id));
+        const lampKind = sel.kind === 'extra' && ['streetlamp', 'solarlamp', 'traflight', 'facLaneLight', 'deskfan', 'serverrack'].includes(ex?.type);   // 路灯 / 太阳能路灯 / 信号灯 / 车道灯：pick3d 用 type 作 kind，选中却是 extra，这里对齐
+        (eg ? eg.archUp : archUp).children.forEach(o => {
+          const t = o.userData.pick3d;
+          if (t && String(t.id) === String(sel.id) && (t.kind === sel.kind || (lampKind && t.kind === ex.type))) out.push(o);
+        });
+      }
+      return out;
+    }
+    let hiHelpers = [], hiKey = '';
+    function hiClear() {
+      hiHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); hiHelpers = []; hiKey = '';
+    }
+    function updateHi() {                                        // 对象列表悬停：浅橙包围盒标出 3D 里对应对象（选中对象已有橙色框，不重复画）
+      const h = ui.objHover;
+      const on = !!h && active && opt.mode !== 'walk'
+        && !(ui.sel && ui.sel.kind === h.kind && ui.sel.kind !== 'room' && String(ui.sel.id) === String(h.id))   // 房间选中时 3D 本就没有选中框，允许悬停框补位
+        && !(ui.multi || []).some(m => m.kind === h.kind && String(m.id) === String(h.id));
+      const key = on ? hiColor + '|' + h.kind + ':' + h.id : '';   // 颜色也进 key：设置里改色后下一帧按新色重建
+      if (key !== hiKey) {
+        hiClear(); hiKey = key;
+        if (on) pickTargets(h, true).forEach(o => {
+          const bh = new THREE.BoxHelper(o, hiColor);
+          bh.material.transparent = true; bh.material.opacity = .9; bh.material.depthTest = false;   // 透过墙体也能看到悬停框
+          scene.add(bh); hiHelpers.push(bh);
+        });
+      }
+      hiHelpers.forEach(b => b.update && b.update());
+    }
     function updateSel() {                                       // 家具 / 墙 / 柱 / 楼梯等选中对象统一橙色包围盒（单选与多选都高亮）
       if (m3dPreview || opt.mode === 'walk') {                   // 3D 预览 / 漫游态：不显示编辑用的选中包围盒（只看效果，进这些模式前残留的选中线也一并清掉）
         if (selHelpers.length) { selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selKey = ''; }
@@ -30645,20 +30875,7 @@
         selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = [];
         const sels = ui.multi.length ? ui.multi : (ui.sel?.id != null ? [ui.sel] : []);   // 多选时逐个高亮（旋转工具 Ctrl 加选也走这里）
         const targets = [];
-        sels.forEach(sel => {
-          const eg = sel.floor && sel.floor !== state.activeFloor ? extraGroups.find(g => g.floorId === sel.floor) : null;   // 全楼层模式下其它层对象在对应层组里找
-          const st = floored(sel.floor);
-          if (sel.kind === 'furn') {
-            const g = (eg ? eg.furnG : furnG).children.find(g => g.userData.fid === sel.id);
-            if (g) targets.push(g);
-          } else if (sel.id != null) {
-            const lampKind = sel.kind === 'extra' && ['streetlamp', 'solarlamp', 'traflight', 'facLaneLight', 'deskfan', 'serverrack'].includes(st.extras?.find(x => String(x.id) === String(sel.id))?.type);   // 路灯 / 太阳能路灯 / 信号灯 / 车道灯：pick3d 用 type 作 kind，选中却是 extra，这里对齐
-            (eg ? eg.archUp : archUp).children.forEach(o => {    // 墙段可能有多块，全部高亮
-              const t = o.userData.pick3d;
-              if (t && String(t.id) === String(sel.id) && (t.kind === sel.kind || (lampKind && t.kind === st.extras.find(x => String(x.id) === String(sel.id)).type))) targets.push(o);
-            });
-          }
-        });
+        sels.forEach(sel => pickTargets(sel).forEach(o => targets.push(o)));
         selMeshes = targets;
         targets.forEach(o => {
           let h;
@@ -32545,6 +32762,7 @@
       stepFx(dt);
       stepSurveillance(now);                                     // 安防监控：离屏取景 + 合成实时画面到显示器（节流，取景时隐藏屏幕）
       updateSel();
+      updateHi();                                                // 对象列表悬停高亮（读取 ui.objHover，场景重建后下一帧自动补框）
       renderer.render(scene, camera);
       labelRenderer.render(scene, camera);
     }
