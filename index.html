@@ -2591,12 +2591,15 @@
       color: #b03a2e
     }
 
+    /* 对象列表：分组条通栏贴顶，条目为「名称 + 规格」两列表格，列边与分组计数对齐 */
     #objPanel .obj-head {
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 6px 10px;
+      height: 30px;
+      padding: 0 12px;
       border-bottom: 1px solid var(--line);
+      background: var(--panel);
       flex-shrink: 0;
       cursor: pointer;
       user-select: none
@@ -2604,100 +2607,135 @@
 
     #objPanel .obj-toggle {
       margin-left: auto;
-      color: var(--accent);
-      font-size: 11px
+      color: var(--muted);
+      font-size: 10px
     }
 
     #objPanel .obj-body {
       flex: 1;
       min-height: 0;
-      overflow: auto
+      overflow: auto;
+      overscroll-behavior: contain
     }
 
     #objPanel .obj-head b {
-      font-size: 12px;
-      color: var(--accent);
-      letter-spacing: 2px;
-      font-weight: 700
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1px;
+      font-weight: 600
     }
 
     #objPanel h4 {
-      display: flex;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 62px;
       align-items: center;
-      gap: 5px;
-      margin: 7px 10px 2px;
-      padding: 2px 4px;
-      border-radius: 5px;
+      gap: 8px;
+      margin: 0;
+      padding: 6px 14px 5px;
+      background: #f6efe3;
+      border-bottom: 1px solid #eadfcd;
       color: var(--accent);
       font-size: 11px;
       letter-spacing: 1px;
       font-weight: 700;
-      opacity: .85;
       cursor: pointer;
       user-select: none
     }
 
     #objPanel h4:hover {
-      background: #f2ece2;
-      opacity: 1
+      background: #f1e7d7;
+      color: #9c552f
+    }
+
+    #objPanel h4 .obj-name {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap
     }
 
     #objPanel h4 .obj-caret {
-      width: 10px;
+      width: 9px;
       flex: none;
-      font-size: 9px
+      color: var(--accent);
+      opacity: .55;
+      font-size: 8px
     }
 
     #objPanel h4 .obj-count {
-      margin-left: auto;
-      padding: 0 5px;
-      border-radius: 8px;
+      justify-self: end;
+      min-width: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
       font-size: 10px;
+      font-weight: 600;
+      line-height: 16px;
+      text-align: center;
       letter-spacing: 0;
       font-variant-numeric: tabular-nums
     }
 
+    #objPanel h4:hover .obj-count {
+      background: #ecd6c6
+    }
+
     #objPanel button[data-kind] {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 62px;
+      align-items: center;
       gap: 8px;
       width: 100%;
-      text-align: left;
-      padding: 6px 10px;
+      height: 28px;
+      padding: 0 14px;
       border: none;
-      border-left: 2px solid transparent;
       background: none;
-      border-radius: 0 8px 8px 0;
+      text-align: left;
       cursor: pointer;
       font: inherit;
-      color: var(--ink)
+      font-size: 12.5px;
+      color: var(--ink);
+      transition: background .12s
+    }
+
+    #objPanel button[data-kind] > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap
     }
 
     #objPanel button[data-kind]:hover {
-      background: #f2ece2;
-      border-left-color: var(--accent)
+      background: #f6f1e8
     }
 
     #objPanel button[data-kind].on {
       background: var(--accent-soft);
-      border-left-color: var(--accent);
+      box-shadow: inset 2px 0 0 var(--accent);
       color: var(--accent);
       font-weight: 600
     }
 
     #objPanel button[data-kind] small {
-      color: var(--muted);
+      text-align: right;
+      color: #a79d8d;
+      font-size: 11px;
       font-weight: 400;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       font-variant-numeric: tabular-nums
     }
 
     #objPanel button[data-kind].on small {
       color: var(--accent);
-      opacity: .75
+      opacity: .8
     }
 
     /* 房间名称内联输入框（浮在房间中心） */
@@ -2875,6 +2913,17 @@
 
       .item {
         padding: 10px 4px 8px
+      }
+
+      /* 对象列表条目在触屏上加大点击高度 */
+      #objPanel button[data-kind] {
+        height: 36px;
+        font-size: 13.5px
+      }
+
+      #objPanel h4 {
+        padding: 8px 14px 7px;
+        font-size: 11.5px
       }
 
       .form input,
@@ -18979,89 +19028,115 @@
 
     /* ======================= 对象列表：画板内容一览，点击选中对应对象 ======================= */
     const wallTypes = { b: ['承重墙', 'Load-bearing wall'], e: ['外墙', 'Exterior wall'], n: ['非承重墙', 'Non-bearing wall'], low: ['矮墙', 'Low wall'] };   // 英文模式也要翻译（此前是硬编码中文）
+    /* 对象列表分类：直接照左侧三个库的分组来（建筑库各段工具 + 家具库 / 动物库分类），只显示有对象的分类 */
+    const OBJ_CAT_EN = { '卧室': 'Bedroom', '客厅': 'Living room', '餐厨': 'Kitchen & dining', '卫浴': 'Bathroom', '家电': 'Appliances', '书房 · 休闲': 'Study & leisure', '家禽': 'Poultry', '宠物': 'Pets', '农场': 'Farm', '野生动物': 'Wildlife' };
+    const OBJ_SECTIONS = (() => {
+      const list = [];
+      document.querySelectorAll('#designTools .dtg').forEach(g => {          // 建筑库：每个 .dtg 段 = 一个分类
+        const h = g.querySelector('.dth'); if (!h) return;
+        const zh = (h.dataset.zh || h.textContent || '').trim();
+        if (!zh || zh === '通用操作') return;                                // 通用操作不是对象分类
+        list.push({ key: 'lib:' + zh, zh, en: (h.dataset.en || zh).trim(), types: [...g.querySelectorAll('[data-dt]')].map(b => b.dataset.dt) });
+      });
+      const addLib = (prefix, cats) => cats.forEach(c => list.push({ key: prefix + ':' + c.cat, zh: c.cat, en: OBJ_CAT_EN[c.cat] || c.cat, types: [...new Set(c.items.map(it => it[0]))] }));
+      addLib('furn', LIB_FURN); addLib('animal', LIB_ANIMAL);                // 家具库 / 动物库：按库里的分类
+      const ann = list.findIndex(s => s.zh === '标注');
+      if (ann >= 0) list.push(list.splice(ann, 1)[0]);                       // 标注固定排最后
+      return list;
+    })();
+    const OBJ_SEC_OF = new Map();                                            // 工具类型 → 分类 key（同一类型取第一次出现的分类）
+    OBJ_SECTIONS.forEach(s => s.types.forEach(t => { if (!OBJ_SEC_OF.has(t)) OBJ_SEC_OF.set(t, s.key); }));
     function objItems() {
+      const secOf = t => OBJ_SEC_OF.get(t) || 'other';
       const rooms = allRooms().filter(r => state.rooms[r.id] && (r.at || r.id.startsWith('X')))
-        .map(r => ({ kind: 'room', id: r.id, name: nm(state.rooms[r.id].name), sub: fmt(area(r.poly), 1) + ' m²' }));
+        .map(r => ({ kind: 'room', id: r.id, name: nm(state.rooms[r.id].name), sub: fmt(area(r.poly), 1) + ' m²', sec: 'rooms' }));
       const segLen = s => Math.round(Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1])) + ' mm';
       const walls = WALLS.map((w, i) => ({ i, w })).filter(({ i, w }) => !state.deletedWalls.includes('w' + i) && !state.demolished.includes('w' + i))
-        .map(({ i, w }) => ({ kind: 'wall', id: 'w' + i, name: tr(...(wallTypes[wallTypeOf(i)] || ['墙体', 'Wall'])), sub: Math.round(builtinSeg(i).L) + ' mm' }))
+        .map(({ i, w }) => ({ kind: 'wall', id: 'w' + i, name: tr(...(wallTypes[wallTypeOf(i)] || ['墙体', 'Wall'])), sub: Math.round(builtinSeg(i).L) + ' mm', sec: secOf('wall') }))
         .concat(state.walls.filter(w => !state.deletedWalls.includes('CW' + w.id) && !state.demolished.includes('CW' + w.id))
-          .map(w => ({ kind: 'wall', id: 'CW' + w.id, name: tr('自画墙', 'Custom wall'), sub: segLen(w) })))
-        .concat((state.arcWalls || []).map(w => ({ kind: 'arcwall', id: w.id, name: tr('弧形墙', 'Arc wall'), sub: segLen(w) })));
+          .map(w => ({ kind: 'wall', id: 'CW' + w.id, name: tr('自画墙', 'Custom wall'), sub: segLen(w), sec: secOf('wall') })))
+        .concat((state.arcWalls || []).map(w => ({ kind: 'arcwall', id: w.id, name: tr('弧形墙', 'Arc wall'), sub: segLen(w), sec: secOf('arcwall') })));
       const opens = [];
       DOORS.forEach((d, i) => {
         const id = 'd' + i; if (bopenRemoved(id) || bopenOnDeadWall(id)) return;
-        const r = bopenRect(id); opens.push({ kind: 'bopen', id, name: d.name ? nm(d.name) : tr('房门', 'Door'), sub: Math.round(r[2] - r[0]) + '×' + Math.round(r[3] - r[1]) });
+        const r = bopenRect(id); opens.push({ kind: 'bopen', id, name: d.name ? nm(d.name) : tr('房门', 'Door'), sub: Math.round(r[2] - r[0]) + '×' + Math.round(r[3] - r[1]), sec: secOf('door') });
       });
       SLIDES.forEach((s0, i) => {
         const id = 's' + i; if (bopenRemoved(id) || bopenOnDeadWall(id)) return;
-        const r = bopenRect(id); opens.push({ kind: 'bopen', id, name: tr('推拉门', 'Sliding door'), sub: Math.round(r[2] - r[0]) + '×' + Math.round(r[3] - r[1]) });
+        const r = bopenRect(id); opens.push({ kind: 'bopen', id, name: tr('推拉门', 'Sliding door'), sub: Math.round(r[2] - r[0]) + '×' + Math.round(r[3] - r[1]), sec: secOf('slid') });
       });
       WINS.forEach((r0, i) => {
         const id = 'w' + i; if (bopenRemoved(id) || bopenOnDeadWall(id)) return;
-        const r = bopenRect(id); opens.push({ kind: 'bopen', id, name: i >= 6 ? tr('飘窗', 'Bay window') : tr('窗户', 'Window'), sub: Math.round(r[2] - r[0]) + '×' + Math.round(r[3] - r[1]) });
+        const r = bopenRect(id); opens.push({ kind: 'bopen', id, name: i >= 6 ? tr('飘窗', 'Bay window') : tr('窗户', 'Window'), sub: Math.round(r[2] - r[0]) + '×' + Math.round(r[3] - r[1]), sec: secOf('win') });
       });
-      state.openings.forEach(o => opens.push({ kind: 'open', id: o.id, name: o.name || ((o.kind === 'door' ? tr('房门', 'Door') : o.kind === 'roller' ? tr('卷帘门', 'Roller shutter') : o.kind === 'elev' ? tr('电梯门', 'Elevator door') : o.kind === 'fwin' ? tr('落地窗', 'Floor-to-ceiling window') : o.kind === 'slid' ? tr('落地推拉门', 'Sliding glass door') : o.kind === 'arch' ? tr('拱形门洞', 'Arched opening') : o.kind === 'niche' ? tr('壁龛', 'Niche') : o.kind === 'yak' ? tr('垭口', 'Cased opening') : o.kind === 'dble' ? tr('双开门', 'Double door') : o.kind === 'zimu' ? tr('子母门', 'Unequal double door') : o.kind === 'hwin' ? tr('高窗', 'High window') : o.kind === 'hole' ? tr('预留洞 / 窗洞', 'Opening') : o.kind === 'venthole' ? tr('过墙排风口', 'Wall vent hole') : o.kind === 'sqventhole' ? tr('方形过墙排风口', 'Square wall vent') : o.kind === 'swin' ? tr('推拉窗', 'Sliding window') : o.kind === 'auto' ? tr('自动感应门', 'Automatic door') : o.kind === 'revolve' ? tr('旋转门', 'Revolving door') : o.kind === 'strip' ? tr('带形窗', 'Strip window') : o.kind === 'louver' ? tr('百叶窗', 'Louver window') : o.kind === 'cwin' ? tr('圆窗', 'Round window') : o.kind === 'bay' ? tr('飘窗', 'Bay window') : o.kind === 'dwin' ? tr('门连窗', 'Door + window') : o.kind === 'lbay' ? tr('转角飘窗', 'Corner bay window') : o.kind === 'sd' ? tr('单扇推拉门', 'Single sliding door') : o.kind === 'fold' ? tr('折叠门', 'Folding door') : o.kind === 'window' ? tr('平开窗', 'Casement window') : tr('窗户', 'Window')) + ' ' + objNo(state.openings, o, x => x.kind)), sub: o.kind === 'sqventhole' ? Math.round(o.w) + '×' + Math.round(o.wh ?? 160) + ' mm' : (o.kind === 'lbay' ? (o.legs || []).reduce((a, g) => a + (g.w || 0), 0) : o.w) + ' mm' }));
-      const furn = state.furniture.map(f => ({ kind: 'furn', id: f.id, name: nm(f.name), sub: f.w + '×' + f.d }));
+      state.openings.forEach(o => opens.push({ kind: 'open', id: o.id, name: o.name || ((o.kind === 'door' ? tr('房门', 'Door') : o.kind === 'roller' ? tr('卷帘门', 'Roller shutter') : o.kind === 'elev' ? tr('电梯门', 'Elevator door') : o.kind === 'fwin' ? tr('落地窗', 'Floor-to-ceiling window') : o.kind === 'slid' ? tr('落地推拉门', 'Sliding glass door') : o.kind === 'arch' ? tr('拱形门洞', 'Arched opening') : o.kind === 'niche' ? tr('壁龛', 'Niche') : o.kind === 'yak' ? tr('垭口', 'Cased opening') : o.kind === 'dble' ? tr('双开门', 'Double door') : o.kind === 'zimu' ? tr('子母门', 'Unequal double door') : o.kind === 'hwin' ? tr('高窗', 'High window') : o.kind === 'hole' ? tr('预留洞 / 窗洞', 'Opening') : o.kind === 'venthole' ? tr('过墙排风口', 'Wall vent hole') : o.kind === 'sqventhole' ? tr('方形过墙排风口', 'Square wall vent') : o.kind === 'swin' ? tr('推拉窗', 'Sliding window') : o.kind === 'auto' ? tr('自动感应门', 'Automatic door') : o.kind === 'revolve' ? tr('旋转门', 'Revolving door') : o.kind === 'strip' ? tr('带形窗', 'Strip window') : o.kind === 'louver' ? tr('百叶窗', 'Louver window') : o.kind === 'cwin' ? tr('圆窗', 'Round window') : o.kind === 'bay' ? tr('飘窗', 'Bay window') : o.kind === 'dwin' ? tr('门连窗', 'Door + window') : o.kind === 'lbay' ? tr('转角飘窗', 'Corner bay window') : o.kind === 'sd' ? tr('单扇推拉门', 'Single sliding door') : o.kind === 'fold' ? tr('折叠门', 'Folding door') : o.kind === 'window' ? tr('平开窗', 'Casement window') : tr('窗户', 'Window')) + ' ' + objNo(state.openings, o, x => x.kind)), sub: o.kind === 'sqventhole' ? Math.round(o.w) + '×' + Math.round(o.wh ?? 160) + ' mm' : (o.kind === 'lbay' ? (o.legs || []).reduce((a, g) => a + (g.w || 0), 0) : o.w) + ' mm', sec: secOf(o.kind === 'window' ? 'win' : o.kind) }));
+      const furn = state.furniture.map(f => ({ kind: 'furn', id: f.id, name: nm(f.name), sub: f.w + '×' + f.d, sec: secOf(f.type) }));
       const rectSub = o => Math.round(o.w || 0) + '×' + Math.round(o.d || 0);
       const stairName = t => t === 'steps' ? tr('台阶', 'Steps') : t === 'ramp' ? tr('坡道', 'Ramp') : t === 'esc' ? tr('自动扶梯', 'Escalator') : t === 'spiral' ? tr('螺旋楼梯', 'Spiral stair') : t === 'ladder' ? tr('梯子', 'Ladder') : tr('楼梯', 'Stair');
       const build = [
-        ...(state.pillars || []).map(c => ({ kind: 'pillar', id: c.id, name: c.name || tr('柱子', 'Column') + ' ' + objNo(state.pillars, c), sub: Math.round(c.w) + ' mm' })),
-        ...(state.stairs || []).map(s => ({ kind: 'stair', id: s.id, name: s.name || stairName(s.type) + ' ' + objNo(state.stairs, s, 'type'), sub: s.type === 'spiral' ? '⌀' + Math.round(s.w || 1400) : Math.round(s.w || 0) + '×' + Math.round(s.len || 0) })),
-        ...(state.slabs || []).map(s => ({ kind: 'slab', id: s.id, name: s.name || (s.farea ? tr('地板', 'Floor') : s.top ? tr('楼板', 'Top slab') : s.well === 'stair' ? tr('楼梯间', 'Stairwell') : s.well === 'lift' ? tr('电梯井', 'Lift shaft') : s.ceil ? tr('吊顶', 'Ceiling') : tr('楼板 / 挑板', 'Slab')) + ' ' + objNo(state.slabs, s, 'ceil'), sub: rectSub(s) })),
-        ...(state.parapets || []).map(p => ({ kind: 'parapet', id: p.id, name: p.name || (p.fence ? tr('围墙', 'Fence wall') : p.half ? tr('矮墙 / 半墙', 'Half wall') : tr('女儿墙', 'Parapet')) + ' ' + objNo(state.parapets, p, q => q.fence ? 'f' : q.half ? 'h' : 'p'), sub: segLen(p) })),
-        ...(state.canopies || []).map(c => ({ kind: 'canopy', id: c.id, name: c.name || tr('雨棚', 'Canopy') + ' ' + objNo(state.canopies, c), sub: segLen(c) })),
-        ...(state.rails || []).map(r => ({ kind: 'rail', id: r.id, name: r.name || (r.style === 'drain' ? tr('排水沟 / 地漏', 'Drain') : r.style === 'part' ? tr('玻璃隔断', 'Glass partition') : tr('栏杆', 'Railing')) + ' ' + objNo(state.rails, r, q => q.style || 'bar'), sub: segLen(r) })),
-        ...(state.beams || []).map(b => ({ kind: 'beam', id: b.id, name: b.name || tr('梁', 'Beam') + ' ' + objNo(state.beams, b), sub: segLen(b) })),
-        ...(state.lifts || []).map(l => ({ kind: 'lift', id: l.id, name: liftName(l), sub: rectSub(l) })),
-        ...(state.powerBoxes || []).map(b => ({ kind: 'pbox', id: b.id, name: b.name || tr('强电箱', 'Power box') + ' ' + objNo(state.powerBoxes, b), sub: rectSub(b) })),
-        ...(state.weakBoxes || []).map(b => ({ kind: 'wbox', id: b.id, name: b.name || tr('弱电箱', 'Weak-current box') + ' ' + objNo(state.weakBoxes, b), sub: rectSub(b) })),
-        ...(state.balconies || []).map(b => ({ kind: 'balcony', id: b.id, name: b.name || tr('阳台', 'Balcony') + ' ' + objNo(state.balconies, b), sub: rectSub(b) })),
-        ...(state.planters || []).map(p => ({ kind: 'planter', id: p.id, name: p.name || (p.well ? tr('种植池', 'Planter') : tr('花坛', 'Flower bed')) + ' ' + objNo(state.planters, p, q => !!q.well), sub: rectSub(p) })),
-        ...(state.flues || []).map(f => ({ kind: 'flue', id: f.id, name: f.name || tr('烟道 / 风道', 'Flue') + ' ' + objNo(state.flues, f), sub: rectSub(f) })),
-        ...(state.lamps || []).map(l => ({ kind: 'lamp', id: l.id, name: lampLabel(l), sub: isSwitchType(l.type) ? tr('开关', 'switch') : PASSIVE_LAMP_TYPES.includes(l.type) ? tr('面板', 'panel') : '⌀' + Math.round(l.r || 3000) })),
+        ...(state.pillars || []).map(c => ({ kind: 'pillar', id: c.id, name: c.name || tr('柱子', 'Column') + ' ' + objNo(state.pillars, c), sub: Math.round(c.w) + ' mm', sec: secOf('pillar') })),
+        ...(state.stairs || []).map(s => ({ kind: 'stair', id: s.id, name: s.name || stairName(s.type) + ' ' + objNo(state.stairs, s, 'type'), sub: s.type === 'spiral' ? '⌀' + Math.round(s.w || 1400) : Math.round(s.w || 0) + '×' + Math.round(s.len || 0), sec: secOf(['steps', 'ramp', 'esc', 'spiral', 'ladder'].includes(s.type) ? s.type : 'stair') })),
+        ...(state.slabs || []).map(s => ({ kind: 'slab', id: s.id, name: s.name || (s.farea ? tr('地板', 'Floor') : s.top ? tr('楼板', 'Top slab') : s.well === 'stair' ? tr('楼梯间', 'Stairwell') : s.well === 'lift' ? tr('电梯井', 'Lift shaft') : s.ceil ? tr('吊顶', 'Ceiling') : tr('楼板 / 挑板', 'Slab')) + ' ' + objNo(state.slabs, s, 'ceil'), sub: rectSub(s), sec: secOf(s.farea ? 'farea' : s.top ? 'topslab' : s.well === 'stair' ? 'stairwell' : s.well === 'lift' ? 'liftwell' : s.ceil ? 'ceil' : 'farea') })),
+        ...(state.parapets || []).map(p => ({ kind: 'parapet', id: p.id, name: p.name || (p.fence ? tr('围墙', 'Fence wall') : p.half ? tr('矮墙 / 半墙', 'Half wall') : tr('女儿墙', 'Parapet')) + ' ' + objNo(state.parapets, p, q => q.fence ? 'f' : q.half ? 'h' : 'p'), sub: segLen(p), sec: secOf(p.fence ? 'fence' : p.half ? 'halfwall' : 'parapet') })),
+        ...(state.canopies || []).map(c => ({ kind: 'canopy', id: c.id, name: c.name || tr('雨棚', 'Canopy') + ' ' + objNo(state.canopies, c), sub: segLen(c), sec: secOf('canopy') })),
+        ...(state.rails || []).map(r => ({ kind: 'rail', id: r.id, name: r.name || (r.style === 'drain' ? tr('排水沟 / 地漏', 'Drain') : r.style === 'part' ? tr('玻璃隔断', 'Glass partition') : tr('栏杆', 'Railing')) + ' ' + objNo(state.rails, r, q => q.style || 'bar'), sub: segLen(r), sec: secOf(r.style === 'drain' ? 'drain' : r.style === 'part' ? 'part' : 'rail') })),
+        ...(state.beams || []).map(b => ({ kind: 'beam', id: b.id, name: b.name || tr('梁', 'Beam') + ' ' + objNo(state.beams, b), sub: segLen(b), sec: secOf('beam') })),
+        ...(state.lifts || []).map(l => ({ kind: 'lift', id: l.id, name: liftName(l), sub: rectSub(l), sec: secOf('lift') })),
+        ...(state.powerBoxes || []).map(b => ({ kind: 'pbox', id: b.id, name: b.name || tr('强电箱', 'Power box') + ' ' + objNo(state.powerBoxes, b), sub: rectSub(b), sec: secOf('pbox') })),
+        ...(state.weakBoxes || []).map(b => ({ kind: 'wbox', id: b.id, name: b.name || tr('弱电箱', 'Weak-current box') + ' ' + objNo(state.weakBoxes, b), sub: rectSub(b), sec: secOf('wbox') })),
+        ...(state.balconies || []).map(b => ({ kind: 'balcony', id: b.id, name: b.name || tr('阳台', 'Balcony') + ' ' + objNo(state.balconies, b), sub: rectSub(b), sec: secOf('balcony') })),
+        ...(state.planters || []).map(p => ({ kind: 'planter', id: p.id, name: p.name || (p.well ? tr('种植池', 'Planter') : tr('花坛', 'Flower bed')) + ' ' + objNo(state.planters, p, q => !!q.well), sub: rectSub(p), sec: secOf('planter') })),
+        ...(state.flues || []).map(f => ({ kind: 'flue', id: f.id, name: f.name || tr('烟道 / 风道', 'Flue') + ' ' + objNo(state.flues, f), sub: rectSub(f), sec: secOf('flue') })),
+        ...(state.lamps || []).map(l => ({ kind: 'lamp', id: l.id, name: lampLabel(l), sub: isSwitchType(l.type) ? tr('开关', 'switch') : PASSIVE_LAMP_TYPES.includes(l.type) ? tr('面板', 'panel') : '⌀' + Math.round(l.r || 3000), sec: secOf('lampCh') })),
       ];
       const outd = [
-        ...(state.roofs || []).map(r => ({ kind: 'roof', id: r.id, name: r.name || tr('屋顶', 'Roof') + ' ' + objNo(state.roofs, r), sub: rectSub(r) })),
-        ...(state.pools || []).map(p => ({ kind: 'pool', id: p.id, name: p.name || tr('泳池', 'Pool') + ' ' + objNo(state.pools, p), sub: rectSub(p) })),
-        ...(state.decks || []).map(k => ({ kind: 'deck', id: k.id, name: k.name || tr('露台 / 木平台', 'Deck') + ' ' + objNo(state.decks, k), sub: rectSub(k) })),
-        ...(state.pergolas || []).map(p => ({ kind: 'pergola', id: p.id, name: p.name || tr('廊架 / 花架', 'Pergola') + ' ' + objNo(state.pergolas, p), sub: rectSub(p) })),
-        ...(state.gates || []).map(g => ({ kind: 'gate', id: g.id, name: g.name || tr('院门', 'Gate') + ' ' + objNo(state.gates, g), sub: segLen(g) })),
-        ...(state.extras || []).map(e => ({ kind: 'extra', id: e.id, name: e.name || extraName(e) + (e.type === 'park' ? ' ' + Math.round(e.no ?? 1) : ' ' + objNo(state.extras, e, x => x.type)), sub: isExtraLin(e.type) ? segLen(e) : isExtraPt(e.type) ? '' : rectSub(e) })),
+        ...(state.roofs || []).map(r => ({ kind: 'roof', id: r.id, name: r.name || tr('屋顶', 'Roof') + ' ' + objNo(state.roofs, r), sub: rectSub(r), sec: secOf('roof') })),
+        ...(state.pools || []).map(p => ({ kind: 'pool', id: p.id, name: p.name || tr('泳池', 'Pool') + ' ' + objNo(state.pools, p), sub: rectSub(p), sec: secOf('pool') })),
+        ...(state.decks || []).map(k => ({ kind: 'deck', id: k.id, name: k.name || tr('露台 / 木平台', 'Deck') + ' ' + objNo(state.decks, k), sub: rectSub(k), sec: secOf('deck') })),
+        ...(state.pergolas || []).map(p => ({ kind: 'pergola', id: p.id, name: p.name || tr('廊架 / 花架', 'Pergola') + ' ' + objNo(state.pergolas, p), sub: rectSub(p), sec: secOf('pergola') })),
+        ...(state.gates || []).map(g => ({ kind: 'gate', id: g.id, name: g.name || tr('院门', 'Gate') + ' ' + objNo(state.gates, g), sub: segLen(g), sec: secOf('gate') })),
+        ...(state.extras || []).map(e => ({ kind: 'extra', id: e.id, name: e.name || extraName(e) + (e.type === 'park' ? ' ' + Math.round(e.no ?? 1) : ' ' + objNo(state.extras, e, x => x.type)), sub: isExtraLin(e.type) ? segLen(e) : ((e.w && e.d) ? rectSub(e) : ''), sec: secOf(e.type) })),
       ];
       const annos = [
-        ...(state.axes || []).map(g => ({ kind: 'axgrid', id: g.id, name: g.name || tr('轴网', 'Axis grid') + ' ' + objNo(state.axes, g), sub: rectSub(g) })),
-        ...(state.north ? [{ kind: 'north', id: 'north', name: tr('指北针', 'North arrow'), sub: '' }] : []),
-        ...(state.notes || []).map(n => ({ kind: 'note', id: n.id, name: n.text || tr('文字标注', 'Note'), sub: tr('文字标注', 'Note') })),
-        ...(state.dims || []).map(d => ({ kind: 'dim', id: d.id, name: tr('尺寸标注', 'Dimension'), sub: segLen(d) })),
-        ...(state.levels || []).map(l => ({ kind: 'level', id: l.id, name: tr('标高', 'Level'), sub: l.text || (Math.round((l.z ?? 0) / 10) / 100).toFixed(3) })),
-        ...(state.leaders || []).map(l => ({ kind: 'leader', id: l.id, name: l.sym === 'section' ? tr('剖切符号', 'Section mark') : tr('引线标注', 'Leader'), sub: l.sym === 'section' ? '#' + Math.round(l.no ?? 0) : (l.text || '') })),
+        ...(state.axes || []).map(g => ({ kind: 'axgrid', id: g.id, name: g.name || tr('轴网', 'Axis grid') + ' ' + objNo(state.axes, g), sub: rectSub(g), sec: secOf('axgrid') })),
+        ...(state.north ? [{ kind: 'north', id: 'north', name: tr('指北针', 'North arrow'), sub: '', sec: secOf('north') }] : []),
+        ...(state.notes || []).map(n => ({ kind: 'note', id: n.id, name: n.text || tr('文字标注', 'Note'), sub: tr('文字标注', 'Note'), sec: secOf('text') })),
+        ...(state.dims || []).map(d => ({ kind: 'dim', id: d.id, name: tr('尺寸标注', 'Dimension'), sub: segLen(d), sec: secOf('dim') })),
+        ...(state.levels || []).map(l => ({ kind: 'level', id: l.id, name: tr('标高', 'Level'), sub: l.text || (Math.round((l.z ?? 0) / 10) / 100).toFixed(3), sec: secOf('level') })),
+        ...(state.leaders || []).map(l => ({ kind: 'leader', id: l.id, name: l.sym === 'section' ? tr('剖切符号', 'Section mark') : tr('引线标注', 'Leader'), sub: l.sym === 'section' ? '#' + Math.round(l.no ?? 0) : (l.text || ''), sec: secOf(l.sym === 'section' ? 'section' : 'leader') })),
       ];
-      return { rooms, walls, opens, furn, build, outd, annos };
+      return [...rooms, ...walls, ...opens, ...furn, ...build, ...outd, ...annos];
     }
     let objCollapsed = false, objGroupCollapsed = {}, objQuery = '';
     function renderObjList() {
       const panel = $('#objPanel');
       if (!panel.classList.contains('open')) return;
-      const { rooms, walls, opens, furn, build, outd, annos } = objItems();
+      const items = objItems();
       const q = objQuery.trim().toLowerCase();
       const match = it => !q || (it.name + ' ' + it.sub + ' ' + it.kind).toLowerCase().includes(q);
-      const sec = (key, title, items) => {
-        const list = items.filter(match);
-        if (!items.length) return '';
-        const collapsed = !q && !!objGroupCollapsed[key];   // 搜索时强制展开，避免命中项被折叠藏住
-        return `<h4 data-objgrp="${key}"><span class="obj-caret">${collapsed ? '▸' : '▾'}</span>${title}<span class="obj-count">${list.length}</span></h4>`
+      const buckets = new Map();                                          // 按库的分类分桶
+      items.forEach(it => { const k = it.sec || 'other'; if (!buckets.has(k)) buckets.set(k, []); buckets.get(k).push(it); });
+      const order = [{ key: 'rooms', title: tr('房间', 'Rooms') }]        // 房间单独一类，其余照左侧库的分类顺序
+        .concat(OBJ_SECTIONS.map(s => ({
+          key: s.key,
+          title: s.key.startsWith('furn:') ? tr('家具 · ' + s.zh, 'Furniture · ' + s.en)
+            : s.key.startsWith('animal:') ? tr('动物 · ' + s.zh, 'Animals · ' + s.en) : tr(s.zh, s.en)
+        })))
+        .concat([{ key: 'other', title: tr('其它', 'Other') }]);
+      const sec = (key, title, arr) => {
+        const list = arr.filter(match);
+        if (!list.length) return '';                                      // 空分类不显示
+        const collapsed = !q && !!objGroupCollapsed[key];                 // 搜索时强制展开，避免命中项被折叠藏住
+        return `<h4 data-objgrp="${key}"><span class="obj-name"><span class="obj-caret">${collapsed ? '▸' : '▾'}</span>${title}</span><span class="obj-count">${list.length}</span></h4>`
           + (collapsed ? '' : list.map(it =>
             `<button data-kind="${it.kind}" data-oid="${it.id}" class="${ui.sel?.kind === it.kind && ui.sel?.id === it.id ? 'on' : ''}">
              <span>${esc(it.name)}</span><small>${it.sub}</small></button>`).join(''));
       };
-      const groups = [['rooms', tr('房间', 'Rooms'), rooms], ['walls', tr('墙体', 'Walls'), walls], ['opens', tr('门窗', 'Doors / Windows'), opens], ['furn', tr('家具', 'Furniture'), furn],
-        ['build', tr('结构与构件', 'Structure'), build], ['outd', tr('室外与屋面', 'Outdoor / Roof'), outd], ['annos', tr('标注', 'Annotations'), annos]];
-      const total = rooms.length + walls.length + opens.length + furn.length + build.length + outd.length + annos.length;
-      const hit = groups.reduce((n, g) => n + g[2].filter(match).length, 0);
+      const hit = items.filter(match).length;
       panel.innerHTML = `<div class="obj-head" id="objHead"><b>▤ ${tr('对象列表', 'Objects')}</b><span class="obj-toggle">${objCollapsed ? '▸' : '▾'}</span></div><div class="obj-body"${objCollapsed ? ' style="display:none"' : ''}>`
-        + groups.map(g => sec(g[0], g[1], g[2])).join('')
-        + (total ? (q && !hit ? `<div class="muted" style="padding:6px">${tr('没有找到匹配项，换个关键词试试', 'No matches — try another keyword')}</div>` : '') : `<div class="muted" style="padding:6px">${tr('画板是空的', 'The plan is empty')}</div>`)
+        + order.map(s => sec(s.key, s.title, buckets.get(s.key) || [])).join('')
+        + (!items.length ? `<div class="muted" style="padding:10px 14px">${tr('画板是空的', 'The plan is empty')}</div>`
+          : q && !hit ? `<div class="muted" style="padding:10px 14px">${tr('没有找到匹配项，换个关键词试试', 'No matches — try another keyword')}</div>` : '')
         + '</div>';
       panel.querySelectorAll('button[data-kind]').forEach(b => b.onclick = () => focusObj(b.dataset.kind, b.dataset.oid));
       panel.querySelectorAll('h4[data-objgrp]').forEach(h => h.onclick = () => { const k = h.dataset.objgrp; objGroupCollapsed[k] = !objGroupCollapsed[k]; renderObjList(); });
