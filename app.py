@@ -176,8 +176,16 @@ class Handler(BaseHTTPRequestHandler):
             f = DATA_DIR / SETTINGS_NAME
             try:
                 with _plan_lock(f):
+                    prev = {}
+                    try:
+                        old = json.loads(f.read_text(encoding="utf-8"))
+                        if isinstance(old, dict):
+                            prev = old
+                    except (OSError, ValueError):
+                        pass
+                    prev.update(data)                      # 合并写入：旧版本客户端只推局部字段时不会抹掉其它设置
                     tmp = f.with_suffix(".json.tmp")
-                    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+                    tmp.write_text(json.dumps(prev, ensure_ascii=False, indent=2), encoding="utf-8")
                     tmp.replace(f)
             except OSError:
                 self._reply(500, {"detail": "设置写入失败（磁盘 / 权限）"}); return

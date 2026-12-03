@@ -1891,7 +1891,7 @@
       margin-top: 14px
     }
 
-    /* 设置弹窗：对象列表悬停高亮等偏好 */
+    /* 设置弹窗：颜色 / 新建对象默认值等偏好 */
     #setMask {
       position: fixed;
       inset: 0;
@@ -1910,9 +1910,55 @@
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 16px 18px;
-      width: min(380px, 92vw);
+      width: min(440px, 94vw);
+      max-height: 87vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       box-shadow: 0 18px 50px rgba(40, 30, 20, .2)
+    }
+
+    #setHead {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 16px 18px 0;
+      flex: none
+    }
+
+    #setHead > div {
+      flex: 1;
+      min-width: 0
+    }
+
+    #setX {
+      flex: none;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      line-height: 1;
+      color: var(--muted);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      cursor: pointer
+    }
+
+    #setX:hover {
+      color: var(--ink);
+      border-color: var(--accent);
+      background: #fff
+    }
+
+    #setBody {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 0 18px
     }
 
     #setBox h3 {
@@ -1927,12 +1973,25 @@
       margin-bottom: 12px
     }
 
+    .set-sec {
+      margin: 14px 0 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .6px;
+      color: var(--muted)
+    }
+
+    .set-sec:first-of-type {
+      margin-top: 2px
+    }
+
     .set-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       padding: 9px 10px;
+      margin-bottom: 6px;
       border: 1px solid var(--line);
       border-radius: 9px;
       background: var(--paper)
@@ -1949,7 +2008,7 @@
       gap: 8px
     }
 
-    #setHiColor {
+    .set-color input[type="color"] {
       width: 36px;
       height: 26px;
       padding: 0;
@@ -1959,30 +2018,96 @@
       cursor: pointer
     }
 
-    #setHiHex {
+    .set-color code {
       min-width: 62px;
       font: 600 11.5px ui-monospace, SFMono-Regular, Consolas, monospace;
       letter-spacing: .3px;
       color: var(--ink)
     }
 
+    .set-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px
+    }
+
+    .set-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted)
+    }
+
+    .set-grid label.full {
+      grid-column: 1 / -1
+    }
+
+    .set-grid input,
+    .set-grid select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 5px 7px;
+      font: inherit;
+      font-size: 12px;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      outline: none
+    }
+
+    .set-grid input:focus,
+    .set-grid select:focus {
+      border-color: var(--accent)
+    }
+
+    .set-hint {
+      margin-top: 8px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--muted)
+    }
+
     #setDemo {
-      display: inline-flex;
+      display: flex;
+      gap: 8px;
+      margin-top: 8px
+    }
+
+    #setDemo .sd {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      margin-top: 10px;
-      padding: 5px 12px;
-      border: 1.5px dashed currentColor;
-      border-radius: 4px;
-      font-size: 11.5px;
-      font-weight: 600
+      gap: 3px;
+      padding: 6px 4px 5px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--paper)
+    }
+
+    #setDemo svg {
+      width: 100%;
+      max-width: 76px;
+      height: 30px;
+      display: block
+    }
+
+    #setDemo .sd span {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted)
     }
 
     #setFoot {
       display: flex;
       justify-content: space-between;
       gap: 8px;
-      margin-top: 14px
+      margin-top: 12px;
+      padding: 0 18px 16px;
+      flex: none
     }
 
     .btn.primary {
@@ -5368,7 +5493,7 @@
     /* 多层楼：每个楼层独立保存的字段（轴网 / 电梯为整栋共享，不在此列） */
     const FLOOR_KEYS = ['furniture', 'rooms', 'demolished', 'measures', 'walls', 'openings', 'deletedWalls', 'removedB', 'bover', 'roomsExtra', 'notes', 'dims', 'rails', 'beams', 'levels', 'slabs', 'parapets', 'canopies', 'north', 'balconies', 'planters', 'flues', 'arcWalls', 'roofs', 'pools', 'decks', 'pergolas', 'gates', 'extras', 'leaders', 'lamps', 'powerBoxes', 'weakBoxes', 'stairs', 'pillars', 'wallH', 'entryDoor'];
     const deepCopy = v => JSON.parse(JSON.stringify(v));
-    function newFloor(id, name, h) { return { id: id || uid(), name: name || '', z: 0, h: Math.max(1200, Math.min(12000, Math.round(+h || 2800))) }; }
+    function newFloor(id, name, h) { return { id: id || uid(), name: name || '', z: 0, h: Math.max(1200, Math.min(12000, Math.round(+h || SET.defFloorH))) }; }
     function recalcFloors(s) { let z = 0; (s.floors || []).forEach(f => { f.z = z; z += f.h; }); return z; }
     function currentFloor(s = state) { return (s.floors || []).find(f => f.id === s.activeFloor) || (s.floors || [])[0] || null; }
     /* 3D 整栋模式构建「其它楼层」时，state.activeFloor 仍是当前编辑层，所有「跟随层高」的取值（墙高 / 天花 / 吊灯杆 / 门洞上限 / 无高度弧形墙）必须改按正在构建的那一层自己的 h。
@@ -5402,7 +5527,7 @@
 
     function defaultState() {
       const rooms = {}; ROOMS.forEach(r => rooms[r.id] = { name: r.name, mat: r.mat });
-      return { furniture: defaultFurniture(), rooms, demolished: [], measures: [], walls: [], openings: [], deletedWalls: [], removedB: [], bover: {}, roomsExtra: [], notes: [], dims: [], rails: [], beams: [], levels: [], slabs: [], parapets: [], canopies: [], north: null, lifts: [], balconies: [], planters: [], flues: [], axes: [], arcWalls: [], roofs: [], pools: [], decks: [], pergolas: [], gates: [], extras: [], leaders: [], lamps: [], powerBoxes: [], weakBoxes: [], stairs: [], pillars: [], wallH: {}, entryDoor: null, floors: [newFloor('f1', '1F', 2800)], activeFloor: 'f1', byFloor: {} };
+      return { furniture: defaultFurniture(), rooms, demolished: [], measures: [], walls: [], openings: [], deletedWalls: [], removedB: [], bover: {}, roomsExtra: [], notes: [], dims: [], rails: [], beams: [], levels: [], slabs: [], parapets: [], canopies: [], north: null, lifts: [], balconies: [], planters: [], flues: [], axes: [], arcWalls: [], roofs: [], pools: [], decks: [], pergolas: [], gates: [], extras: [], leaders: [], lamps: [], powerBoxes: [], weakBoxes: [], stairs: [], pillars: [], wallH: {}, entryDoor: null, floors: [newFloor('f1', '1F', SET.defFloorH)], activeFloor: 'f1', byFloor: {} };
     }
 
     /* 完全空白方案：隐藏全部内置房间 / 墙体 / 门窗，家具清零（启动默认与「新建空方案」共用） */
@@ -5728,6 +5853,46 @@
     const svg = $('#plan');
 
 
+    /* ======================= 应用设置 ======================= */
+    /* 颜色 / 新建对象默认值 / 3D 偏好 / 上次 2D-3D 模式：存服务器 plans/_settings.json，本机 localStorage 只做离线缓存 */
+    const HI_COLOR_KEY = 'huxing-hi-color', HI_COLOR_DEF = '#b5653a';
+    const SET_KEY = 'huxing-settings';
+    const SET_DEF = {
+      hiColor: HI_COLOR_DEF, selColor: '#b5653a', marqueeColor: '#2f5d62',
+      defFloorH: 2800, defWallT: 240, defWallH: 0, defWallType: 'n',
+      defDoorW: 900, defDoorH: 2100, defWinW: 1200, defWinSill: 900, defWinH: 0,
+      defRoomMat: 'tile800', mode: '2d', opt: {}
+    };
+    const SET_RANGE = { defFloorH: [1200, 12000], defWallT: [60, 600], defWallH: [0, 12000], defDoorW: [300, 6000], defDoorH: [300, 6000], defWinW: [300, 12000], defWinSill: [0, 6000], defWinH: [0, 12000] };
+    const SET_HEX = ['hiColor', 'selColor', 'marqueeColor'];
+    const SET_OPT_BOOL = ['furn', 'labels', 'hi', 'slabs', 'full', 'night'];
+    function sanitizeSettings(raw) {
+      const s = JSON.parse(JSON.stringify(SET_DEF));
+      if (!raw || typeof raw !== 'object') return s;
+      SET_HEX.forEach(k => { if (/^#[0-9a-f]{6}$/i.test(raw[k] || '')) s[k] = String(raw[k]).toLowerCase(); });
+      Object.keys(SET_RANGE).forEach(k => {
+        const v = +raw[k];
+        if (Number.isFinite(v)) s[k] = Math.max(SET_RANGE[k][0], Math.min(SET_RANGE[k][1], Math.round(v)));
+      });
+      if (['n', 'b', 'e', 'low', 'g', 'lg'].includes(raw.defWallType)) s.defWallType = raw.defWallType;
+      if (typeof raw.defRoomMat === 'string' && MATS[raw.defRoomMat]) s.defRoomMat = raw.defRoomMat;
+      if (raw.mode === '3d') s.mode = '3d';
+      const o = raw.opt && typeof raw.opt === 'object' ? raw.opt : null;
+      if (o) {
+        SET_OPT_BOOL.forEach(k => { if (typeof o[k] === 'boolean') s.opt[k] = o[k]; });
+        if (Number.isFinite(+o.hour)) s.opt.hour = Math.max(7, Math.min(18, +o.hour));
+        if (Number.isFinite(+o.cut)) s.opt.cut = Math.max(.5, Math.min(6, +o.cut));
+      }
+      return s;
+    }
+    let SET = (() => { try { return sanitizeSettings(JSON.parse(localStorage.getItem(SET_KEY) || 'null')); } catch (e) { return sanitizeSettings(null); } })();
+    try {                                                          // 老版本只存过悬停色：首次升级时并进新设置
+      const legacy = localStorage.getItem(HI_COLOR_KEY);
+      if (!localStorage.getItem(SET_KEY) && /^#[0-9a-f]{6}$/i.test(legacy || '')) SET.hiColor = legacy.toLowerCase();
+    } catch (e) { /* 本地存储被禁用：沿用默认值，服务器文件仍是准 */ }
+    window.appSettings = SET;
+    let hiColor = SET.hiColor, selColor = SET.selColor, marqColor = SET.marqueeColor;
+
     /* ======================= 状态 / 历史 ======================= */
     let state = fixState(blankState());            // 启动即空白方案；持久化走「文件 ▾ → 保存方案」
     window.stateRev = 1;                           // 方案数据版本号：凡是改变 state 的入口（mutate / commit / undo / redo）都要 bump；View3D.sync 用它代替每帧全量 JSON 签名比对。太阳能路灯充放电、信号灯轮播等每 0.5s 的状态字段变化刻意不 bump（视觉由 applyLight / updateSolarVisuals 直改，不需要重建建筑）
@@ -5736,10 +5901,10 @@
       rotBase: null, rotSnap: null, rotBefore: null, rotCur: null, rotAngle: 0, rotPick: false, rotMode: null, gizmoHover: null, pitches: null, pitchNow: 0,
       layers: { dims: true, labels: true, furn: true, links: false, lightRadius: false, grid: false, axis: true, bearing: false, wallSnap: true, notes: true, ghost: true, ghostUp: false, slab: true }
     };
-    /* 对象列表悬停高亮颜色：设置弹窗里可改，存服务器（plans/_settings.json），本机 localStorage 只做离线缓存 */
-    const HI_COLOR_KEY = 'huxing-hi-color', HI_COLOR_DEF = '#b5653a';
-    let hiColor = (() => { try { const v = localStorage.getItem(HI_COLOR_KEY); return /^#[0-9a-f]{6}$/i.test(v || '') ? v.toLowerCase() : HI_COLOR_DEF; } catch (e) { return HI_COLOR_DEF; } })();
     const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+    const selA = a => hexA(selColor, a), marqA = a => hexA(marqColor, a);
+    /* 新窗默认窗高：设置里给了具体值就用它，0 = 跟随层高（层高 − 窗台高） */
+    const defWinHMM = () => SET.defWinH > 0 ? SET.defWinH : Math.max(300, Math.round(currentFloorH() - SET.defWinSill));
     /* 图层开关与「直角 / 自由」随方案保存：存到服务器（方案 JSON 的 layers / wallFree 字段），打开方案时还原 */
     function applyLayers(s) {
       const ly = s && s.layers && typeof s.layers === 'object' ? s.layers : null;
@@ -6184,7 +6349,7 @@
         const fill = dem ? 'rgba(198,91,58,.12)' : '#a7a195';
         const ex = dem ? 'stroke="#c65b3a" stroke-dasharray="5 3"' : 'stroke="#8f897d"';
         return `<g class="wall" data-arcwall="${w.id}" style="cursor:move">
-          ${on ? `<path d="${d}" fill="none" stroke="#b5653a" stroke-opacity=".35" stroke-width="${t + 160}" stroke-linecap="butt" pointer-events="none"/>` : ''}
+          ${on ? `<path d="${d}" fill="none" stroke="${selColor}" stroke-opacity=".35" stroke-width="${t + 160}" stroke-linecap="butt" pointer-events="none"/>` : ''}
           <path d="${d}" fill="none" stroke="${fill}" stroke-width="${t}" stroke-linecap="butt"/>
           <path d="${d}" fill="none" ${ex} stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>
           <path d="${d}" fill="none" stroke="transparent" stroke-width="${Math.max(t, COARSE ? 420 : 260)}" pointer-events="stroke"/>
@@ -6656,7 +6821,7 @@
       const g = $('#gPillars'); if (!g) return;
       g.innerHTML = (state.pillars || []).map(c => {
         const r = c.w / 2, on = ui.sel?.kind === 'pillar' && ui.sel.id === c.id;
-        const st = `fill="#6f6455" stroke="${on ? '#b5653a' : '#4a4238'}" stroke-width="${on ? 2 : 1}" vector-effect="non-scaling-stroke"`;
+        const st = `fill="#6f6455" stroke="${on ? selColor : '#4a4238'}" stroke-width="${on ? 2 : 1}" vector-effect="non-scaling-stroke"`;
         const shape = pillarShape(c);
         let body, hit;
         if (shape === 'round') { body = `<circle cx="${c.x}" cy="${c.y}" r="${r}" ${st}/>`; hit = body; }
@@ -6842,7 +7007,7 @@
         const w = Math.max(800, l.w ?? 2000), d = Math.max(800, l.d ?? 2000);
         const dw = Math.max(400, Math.min(w - 300, d - 300, l.dw ?? 900)), hf = dw / 2;
         const doff = Math.max(-(d - dw) / 2, Math.min((d - dw) / 2, l.dpos ?? 0));   // 门洞沿门面偏移
-        const col = on ? '#b5653a' : '#5f574b';
+        const col = on ? selColor : '#5f574b';
         const ln = `stroke="${col}" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="60 45"`;
         return `<g data-lift="${l.id}" style="cursor:move" transform="translate(${l.x} ${l.y}) rotate(${l.dir || 0})">
           <rect x="${-w / 2}" y="${-d / 2}" width="${w}" height="${d}" fill="#f1ede4" stroke="${col}" stroke-width="${on ? 2 : 1.2}" vector-effect="non-scaling-stroke"/>
@@ -7238,7 +7403,7 @@
       let s = '';
       (state.dims || []).forEach(d => {
         const { a, b, n, A, B, L, ang } = dimGeom(d);
-        const on = ui.sel?.kind === 'dim' && ui.sel.id === d.id, col = on ? '#b5653a' : '#2f5d62';
+        const on = ui.sel?.kind === 'dim' && ui.sel.id === d.id, col = on ? selColor : '#2f5d62';
         const cs = `stroke="${col}" stroke-width="${on ? 1.8 : 1}" vector-effect="non-scaling-stroke"`;
         const mid = [(A[0] + B[0]) / 2 + n[0] * 150, (A[1] + B[1]) / 2 + n[1] * 150];
         s += `<g data-dim="${d.id}" style="cursor:move">
@@ -7251,8 +7416,8 @@
           <line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="transparent" stroke-width="300"/>
           <text x="${mid[0]}" y="${mid[1] + 40}" font-size="170" text-anchor="middle" fill="${col}" font-weight="600"
             transform="rotate(${ang} ${mid[0]} ${mid[1]})" stroke="#fbf9f4" stroke-width="45" paint-order="stroke">${Math.round(L)}</text>
-          ${on ? `<circle cx="${a[0]}" cy="${a[1]}" r="${60}" fill="#fff" stroke="#b5653a" stroke-width="1.4" vector-effect="non-scaling-stroke" pointer-events="none"/>
-          <circle cx="${b[0]}" cy="${b[1]}" r="${60}" fill="#fff" stroke="#b5653a" stroke-width="1.4" vector-effect="non-scaling-stroke" pointer-events="none"/>` : ''}
+          ${on ? `<circle cx="${a[0]}" cy="${a[1]}" r="${60}" fill="#fff" stroke="${selColor}" stroke-width="1.4" vector-effect="non-scaling-stroke" pointer-events="none"/>
+          <circle cx="${b[0]}" cy="${b[1]}" r="${60}" fill="#fff" stroke="${selColor}" stroke-width="1.4" vector-effect="non-scaling-stroke" pointer-events="none"/>` : ''}
         </g>`;
       });
       if (ui.dimA && ui.dimCur) {                              // 打点中的预览线
@@ -7279,7 +7444,7 @@
       (state.rails || []).forEach(r => {
         const [ax, ay] = r.a, [bx, by] = r.b, L = seg2(r.a, r.b) || 1;
         const u = [(bx - ax) / L, (by - ay) / L], n = [-u[1], u[0]];
-        const on = ui.sel?.kind === 'rail' && ui.sel.id === r.id, col = on ? '#b5653a' : r.style === 'drain' ? '#6a6256' : r.color || '#6a6256';
+        const on = ui.sel?.kind === 'rail' && ui.sel.id === r.id, col = on ? selColor : r.style === 'drain' ? '#6a6256' : r.color || '#6a6256';
         const cs = `stroke="${col}" stroke-width="${on ? 1.8 : 1}" vector-effect="non-scaling-stroke"`;
         let o;
         if (r.style === 'drain') {                               // 排水沟：槽体 + 两侧边线 + 格栅横线
@@ -7321,7 +7486,7 @@
       (state.beams || []).forEach(b => {
         const [ax, ay] = b.a, [bx, by] = b.b, L = seg2(b.a, b.b) || 1;
         const u = [(bx - ax) / L, (by - ay) / L], n = [-u[1], u[0]], half = Math.max(60, (b.w ?? 200) / 2);
-        const on = ui.sel?.kind === 'beam' && ui.sel.id === b.id, col = on ? '#b5653a' : '#a86b44';
+        const on = ui.sel?.kind === 'beam' && ui.sel.id === b.id, col = on ? selColor : '#a86b44';
         const cs = `stroke="${col}" stroke-width="${on ? 1.8 : 1}" stroke-dasharray="140 90" vector-effect="non-scaling-stroke"`;
         const P = (k, sg) => [k[0] + n[0] * half * sg, k[1] + n[1] * half * sg];
         const A1 = P([ax, ay], 1), A2 = P([ax, ay], -1), B1 = P([bx, by], 1), B2 = P([bx, by], -1);
@@ -7337,7 +7502,7 @@
     function renderLevels2() {                                  // 标高：倒三角 + 引线 + 数值
       let s = '';
       (state.levels || []).forEach(l => {
-        const on = ui.sel?.kind === 'level' && ui.sel.id === l.id, col = on ? '#b5653a' : '#2f5d62';
+        const on = ui.sel?.kind === 'level' && ui.sel.id === l.id, col = on ? selColor : '#2f5d62';
         const fs = Math.max(140, +l.size || 200), txt = (l.sym === 'abs' ? '▽ ' : '') + (l.text || `${(Math.round((l.z ?? 0) / 10) / 100).toFixed(3)}`);
         const top = l.y - 210;
         s += `<g data-level="${l.id}" style="cursor:move">
@@ -7421,7 +7586,7 @@
       return (state.slabs || []).filter(s => s.farea || s.top).map(s => {
         const on = ui.sel?.kind === 'slab' && ui.sel.id === s.id, isTop = !!s.top;
         const w = Math.max(100, s.w || 100), d = Math.max(100, s.d || 100);
-        const col = on ? '#b5653a' : isTop ? '#8a6d3b' : '#4a7a8c';
+        const col = on ? selColor : isTop ? '#8a6d3b' : '#4a7a8c';
         const x0 = s.x - w / 2, y0 = s.y - d / 2, x1 = s.x + w / 2, y1 = s.y + d / 2;
         const box = `x="${x0}" y="${y0}" width="${w}" height="${d}"`;
         return `<g data-slab="${s.id}" style="cursor:move">
@@ -7442,7 +7607,7 @@
         const on = ui.sel?.kind === 'slab' && ui.sel.id === s.id;
         const w = Math.max(100, s.w || 100), d = Math.max(100, s.d || 100);
         const isWellStair = s.well === 'stair', isWell = !!s.well;
-        const col = on ? '#b5653a' : isWellStair ? '#a06a3f' : s.well === 'lift' ? '#4f7482' : '#5b6656', isCeil = !!s.ceil;
+        const col = on ? selColor : isWellStair ? '#a06a3f' : s.well === 'lift' ? '#4f7482' : '#5b6656', isCeil = !!s.ceil;
         const label = isWell ? (isWellStair ? tr('楼梯间', 'Stairwell') : tr('电梯井', 'Lift shaft')) : isCeil ? tr('吊顶', 'Ceiling') : tr('楼板', 'Slab');
         return `<g data-slab="${s.id}" style="cursor:move">
           <rect x="${s.x - w / 2}" y="${s.y - d / 2}" width="${w}" height="${d}" fill="#5b6656" fill-opacity="${isWell ? .04 : .06}"
@@ -7461,7 +7626,7 @@
         if (!o.well) return;
         const on = ui.sel?.kind === 'slab' && ui.sel.id === o.id;
         const w = Math.max(100, o.w || 100), d = Math.max(100, o.d || 100);
-        const col = on ? '#b5653a' : o.well === 'stair' ? '#a06a3f' : '#4f7482';
+        const col = on ? selColor : o.well === 'stair' ? '#a06a3f' : '#4f7482';
         const x0 = o.x - w / 2, y0 = o.y - d / 2;
         const label = o.well === 'stair' ? tr('楼梯间', 'Stairwell') : tr('电梯井', 'Lift shaft');
         s += `<g data-slab="${o.id}" style="cursor:move">
@@ -7473,7 +7638,7 @@
       });
       (state.extras || []).forEach(e => {
         if (e.type !== 'slabhole') return;
-        const on = ui.sel?.kind === 'extra' && ui.sel.id === e.id, col = on ? '#b5653a' : '#7a6a4f';
+        const on = ui.sel?.kind === 'extra' && ui.sel.id === e.id, col = on ? selColor : '#7a6a4f';
         const x0 = e.x - e.w / 2, y0 = e.y - e.d / 2, { w, d } = e;
         s += `<g data-extra="${e.id}" style="cursor:move">
           <rect x="${x0}" y="${y0}" width="${w}" height="${d}" fill="${col}" fill-opacity=".07" stroke="${col}"
@@ -7491,7 +7656,7 @@
         const u = [(bx - ax) / L, (by - ay) / L], n = [-u[1], u[0]], t = Math.max(40, p.t ?? 120) / 2;
         const A1 = [ax + n[0] * t, ay + n[1] * t], B1 = [bx + n[0] * t, by + n[1] * t];
         const A2 = [ax - n[0] * t, ay - n[1] * t], B2 = [bx - n[0] * t, by - n[1] * t];
-        const col = on ? '#b5653a' : '#8a7f6d';
+        const col = on ? selColor : '#8a7f6d';
         return `<g data-parapet="${p.id}" style="cursor:move">
           <line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="transparent" stroke-width="${Math.max(300, (p.t ?? 120) * 2)}"/>
           <line x1="${A1[0]}" y1="${A1[1]}" x2="${B1[0]}" y2="${B1[1]}" stroke="${col}" stroke-width="${on ? 2 : 1.4}" vector-effect="non-scaling-stroke"/>
@@ -7510,7 +7675,7 @@
         const u = [(bx - ax) / L, (by - ay) / L], side = c.side === -1 ? -1 : 1;
         const n = [-u[1] * side, u[0] * side], dep = Math.max(100, c.depth ?? 800);
         const A = [ax + n[0] * dep, ay + n[1] * dep], B = [bx + n[0] * dep, by + n[1] * dep];
-        const col = on ? '#b5653a' : c.color || '#6d7a6c';
+        const col = on ? selColor : c.color || '#6d7a6c';
         return `<g data-canopy="${c.id}" style="cursor:move">
           <polygon points="${ax},${ay} ${bx},${by} ${B[0]},${B[1]} ${A[0]},${A[1]}" fill="${c.color || '#6d7a6c'}" fill-opacity=".07"
             stroke="${col}" stroke-width="${on ? 1.8 : 1}" stroke-dasharray="90 60" vector-effect="non-scaling-stroke"/>
@@ -7526,7 +7691,7 @@
       };
       return (state.balconies || []).map(b => {
         const on = ui.sel?.kind === 'balcony' && ui.sel.id === b.id;
-        const w = Math.max(200, b.w || 200), d = Math.max(200, b.d || 200), col = on ? '#b5653a' : b.color || '#5d7b63';
+        const w = Math.max(200, b.w || 200), d = Math.max(200, b.d || 200), col = on ? selColor : b.color || '#5d7b63';
         const x0 = b.x - w / 2, y0 = b.y - d / 2, x1 = x0 + w, y1 = y0 + d, sd = b.sides || ['l', 't', 'r', 'b'];
         const gl = b.glaze ? sd.map(k => k === 'l' ? `<line x1="${x0 + 80}" y1="${y0}" x2="${x0 + 80}" y2="${y1}"/>`
           : k === 't' ? `<line x1="${x0}" y1="${y0 + 80}" x2="${x1}" y2="${y0 + 80}"/>`
@@ -7552,7 +7717,7 @@
       return ['pbox', 'wbox'].flatMap(kind => (state[BOX_ARR[kind]] || []).map(b => {
         const isP = kind === 'pbox', on = ui.sel?.kind === kind && ui.sel.id === b.id;
         const [zn] = BOX_NAME[kind], w = Math.max(200, b.w || 0), d = Math.max(120, b.d || 0);
-        const col = on ? '#b5653a' : isP ? '#8a5a3b' : '#3f6d82';
+        const col = on ? selColor : isP ? '#8a5a3b' : '#3f6d82';
         const x0 = -w / 2, y0 = -d / 2, fr = b.front === -1 ? -1 : 1, fy = fr * d / 2;
         const devs = (isP ? devOrdered(b) : (b.devices || [])).slice(0, 24);
         const poles = k => { const m = /(\d)p/i.exec(k || ''); return Math.max(1, Math.min(3, m ? +m[1] : 1)); };   // 占用模数：1P=1、2P / 漏电=2、3P=3
@@ -7625,7 +7790,7 @@
         const on = ui.sel?.kind === 'planter' && ui.sel.id === p.id;
         const well = !!p.well;
         const w = Math.max(200, p.w || 200), d = Math.max(200, p.d || 200), t = Math.max(40, p.t ?? 100);
-        const col = on ? '#b5653a' : well ? '#4f7482' : p.color || '#6f8a5c', x0 = p.x - w / 2, y0 = p.y - d / 2;
+        const col = on ? selColor : well ? '#4f7482' : p.color || '#6f8a5c', x0 = p.x - w / 2, y0 = p.y - d / 2;
         return `<g data-planter="${p.id}" style="cursor:move">
           <rect x="${x0}" y="${y0}" width="${w}" height="${d}" fill="${well ? '#7fa8b8' : p.color || '#7f9d6a'}" fill-opacity=".06"
             stroke="${col}" stroke-width="${on ? 2 : 1.3}" vector-effect="non-scaling-stroke"/>
@@ -7644,7 +7809,7 @@
       return (state.flues || []).map(f => {
         const on = ui.sel?.kind === 'flue' && ui.sel.id === f.id;
         const w = Math.max(100, f.w || 300), d = Math.max(100, f.d || 300);
-        const col = on ? '#b5653a' : '#7a7266', x0 = f.x - w / 2, y0 = f.y - d / 2;
+        const col = on ? selColor : '#7a7266', x0 = f.x - w / 2, y0 = f.y - d / 2;
         return `<g data-flue="${f.id}" style="cursor:move">
           <rect x="${x0}" y="${y0}" width="${w}" height="${d}" fill="#b3aa99" fill-opacity=".55"
             stroke="${col}" stroke-width="${on ? 2 : 1.2}" vector-effect="non-scaling-stroke"/>
@@ -7665,7 +7830,7 @@
         const P = (o, d) => [o[0] + (ux * cs + nx * sn) * d * leaf, o[1] + (uy * cs + ny * sn) * d * leaf];
         const Q = (o, d) => [o[0] + (-ux * cs + nx * sn) * d * leaf, o[1] + (-uy * cs + ny * sn) * d * leaf];
         const p1 = P(g.a, 1), p2 = Q(g.b, 1), c1 = [g.a[0] + ux * leaf, g.a[1] + uy * leaf], c2 = [g.b[0] - ux * leaf, g.b[1] - uy * leaf];
-        const col = on ? '#b5653a' : g.color || '#6a5b45', ps = 140;
+        const col = on ? selColor : g.color || '#6a5b45', ps = 140;
         const post = (p) => `<rect x="${p[0] - ps / 2}" y="${p[1] - ps / 2}" width="${ps}" height="${ps}" fill="${col}" fill-opacity=".3" stroke="${col}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
         return `<g data-gate="${g.id}" style="cursor:move">
           <line x1="${g.a[0]}" y1="${g.a[1]}" x2="${g.b[0]}" y2="${g.b[1]}" stroke="transparent" stroke-width="300"/>
@@ -7683,7 +7848,7 @@
       const out = [], T = (x, y, txt, col) => `<text x="${x}" y="${y}" font-size="190" text-anchor="middle" dominant-baseline="central" fill="${col}" stroke="#fbf9f4" stroke-width="42" paint-order="stroke" pointer-events="none">${txt}</text>`;
       (state.roofs || []).forEach(r => {
         const on = ui.sel?.kind === 'roof' && ui.sel.id === r.id, oh = Math.max(0, +r.overhang || 0);
-        const x0 = r.x - r.w / 2 - oh, y0 = r.y - r.d / 2 - oh, w = r.w + oh * 2, d = r.d + oh * 2, col = on ? '#b5653a' : r.color || '#8a5a44';
+        const x0 = r.x - r.w / 2 - oh, y0 = r.y - r.d / 2 - oh, w = r.w + oh * 2, d = r.d + oh * 2, col = on ? selColor : r.color || '#8a5a44';
         let ridge = '', hipLines = '';
         if (r.type === 'shed') {
           ridge = `<line x1="${x0}" y1="${y0 + d * .25}" x2="${x0 + w}" y2="${y0 + d * .25}" stroke="${col}" stroke-width="1" stroke-dasharray="120 70" vector-effect="non-scaling-stroke"/>`;
@@ -7708,7 +7873,7 @@
           ${T(p.x, p.y, tr('泳池', 'Pool'), col)}</g>`);
       });
       (state.decks || []).forEach(k => {
-        const on = ui.sel?.kind === 'deck' && ui.sel.id === k.id, col = on ? '#b5653a' : k.color || '#a08256';
+        const on = ui.sel?.kind === 'deck' && ui.sel.id === k.id, col = on ? selColor : k.color || '#a08256';
         const x0 = k.x - k.w / 2, y0 = k.y - k.d / 2, n = Math.max(1, Math.round(k.w / 150));
         let planks = '';
         for (let i = 1; i < n; i++) planks += `<line x1="${x0 + k.w * i / n}" y1="${y0}" x2="${x0 + k.w * i / n}" y2="${y0 + k.d}" stroke="${col}" stroke-opacity=".35" stroke-width=".8" vector-effect="non-scaling-stroke"/>`;
@@ -7716,7 +7881,7 @@
           ${T(k.x, k.y, tr('露台', 'Deck'), col)}</g>`);
       });
       (state.pergolas || []).forEach(p => {
-        const on = ui.sel?.kind === 'pergola' && ui.sel.id === p.id, col = on ? '#b5653a' : p.color || '#7a6a4f';
+        const on = ui.sel?.kind === 'pergola' && ui.sel.id === p.id, col = on ? selColor : p.color || '#7a6a4f';
         const x0 = p.x - p.w / 2, y0 = p.y - p.d / 2, ps = Math.max(80, p.post || 150);
         const nx = Math.max(2, Math.round(p.w / 2400) + 1), ny = Math.max(2, Math.round(p.d / 2400) + 1);
         let posts = '';
@@ -8985,7 +9150,7 @@
       const rect = (cx, cy, ww, dd, fill, fo, stroke, sw) => face([[cx - ww / 2, cy - dd / 2], [cx + ww / 2, cy - dd / 2], [cx + ww / 2, cy + dd / 2], [cx - ww / 2, cy + dd / 2]], fill, fo, stroke, sw);
       const line = (x1, y1, x2, y2, stroke, sw, op) => { const A = Pxy(x1, y1), B = Pxy(x2, y2); return `<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${stroke}" stroke-width="${sw}"${op != null ? ` stroke-opacity="${op}"` : ''} vector-effect="non-scaling-stroke"/>`; };
       const text = (t, lx, ly, size, fill, turn = 0) => { const p = Pxy(lx, ly); return `<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" transform="rotate(${(a * 180 / Math.PI + turn).toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)})" text-anchor="middle" dominant-baseline="central" font-size="${Math.max(1, size).toFixed(0)}" font-family="system-ui,sans-serif" font-weight="700" fill="${fill}" pointer-events="none">${esc(t)}</text>`; };
-      const paint = carColor(e), tone = twoToneColor(e), glass = '#3d5b73', edge = on ? '#b5653a' : '#4b565e', ew = on ? 2 : 1.3;   // tone：跑车拼色，2D 与 3D 共用同一取色结果
+      const paint = carColor(e), tone = twoToneColor(e), glass = '#3d5b73', edge = on ? selColor : '#4b565e', ew = on ? 2 : 1.3;   // tone：跑车拼色，2D 与 3D 共用同一取色结果
       const busDoor = shape === 'bus' || shape === 'school';                        // 与 3D 门铰链同源：门前缘位置
       const cabDoor = shape === 'van' || shape === 'ambulance' || shape === 'fire';  // 平头车厢：驾驶门贴到 A 柱旁
       const fourDoor2D = FOUR_DOOR_CAR_TYPES.includes(e.type);                     // 四门车型：前门在 A 柱后方留出翼子板段，与 3D 的 doorFront = PR.cFR - .18 同源
@@ -9152,7 +9317,7 @@
       const Pt = (lx, ly) => Pxy(lx, ly).map(v => v.toFixed(1)).join(',');
       const line = (x1, y1, x2, y2, stroke, sw, op) => { const A = Pxy(x1, y1), B = Pxy(x2, y2); return `<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="${stroke}" stroke-width="${sw}"${op != null ? ` stroke-opacity="${op}"` : ''} stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; };
       const rect = (cx, cy, ww, dd, fill, fo, stroke, sw) => { const p = [[-ww / 2, -dd / 2], [ww / 2, -dd / 2], [ww / 2, dd / 2], [-ww / 2, dd / 2]].map(v => Pt(cx + v[0], cy + v[1])).join(' '); return `<polygon points="${p}" fill="${fill}" fill-opacity="${fo}"${stroke ? ` stroke="${stroke}" stroke-width="${sw}"` : ''} vector-effect="non-scaling-stroke"/>`; };
-      const wheelR = Math.max(60, Wd * .12), paint = carColor(e), edge = on ? '#b5653a' : '#4b565e';
+      const wheelR = Math.max(60, Wd * .12), paint = carColor(e), edge = on ? selColor : '#4b565e';
       let g = rect(0, 0, L + Wd * .6, Wd * 1.8, 'transparent', 0, null);
       [-L * .38, L * .38].forEach(wx => {
         const p = Pxy(wx, 0);
@@ -9743,7 +9908,7 @@
       (state.extras || []).forEach(e => {
         if (e.type === 'slabhole') return;                       // 楼板洞口已移到洞口层 gWells（地板 / 楼板之上、其它对象之下）
         if (isRoadType(e.type) !== roadsOnly) return;            // 道路单独沉到 gRoads 最底层，车辆 / 设施等其它对象留在 gNotes，避免路面盖住车
-        const on = ui.sel?.kind === 'extra' && ui.sel.id === e.id, col = on ? '#b5653a' : e.color && e.color[0] === '#' ? e.color : '#7a6a4f';   // 单独颜色（hex）优先；车辆旧枚举键（white/black）不参与，未设置保持默认
+        const on = ui.sel?.kind === 'extra' && ui.sel.id === e.id, col = on ? selColor : e.color && e.color[0] === '#' ? e.color : '#7a6a4f';   // 单独颜色（hex）优先；车辆旧枚举键（white/black）不参与，未设置保持默认
         if (isExtraLin(e.type)) {
           const L = Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]) || 1;
           const ux = (e.b[0] - e.a[0]) / L, uy = (e.b[1] - e.a[1]) / L, nx = -uy, ny = ux;
@@ -10095,7 +10260,7 @@
                 return `<line x1="${A0[0].toFixed(1)}" y1="${A0[1].toFixed(1)}" x2="${B0[0].toFixed(1)}" y2="${B0[1].toFixed(1)}" stroke="${stroke}" stroke-width="${sw}"${op != null ? ` stroke-opacity="${op}"` : ''} vector-effect="non-scaling-stroke"/>`;
               };
               const paint = carColor(e), glass = '#3d5b73';
-              const edge = on ? '#b5653a' : '#4b565e', ew = on ? 2 : 1.3;
+              const edge = on ? selColor : '#4b565e', ew = on ? 2 : 1.3;
               const bm = cargoMat(e), boxCol = boxColor(e), boxFo = bm === 'glass' ? .5 : .97, boxEdge = bm === 'glass' ? '#6f93a8' : edge;
               const cabL = Math.max(1600, Math.min(L * .3, 2300)), cabX0 = L2 - cabL, gap = 120;
               inner = face([[-L2 - 160, -W2 - 160], [L2 + 160, -W2 - 160], [L2 + 160, W2 + 160], [-L2 - 160, W2 + 160]], 'transparent', 0, null)   // 透明命中带
@@ -10147,7 +10312,7 @@
               const paint = carColor(e), glass = '#3d5b73';
               const sunL2 = Math.max(300, Math.min(L * .28, +e.sunL || L * .14)), sunW2 = Math.max(300, Math.min(Wd * .80, +e.sunW || Wd * .36)), sunX2 = -L * .07, sunD2 = suv ? Math.max(L * .015, Math.min(sunL2 * .75, L * .31 - 50 - sunL2 / 2)) : Math.max(L * .015, Math.min(sunL2 * .6, L * .16 - sunL2 / 2));   // 2D 天窗玻璃尺寸与滑开行程（mm），与 3D 同一组参数
               const sunOp2 = Math.min(1, .42 + .58 * Math.max(.05, Math.min(1, (+e.opSun || 16) / 100)));                        // 2D 天窗玻璃随不透明度同步深浅
-              const edge = on ? '#b5653a' : '#4b565e', ew = on ? 2 : 1.3;
+              const edge = on ? selColor : '#4b565e', ew = on ? 2 : 1.3;
               inner = face([[-L2 - 160, -W2 - 160], [L2 + 160, -W2 - 160], [L2 + 160, W2 + 160], [-L2 - 160, W2 + 160]], 'transparent', 0, null)   // 透明命中带
                 + face([[-L2 + 70, -W2 + 90], [L2 + 70, -W2 + 90], [L2 + 70, W2 + 90], [-L2 + 70, W2 + 90]], '#000', .10, null);              // 落影
               inner += suv
@@ -10593,7 +10758,7 @@
     }
     function renderLeaders2() {                                   // 引线标注 / 剖切符号
       return (state.leaders || []).map(l => {
-        const on = ui.sel?.kind === 'leader' && ui.sel.id === l.id, col = on ? '#b5653a' : '#3d5b78';
+        const on = ui.sel?.kind === 'leader' && ui.sel.id === l.id, col = on ? selColor : '#3d5b78';
         const [ax, ay] = l.a, [tx, ty] = l.t;
         if (l.sym === 'section') {                                // 剖切符号：粗剖切线 + 两端垂直短划 + 编号
           const ang = Math.atan2(ty - ay, tx - ax), nx = -Math.sin(ang), ny = Math.cos(ang);
@@ -10620,7 +10785,7 @@
     function renderAxesNet2() {                                   // 轴网：点划线 + 两端轴号圆圈（2D 专用）
       return (state.axes || []).map(g => {
         const on = ui.sel?.kind === 'axgrid' && ui.sel.id === g.id;
-        const col = on ? '#b5653a' : '#8a6d3b', w = Math.max(500, g.w || 500), d = Math.max(500, g.d || 500);
+        const col = on ? selColor : '#8a6d3b', w = Math.max(500, g.w || 500), d = Math.max(500, g.d || 500);
         const x0 = g.x - w / 2, x1 = g.x + w / 2, y0 = g.y - d / 2, y1 = g.y + d / 2;
         const ext = Math.max(0, +g.ext || 0), sx = Math.max(600, +g.sx || 3000), sy = Math.max(600, +g.sy || 3000);
         const nx = Math.max(1, Math.round(w / sx)), ny = Math.max(1, Math.round(d / sy));
@@ -10651,7 +10816,7 @@
     }
     function renderNorth2() {                                     // 指北针：圆环 + 箭头 + N
       const n = state.north; if (!n) return '';
-      const on = ui.sel?.kind === 'north', col = on ? '#b5653a' : '#2f5d62';
+      const on = ui.sel?.kind === 'north', col = on ? selColor : '#2f5d62';
       const R = Math.max(180, +n.r || 380), a = (n.angle || 0) * Math.PI / 180;
       const d = [Math.sin(a), -Math.cos(a)], pp = [Math.cos(a), Math.sin(a)];       // 箭头方向 / 垂直方向
       const tip = [n.x + d[0] * R * .8, n.y + d[1] * R * .8];
@@ -10923,8 +11088,8 @@
       const k = 1 / view.s; let s = '';
       if (ui.mq) {                                                   // 框选中的虚线矩形
         const a = ui.mq, mx = Math.min(a.x0, a.x1), my = Math.min(a.y0, a.y1);
-        s += `<rect x="${mx}" y="${my}" width="${Math.abs(a.x1 - a.x0)}" height="${Math.abs(a.y1 - a.y0)}" fill="#2f5d62" fill-opacity=".06"
-        stroke="#2f5d62" stroke-width="1.2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+        s += `<rect x="${mx}" y="${my}" width="${Math.abs(a.x1 - a.x0)}" height="${Math.abs(a.y1 - a.y0)}" fill="${marqA(.06)}"
+        stroke="${marqColor}" stroke-width="1.2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
       }
       const hv = ui.objHover;                                        // 对象列表悬停：橙色虚线框标出画板上对应对象（只作定位提示，不改变选中）
       if (hv && !(ui.sel && ui.sel.kind === hv.kind && String(ui.sel.id) === String(hv.id))
@@ -10941,27 +11106,27 @@
         ui.multi.forEach(it => {
           const b = objBBox(it); if (!b) return;
           mx0 = Math.min(mx0, b[0]); my0 = Math.min(my0, b[1]); mx1 = Math.max(mx1, b[2]); my1 = Math.max(my1, b[3]);
-          s += `<rect x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" fill="#b5653a" fill-opacity=".1"
-          stroke="#b5653a" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+          s += `<rect x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" fill="${selColor}" fill-opacity=".1"
+          stroke="${selColor}" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
         });
-        if (isFinite(mx0)) s += `<rect x="${mx0}" y="${my0}" width="${mx1 - mx0}" height="${my1 - my0}" fill="none" stroke="#b5653a"
+        if (isFinite(mx0)) s += `<rect x="${mx0}" y="${my0}" width="${mx1 - mx0}" height="${my1 - my0}" fill="none" stroke="${selColor}"
         stroke-width="1.4" stroke-dasharray="6 3" vector-effect="non-scaling-stroke" pointer-events="none"/>
-        <text x="${(mx0 + mx1) / 2}" y="${my0 - 9 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600"
+        <text x="${(mx0 + mx1) / 2}" y="${my0 - 9 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600"
         stroke="#fff" stroke-width="${3 * k}" paint-order="stroke" pointer-events="none">${ui.multi.length} ${tr('项', 'items')}</text>`;
       }
       if (ui.sel?.kind === 'note') {
         const n = (state.notes || []).find(x => x.id === ui.sel.id);
         if (n) {                                                     // 文字标注：虚线框标出范围（拖动可移动）
           const b = noteBBox(n);
-          s += `<rect x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" fill="#b5653a" fill-opacity=".06"
-          stroke="#b5653a" stroke-width="1.4" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+          s += `<rect x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" fill="${selColor}" fill-opacity=".06"
+          stroke="${selColor}" stroke-width="1.4" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
         }
       }
       if (ui.sel?.kind === 'furn') {
         const f = getF(ui.sel.id);
         if (f) {
           // 触屏上手柄更大、离家具更远，并各带一圈透明的大热区
-          const p = 5 * k, A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', hs = COARSE ? 1.7 : 1, ro = (COARSE ? 40 : 26) * k, hit = (COARSE ? 24 : 11) * k;
+          const p = 5 * k, A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, hs = COARSE ? 1.7 : 1, ro = (COARSE ? 40 : 26) * k, hit = (COARSE ? 24 : 11) * k;
           const sx = f.w / 2 + p, sy = f.d / 2 + p;
           s += `<g transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">
         <rect x="${-f.w / 2 - p}" y="${-f.d / 2 - p}" width="${f.w + 2 * p}" height="${f.d + 2 * p}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>
@@ -10969,15 +11134,15 @@
         <circle data-handle="rot" cx="0" cy="${-f.d / 2 - ro}" r="${hit}" fill="transparent"/>
         <circle data-handle="rot" cx="0" cy="${-f.d / 2 - ro}" r="${6 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动旋转（Shift 自由角度）', 'Drag to rotate (Shift for free angle)')}</title></circle>
         <circle data-handle="size" cx="${sx}" cy="${sy}" r="${hit}" fill="transparent"/>
-        <rect data-handle="size" x="${sx - 5 * hs * k}" y="${sy - 5 * hs * k}" width="${10 * hs * k}" height="${10 * hs * k}" fill="#b5653a"><title>${tr('拖动调整尺寸', 'Drag to resize')}</title></rect></g>`;
+        <rect data-handle="size" x="${sx - 5 * hs * k}" y="${sy - 5 * hs * k}" width="${10 * hs * k}" height="${10 * hs * k}" fill="${selColor}"><title>${tr('拖动调整尺寸', 'Drag to resize')}</title></rect></g>`;
           const { hh } = aabb(f);
-          s += `<text x="${f.cx}" y="${f.cy + hh + 24 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+          s += `<text x="${f.cx}" y="${f.cy + hh + 24 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
         stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${f.w} × ${f.d}</text>`;
         }
       } else if (ui.sel?.kind === 'stair') {
         const st = (state.stairs || []).find(x => x.id === ui.sel.id);
         if (st) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', p = 10 * k, hs = COARSE ? 1.7 : 1, hit = (COARSE ? 24 : 11) * k;
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, p = 10 * k, hs = COARSE ? 1.7 : 1, hit = (COARSE ? 24 : 11) * k;
           const lay = stairLayout(st), bb = stairBBox(lay), kz = (bb.z0 + bb.z1) / 2, tn = lay.spiral ? tr('螺旋', 'Spiral') : lay.N === 1 ? tr('直跑', 'Straight') : lay.N === 2 ? tr('双跑', 'Double') : lay.stack ? tr('正三跑', 'Stacked') : tr('三跑', 'Triple');
           s += `<g transform="translate(${st.x} ${st.y}) rotate(${st.dir})">
         <rect x="${bb.x0 - p}" y="${bb.z0 - p}" width="${bb.x1 - bb.x0 + p * 2}" height="${bb.z1 - bb.z0 + p * 2}" fill="rgba(181,101,58,.09)" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>
@@ -10986,13 +11151,13 @@
         <circle data-handle="stairW" cx="0" cy="${bb.z1 + p}" r="${hit}" fill="transparent"/>
         <circle data-handle="stairW" cx="0" cy="${bb.z1 + p}" r="${6 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${lay.spiral ? tr('拖动调整外径', 'Drag to change outer ⌀') : tr('拖动调整梯宽（一侧固定）', 'Drag to change stair width')}</title></circle>
       </g>`;
-          s += `<text x="${st.x}" y="${st.y}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+          s += `<text x="${st.x}" y="${st.y}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
         stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${st.type === 'ramp' ? `${tr('坡道', 'Ramp')} ${Math.round(st.w)} × ${Math.round(st.len)} · ${tr('升', 'rise')} ${Math.round(st.rise ?? 600)}` : st.type === 'esc' ? `${tr('自动扶梯', 'Escalator')}${lay.runs.length > 1 ? ' · ' + (st.runs === 'B' || st.runs === 'X' ? tr('双向', 'Bidirectional') : tr('双跑', 'Double')) : ''} ${Math.round(st.w)} × ${Math.round(st.len)} · ${tr('升', 'rise')} ${Math.round(st.rise ?? 2400)}` : st.type === 'steps' ? `${tr('台阶', 'Steps')} ${Math.round(st.w)} × ${Math.round(st.len)} · ${tr('级数', 'steps')} ${Math.round(st.steps || 3)}` : st.type === 'ladder' ? `${tr('梯子', 'Ladder')} ${Math.round(st.w)} × ${tr('高', 'H')} ${Math.round(st.h ?? 3000)}` : lay.spiral ? `${tr('螺旋楼梯', 'Spiral stair')} ⌀${Math.round(st.w || 1400)} · ${tr('升', 'rise')} ${Math.round(st.rise ?? 2800)}` : `${tr('楼梯', 'Stair')} · ${tn} ${Math.round(st.w)} × ${Math.round(st.len)}`}</text>`;
         }
       } else if (ui.sel?.kind === 'pbox' || ui.sel?.kind === 'wbox') {
         const kind = ui.sel.kind, o = (state[BOX_ARR[kind]] || []).find(x => x.id === ui.sel.id);
         if (o) {                                                      // 电箱：手柄随箱体旋转，局部坐标拖动
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', hs = COARSE ? 1.7 : 1, hit = (COARSE ? 26 : 13) * k;
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, hs = COARSE ? 1.7 : 1, hit = (COARSE ? 26 : 13) * k;
           const w = Math.max(200, o.w || 0), d = Math.max(120, o.d || 0), x0 = -w / 2, y0 = -d / 2;
           s += `<g transform="translate(${o.x} ${o.y}) rotate(${o.dir || 0})">
             <rect x="${x0}" y="${y0}" width="${w}" height="${d}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
@@ -11007,7 +11172,7 @@
         const arr = kind === 'lift' ? state.lifts : kind === 'balcony' ? state.balconies : state.planters;
         const o = (arr || []).find(x => x.id === ui.sel.id);
         if (o) {                                                      // 四角手柄：拖动改变宽 / 进深，对角固定
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', hs = COARSE ? 1.7 : 1, hit = (COARSE ? 26 : 13) * k;
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, hs = COARSE ? 1.7 : 1, hit = (COARSE ? 26 : 13) * k;
           const w = Math.max(100, o.w || 0), d = Math.max(100, o.d || 0), x0 = o.x - w / 2, y0 = o.y - d / 2;
           s += `<rect x="${x0}" y="${y0}" width="${w}" height="${d}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
           [['nw', x0, y0], ['ne', x0 + w, y0], ['sw', x0, y0 + d], ['se', x0 + w, y0 + d]].forEach(([corner, hx, hy]) => {
@@ -11018,17 +11183,17 @@
       } else if (ui.sel?.kind === 'pillar') {
         const c = (state.pillars || []).find(x => x.id === ui.sel.id);
         if (c) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', r = c.w / 2 + 8 * k;
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, r = c.w / 2 + 8 * k;
           s += c.round
             ? `<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="rgba(181,101,58,.09)" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`
             : `<rect x="${c.x - r}" y="${c.y - r}" width="${r * 2}" height="${r * 2}" fill="rgba(181,101,58,.09)" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
-          s += `<text x="${c.x}" y="${c.y - r - 10 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+          s += `<text x="${c.x}" y="${c.y - r - 10 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
         stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${tr('柱', 'Column')} ${Math.round(c.w)}</text>`;
         }
       } else if (ui.sel?.kind === 'lamp') {
         const l = (state.lamps || []).find(x => x.id === ui.sel.id);
         if (l) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', isSw = l.type === 'switch';
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, isSw = l.type === 'switch';
           const r = (isSw ? 300 : l.type === 'chandelier' ? 240 : 180) + 8 * k, hs = COARSE ? 1.7 : 1, hit = (COARSE ? 26 : 13) * k;
           s += `<circle cx="${l.x}" cy="${l.y}" r="${r}" fill="rgba(181,101,58,.09)" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
           // 悬停属性面板「受控灯具」任一行：高亮画板上对应灯具（覆盖全部灯具，与是否受控 / 是否选中无关）
@@ -11037,7 +11202,7 @@
             if (ht) {
               const hr = (ht.type === 'chandelier' ? 240 : 180) + 8 * k;
               s += `<circle cx="${ht.x}" cy="${ht.y}" r="${hr}" fill="rgba(181,101,58,.09)" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`
-                + `<text x="${ht.x}" y="${ht.y - hr - 10 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${lampLabel(ht)}</text>`;
+                + `<text x="${ht.x}" y="${ht.y - hr - 10 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${lampLabel(ht)}</text>`;
             }
           }
           // 悬停属性面板「关联开关 / 联动开关」任一行：高亮画板上对应开关（覆盖全部开关，与选中对象类型无关）
@@ -11046,7 +11211,7 @@
             if (hovSw) {
               const rr = (hovSw.type === 'switch' ? 300 : 180) + 8 * k;
               s += `<circle cx="${hovSw.x}" cy="${hovSw.y}" r="${rr}" fill="rgba(181,101,58,.09)" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`
-                + `<text x="${hovSw.x}" y="${hovSw.y - rr - 10 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${lampLabel(hovSw)}</text>`;
+                + `<text x="${hovSw.x}" y="${hovSw.y - rr - 10 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${lampLabel(hovSw)}</text>`;
             }
           }
           if (isSwitchType(l.type)) {                              // 选中开关：整组关联开关各自控制的灯全部画出（双控→双控→灯）；多联按联号区分
@@ -11072,7 +11237,7 @@
             if (l.ctlMode !== 'list') {                              // 按半径模式：额外画出选中开关自己的控制半径圈（辅助）
               const R = Math.max(1, l.r ?? 6000);
               s += `<circle cx="${l.x}" cy="${l.y}" r="${R}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="10 5" pointer-events="none"/>`
-                + `<text x="${l.x}" y="${l.y - R - 10 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${tr('控制半径', 'control radius')} ${Math.round(R)} mm</text>`;
+                + `<text x="${l.x}" y="${l.y - R - 10 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${tr('控制半径', 'control radius')} ${Math.round(R)} mm</text>`;
             }
           }
           if (isLightType(l.type)) {
@@ -11089,7 +11254,7 @@
             });
             const R = Math.max(300, l.r || 3000);
             s += `<circle cx="${l.x}" cy="${l.y}" r="${R}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="10 5" pointer-events="none"/>`
-              + `<text x="${l.x}" y="${l.y - R - 10 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+              + `<text x="${l.x}" y="${l.y - R - 10 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
         stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${l.name ? esc(l.name) : tr(LAMP_NAMES[l.type]?.[0] || '灯具', LAMP_NAMES[l.type]?.[1] || 'Lamp')} · ${tr('照亮半径', 'light radius')} ${Math.round(R)} mm</text>`
               + `<circle data-handle="lampR" data-id="${l.id}" cx="${l.x + R}" cy="${l.y}" r="${hit}" fill="transparent"/>
           <circle data-handle="lampR" data-id="${l.id}" cx="${l.x + R}" cy="${l.y}" r="${7 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整照亮半径', 'Drag to adjust light radius')}</title></circle>`;
@@ -11098,17 +11263,17 @@
       } else if (ui.sel?.kind === 'room') {
         const r = allRooms().find(r => r.id === ui.sel.id);   // 自画房间也在 ROOMS 之外，须查全量房间
         if (r) {
-          s += `<polygon points="${r.poly.map(p => p.join(',')).join(' ')}" fill="rgba(181,101,58,.08)" stroke="#b5653a" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+          s += `<polygon points="${r.poly.map(p => p.join(',')).join(' ')}" fill="${selA(.08)}" stroke="${selColor}" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
           if (ui.tool === 'draw' && ui.drawTool === 'select') {   // 设计模式：顶点手柄拖动调整大小；边中点圆点点击加节点
-            r.poly.forEach((v, i) => s += `<circle data-handle="roomVtx" data-ri="${i}" cx="${v[0]}" cy="${v[1]}" r="${8 * k}" fill="#fff" stroke="#b5653a" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整 · 双击删除节点', 'Drag to move · double-click to delete')}</title></circle>`);
+            r.poly.forEach((v, i) => s += `<circle data-handle="roomVtx" data-ri="${i}" cx="${v[0]}" cy="${v[1]}" r="${8 * k}" fill="#fff" stroke="${selColor}" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整 · 双击删除节点', 'Drag to move · double-click to delete')}</title></circle>`);
             r.poly.forEach((v, i) => {
               const w2 = r.poly[(i + 1) % r.poly.length];
-              s += `<circle data-handle="roomAdd" data-ri="${i}" cx="${(v[0] + w2[0]) / 2}" cy="${(v[1] + w2[1]) / 2}" r="${5 * k}" fill="#fff" stroke="#b5653a" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" stroke-width="1.2"><title>${tr('点击 / 拖动：在此边中点增加一个节点', 'Click / drag to add a vertex at this edge midpoint')}</title></circle>`;
+              s += `<circle data-handle="roomAdd" data-ri="${i}" cx="${(v[0] + w2[0]) / 2}" cy="${(v[1] + w2[1]) / 2}" r="${5 * k}" fill="#fff" stroke="${selColor}" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" stroke-width="1.2"><title>${tr('点击 / 拖动：在此边中点增加一个节点', 'Click / drag to add a vertex at this edge midpoint')}</title></circle>`;
             });
           }
         }
       } else if (ui.sel?.kind === 'wall') {
-        const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', id = ui.sel.id;
+        const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, id = ui.sel.id;
         if (id.startsWith('CW')) {
           const w = state.walls.find(x => 'CW' + x.id === id);
           if (w && !state.deletedWalls.includes(id)) {
@@ -11119,7 +11284,7 @@
             // 两端手柄：拖动改长度 / 方向
             s += `<circle data-handle="wallEnd" data-end="0" cx="${w.a[0]}" cy="${w.a[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整起点', 'Drag to move start point')}</title></circle>
               <circle data-handle="wallEnd" data-end="1" cx="${w.b[0]}" cy="${w.b[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整终点', 'Drag to move end point')}</title></circle>`;
-            s += `<text x="${(w.a[0] + w.b[0]) / 2}" y="${(w.a[1] + w.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+            s += `<text x="${(w.a[0] + w.b[0]) / 2}" y="${(w.a[1] + w.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
           stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]))} mm</text>`;
           }
         } else {
@@ -11130,7 +11295,7 @@
             const e0 = sg.hz ? [w[0], ym] : [xm, w[1]], e1 = sg.hz ? [w[2], ym] : [xm, w[3]];
             s += `<circle data-handle="bwEnd" data-end="0" cx="${e0[0]}" cy="${e0[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整端点', 'Drag endpoint')}</title></circle>
               <circle data-handle="bwEnd" data-end="1" cx="${e1[0]}" cy="${e1[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整端点', 'Drag endpoint')}</title></circle>`;
-            s += `<text x="${xm}" y="${(sg.hz ? ym - 14 * k : ym)}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+            s += `<text x="${xm}" y="${(sg.hz ? ym - 14 * k : ym)}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
           stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(sg.L)} mm</text>`;
           }
         }
@@ -11158,21 +11323,21 @@
           const IC = ready && meet(a.Ic, a.u, b.Ic, b.u), OC = ready && meet(a.Wc, a.u, b.Wc, b.u);
           if (IC && OC) {
             const P = q => `${+q[0].toFixed(1)},${+q[1].toFixed(1)}`;
-            s += `<polygon points="${[a.If, IC, b.If, b.Wf, OC, a.Wf].map(P).join(' ')}" fill="rgba(181,101,58,.06)" stroke="#b5653a" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+            s += `<polygon points="${[a.If, IC, b.If, b.Wf, OC, a.Wf].map(P).join(' ')}" fill="${selA(.06)}" stroke="${selColor}" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
           } else {
             info.forEach((g, li) => {                              // 退化（两段近似平行）时回退为逐段矩形
               if (!g) return;
               const gg = cwGeom([g.P0[0], g.P0[1], g.P1[0], g.P1[1]]), T = openingWallGeom(legs[li].wall).T;
               s += gg.rot
-                ? `<rect x="${-gg.len / 2}" y="${-T / 2}" width="${gg.len}" height="${T}" fill="none" stroke="#b5653a" vector-effect="non-scaling-stroke" stroke-width="1.5" pointer-events="none" transform="translate(${gg.cx} ${gg.cy}) rotate(${gg.rot})"/>`
-                : `<rect x="${gg.x}" y="${gg.y}" width="${gg.w}" height="${gg.h}" fill="none" stroke="#b5653a" vector-effect="non-scaling-stroke" stroke-width="1.5" pointer-events="none"/>`;
+                ? `<rect x="${-gg.len / 2}" y="${-T / 2}" width="${gg.len}" height="${T}" fill="none" stroke="${selColor}" vector-effect="non-scaling-stroke" stroke-width="1.5" pointer-events="none" transform="translate(${gg.cx} ${gg.cy}) rotate(${gg.rot})"/>`
+                : `<rect x="${gg.x}" y="${gg.y}" width="${gg.w}" height="${gg.h}" fill="none" stroke="${selColor}" vector-effect="non-scaling-stroke" stroke-width="1.5" pointer-events="none"/>`;
             });
           }
           if (ui.tool === 'draw' && ui.drawTool === 'select') {     // 自由端手柄：拖动改这一段宽度，转角端保持不动
             info.forEach((g, li) => {
               if (!g) return;
               const Pe = legs[li].lc === -1 ? g.P1 : g.P0;
-              s += `<circle data-handle="lbayEnd" data-leg="${li}" cx="${Pe[0]}" cy="${Pe[1]}" r="${8 * k}" fill="#fff" stroke="#b5653a" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整这段飘窗的宽度（转角端固定）', 'Drag to resize this leg (corner end fixed)')}</title></circle>`;
+              s += `<circle data-handle="lbayEnd" data-leg="${li}" cx="${Pe[0]}" cy="${Pe[1]}" r="${8 * k}" fill="#fff" stroke="${selColor}" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整这段飘窗的宽度（转角端固定）', 'Drag to resize this leg (corner end fixed)')}</title></circle>`;
             });
           }
         } else {
@@ -11180,26 +11345,26 @@
           if (wg) {
             const [P0, P1] = segPts(wg.A, wg.B, o.c, o.c + o.w), g = cwGeom([P0[0], P0[1], P1[0], P1[1]]);
             s += g.rot
-              ? `<rect x="${-g.len / 2}" y="${-wg.T / 2}" width="${g.len}" height="${wg.T}" fill="none" stroke="#b5653a" vector-effect="non-scaling-stroke" stroke-width="1.5" pointer-events="none" transform="translate(${g.cx} ${g.cy}) rotate(${g.rot})"/>`
-              : `<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" fill="none" stroke="#b5653a" vector-effect="non-scaling-stroke" stroke-width="1.5" pointer-events="none"/>`;
+              ? `<rect x="${-g.len / 2}" y="${-wg.T / 2}" width="${g.len}" height="${wg.T}" fill="none" stroke="${selColor}" vector-effect="non-scaling-stroke" stroke-width="1.5" pointer-events="none" transform="translate(${g.cx} ${g.cy}) rotate(${g.rot})"/>`
+              : `<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" fill="none" stroke="${selColor}" vector-effect="non-scaling-stroke" stroke-width="1.5" pointer-events="none"/>`;
             if (ui.tool === 'draw' && ui.drawTool === 'select')   // 设计模式：两端手柄拖动调宽
-              s += `<circle data-handle="openEnd" data-end="0" cx="${P0[0]}" cy="${P0[1]}" r="${8 * k}" fill="#fff" stroke="#b5653a" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整门窗宽度', 'Drag to resize opening')}</title></circle>
-              <circle data-handle="openEnd" data-end="1" cx="${P1[0]}" cy="${P1[1]}" r="${8 * k}" fill="#fff" stroke="#b5653a" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整门窗宽度', 'Drag to resize opening')}</title></circle>`;
+              s += `<circle data-handle="openEnd" data-end="0" cx="${P0[0]}" cy="${P0[1]}" r="${8 * k}" fill="#fff" stroke="${selColor}" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整门窗宽度', 'Drag to resize opening')}</title></circle>
+              <circle data-handle="openEnd" data-end="1" cx="${P1[0]}" cy="${P1[1]}" r="${8 * k}" fill="#fff" stroke="${selColor}" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整门窗宽度', 'Drag to resize opening')}</title></circle>`;
           }
         }
       } else if (ui.sel?.kind === 'bopen') {
         const r = bopenRect(ui.sel.id);
         if (r) {
-          s += `<rect x="${Math.min(r[0], r[2])}" y="${Math.min(r[1], r[3])}" width="${Math.abs(r[2] - r[0])}" height="${Math.abs(r[3] - r[1])}" fill="none" stroke="#b5653a" vector-effect="non-scaling-stroke" stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
+          s += `<rect x="${Math.min(r[0], r[2])}" y="${Math.min(r[1], r[3])}" width="${Math.abs(r[2] - r[0])}" height="${Math.abs(r[3] - r[1])}" fill="none" stroke="${selColor}" vector-effect="non-scaling-stroke" stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
           if (ui.tool === 'draw' && ui.drawTool === 'select' && ui.sel.id.startsWith('d')) {   // 原始门：两端手柄，位置与自画门一致（门洞端头跨墙厚居中），拖动端自由、对端固定
             const d = bopenDoor(+ui.sel.id.slice(1)), rr = bopenRect(ui.sel.id), hz2 = (rr[2] - rr[0]) >= (rr[3] - rr[1]);
             const cc = hz2 ? (rr[1] + rr[3]) / 2 : (rr[0] + rr[2]) / 2;    // 跨墙厚方向的中点
             const far = [d.h[0] + d.c[0] * d.len, d.h[1] + d.c[1] * d.len];
             const e0 = hz2 ? [d.h[0], cc] : [cc, d.h[1]], e1 = hz2 ? [far[0], cc] : [cc, far[1]];
-            s += `<circle data-handle="bopenDoorEnd" data-end="0" cx="${e0[0]}" cy="${e0[1]}" r="${8 * k}" fill="#fff" stroke="#b5653a" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整门宽（对端固定）', 'Drag to resize (opposite end fixed)')}</title></circle>
-              <circle data-handle="bopenDoorEnd" data-end="1" cx="${e1[0]}" cy="${e1[1]}" r="${8 * k}" fill="#fff" stroke="#b5653a" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整门宽（对端固定）', 'Drag to resize (opposite end fixed)')}</title></circle>`;
+            s += `<circle data-handle="bopenDoorEnd" data-end="0" cx="${e0[0]}" cy="${e0[1]}" r="${8 * k}" fill="#fff" stroke="${selColor}" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整门宽（对端固定）', 'Drag to resize (opposite end fixed)')}</title></circle>
+              <circle data-handle="bopenDoorEnd" data-end="1" cx="${e1[0]}" cy="${e1[1]}" r="${8 * k}" fill="#fff" stroke="${selColor}" vector-effect="non-scaling-stroke" stroke-width="1.5"><title>${tr('拖动调整门宽（对端固定）', 'Drag to resize (opposite end fixed)')}</title></circle>`;
           } else if (ui.tool === 'draw' && ui.drawTool === 'select') {                          // 原始窗 / 推拉门：长轴两端手柄拖动调宽
-            const A2 = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', hz = (r[2] - r[0]) >= (r[3] - r[1]);
+            const A2 = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, hz = (r[2] - r[0]) >= (r[3] - r[1]);
             const e0 = hz ? [r[0], (r[1] + r[3]) / 2] : [(r[0] + r[2]) / 2, r[1]], e1 = hz ? [r[2], (r[1] + r[3]) / 2] : [(r[0] + r[2]) / 2, r[3]];
             s += `<circle data-handle="bopenEnd" data-end="0" cx="${e0[0]}" cy="${e0[1]}" r="${8 * k}" fill="#fff" ${A2} stroke-width="1.5"><title>${tr('拖动调整宽度', 'Drag to resize')}</title></circle>
               <circle data-handle="bopenEnd" data-end="1" cx="${e1[0]}" cy="${e1[1]}" r="${8 * k}" fill="#fff" ${A2} stroke-width="1.5"><title>${tr('拖动调整宽度', 'Drag to resize')}</title></circle>`;
@@ -11208,47 +11373,47 @@
       } else if (ui.sel?.kind === 'rail') {
         const r = (state.rails || []).find(x => x.id === ui.sel.id);
         if (r) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"';
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`;
           s += `<circle data-handle="railEnd" data-end="0" cx="${r.a[0]}" cy="${r.a[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整起点', 'Drag start point')}</title></circle>
             <circle data-handle="railEnd" data-end="1" cx="${r.b[0]}" cy="${r.b[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整终点', 'Drag end point')}</title></circle>`;
-          s += `<text x="${(r.a[0] + r.b[0]) / 2}" y="${(r.a[1] + r.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+          s += `<text x="${(r.a[0] + r.b[0]) / 2}" y="${(r.a[1] + r.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
             stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(Math.hypot(r.b[0] - r.a[0], r.b[1] - r.a[1]))} mm</text>`;
         }
       } else if (ui.sel?.kind === 'beam') {
         const b = (state.beams || []).find(x => x.id === ui.sel.id);
         if (b) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"';
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`;
           s += `<circle data-handle="beamEnd" data-end="0" cx="${b.a[0]}" cy="${b.a[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整起点', 'Drag start point')}</title></circle>
             <circle data-handle="beamEnd" data-end="1" cx="${b.b[0]}" cy="${b.b[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整终点', 'Drag end point')}</title></circle>`;
-          s += `<text x="${(b.a[0] + b.b[0]) / 2}" y="${(b.a[1] + b.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+          s += `<text x="${(b.a[0] + b.b[0]) / 2}" y="${(b.a[1] + b.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
             stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]))} mm</text>`;
         }
       } else if (ui.sel?.kind === 'parapet') {
         const q = (state.parapets || []).find(x => x.id === ui.sel.id);
         if (q) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"';
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`;
           s += `<circle data-handle="parapetEnd" data-end="0" cx="${q.a[0]}" cy="${q.a[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整起点', 'Drag start point')}</title></circle>
             <circle data-handle="parapetEnd" data-end="1" cx="${q.b[0]}" cy="${q.b[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整终点', 'Drag end point')}</title></circle>`;
-          s += `<text x="${(q.a[0] + q.b[0]) / 2}" y="${(q.a[1] + q.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+          s += `<text x="${(q.a[0] + q.b[0]) / 2}" y="${(q.a[1] + q.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
             stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]))} mm</text>`;
         }
       } else if (ui.sel?.kind === 'canopy') {
         const c = (state.canopies || []).find(x => x.id === ui.sel.id);
         if (c) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"';
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`;
           const [ax, ay] = c.a, [bx, by] = c.b, L = Math.hypot(bx - ax, by - ay) || 1;
           const sd = c.side === -1 ? -1 : 1, dep = Math.max(100, c.depth ?? 800);
           const ux = (bx - ax) / L, uy = (by - ay) / L, ox = (ax + bx) / 2 - uy * sd * dep, oy = (ay + by) / 2 + ux * sd * dep;
           s += `<circle data-handle="canopyEnd" data-end="0" cx="${c.a[0]}" cy="${c.a[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整起点', 'Drag start point')}</title></circle>
             <circle data-handle="canopyEnd" data-end="1" cx="${c.b[0]}" cy="${c.b[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整终点', 'Drag end point')}</title></circle>
             <circle data-handle="canopyDepth" cx="${ox}" cy="${oy}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整挑出深度（基线保持贴墙）', 'Drag to change projection (keeps the base on the wall)')}</title></circle>`;
-          s += `<text x="${(c.a[0] + c.b[0]) / 2}" y="${(c.a[1] + c.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+          s += `<text x="${(c.a[0] + c.b[0]) / 2}" y="${(c.a[1] + c.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
             stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]))} mm</text>`;
         }
       } else if (ui.sel?.kind === 'slab') {
         const sv = (state.slabs || []).find(x => x.id === ui.sel.id);
         if (sv) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', w = Math.max(100, sv.w || 100), d = Math.max(100, sv.d || 100);
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, w = Math.max(100, sv.w || 100), d = Math.max(100, sv.d || 100);
           const x0 = sv.x - w / 2, y0 = sv.y - d / 2, x1 = sv.x + w / 2, y1 = sv.y + d / 2;
           s += `<rect x="${x0}" y="${y0}" width="${w}" height="${d}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
           // 四角手柄
@@ -11256,24 +11421,24 @@
             <rect data-handle="slabCorner" data-corner="tr" x="${x1 - 6 * k}" y="${y0 - 6 * k}" width="${12 * k}" height="${12 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整尺寸', 'Drag to resize')}</title></rect>
             <rect data-handle="slabCorner" data-corner="bl" x="${x0 - 6 * k}" y="${y1 - 6 * k}" width="${12 * k}" height="${12 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整尺寸', 'Drag to resize')}</title></rect>
             <rect data-handle="slabCorner" data-corner="br" x="${x1 - 6 * k}" y="${y1 - 6 * k}" width="${12 * k}" height="${12 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整尺寸', 'Drag to resize')}</title></rect>`;
-          s += `<text x="${sv.x}" y="${sv.y - d / 2 - 16 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+          s += `<text x="${sv.x}" y="${sv.y - d / 2 - 16 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
             stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(w)} × ${Math.round(d)}</text>`;
         }
       } else if (ui.sel?.kind === 'arcwall') {                          // 弧形墙：弧线选中高亮 + 两端手柄
         const w = (state.arcWalls || []).find(x => x.id === ui.sel.id);
         if (w) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"';
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`;
           const pts = arcSamples(w.a, w.b, +w.bulge || 0, 24);
           s += `<path d="${arcPathD(pts)}" fill="none" ${A} stroke-width="${Math.max(1, (w.t || 240) / view.s * .5)}" stroke-dasharray="6 4" pointer-events="none"/>`;
           s += `<circle data-handle="arcwallEnd" data-end="0" cx="${w.a[0]}" cy="${w.a[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整起点', 'Drag start point')}</title></circle>
             <circle data-handle="arcwallEnd" data-end="1" cx="${w.b[0]}" cy="${w.b[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整终点', 'Drag end point')}</title></circle>`;
-          s += `<text x="${(w.a[0] + w.b[0]) / 2}" y="${(w.a[1] + w.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+          s += `<text x="${(w.a[0] + w.b[0]) / 2}" y="${(w.a[1] + w.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
             stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]))} mm</text>`;
         }
       } else if (ui.sel?.kind === 'axgrid') {                           // 轴网：虚线选中框 + 四角手柄改宽 / 进深
         const g = (state.axes || []).find(x => x.id === ui.sel.id);
         if (g) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', hs = COARSE ? 1.7 : 1, hit = (COARSE ? 26 : 13) * k;
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, hs = COARSE ? 1.7 : 1, hit = (COARSE ? 26 : 13) * k;
           const w = Math.max(500, g.w || 0), d = Math.max(500, g.d || 0), x0 = g.x - w / 2, y0 = g.y - d / 2, x1 = x0 + w, y1 = y0 + d;
           s += `<rect x="${x0}" y="${y0}" width="${w}" height="${d}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
           [['nw', x0, y0], ['ne', x1, y0], ['sw', x0, y1], ['se', x1, y1]].forEach(([corner, hx, hy]) => {
@@ -11284,20 +11449,20 @@
       } else if (['roof', 'pergola', 'deck', 'pool'].includes(ui.sel?.kind)) {   // 屋顶 / 廊架 / 露台 / 泳池：虚线框 + 四角手柄
         const kind = ui.sel.kind, it = outArr(kind).find(x => x.id === ui.sel.id);
         if (it) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', hs = COARSE ? 1.7 : 1, hit = (COARSE ? 26 : 13) * k;
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, hs = COARSE ? 1.7 : 1, hit = (COARSE ? 26 : 13) * k;
           const w = Math.max(100, it.w || 0), d = Math.max(100, it.d || 0), x0 = it.x - w / 2, y0 = it.y - d / 2, x1 = it.x + w / 2, y1 = it.y + d / 2;
           s += `<rect x="${x0}" y="${y0}" width="${w}" height="${d}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
           [['nw', x0, y0], ['ne', x1, y0], ['sw', x0, y1], ['se', x1, y1]].forEach(([corner, hx, hy]) => {
             s += `<rect data-handle="outCorner" data-kind="${kind}" data-id="${it.id}" data-corner="${corner}" x="${hx - hit}" y="${hy - hit}" width="${hit * 2}" height="${hit * 2}" fill="transparent"/>
           <rect data-handle="outCorner" data-kind="${kind}" data-id="${it.id}" data-corner="${corner}" x="${hx - 6 * hs * k}" y="${hy - 6 * hs * k}" width="${12 * hs * k}" height="${12 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整尺寸（对角固定）', 'Drag to resize (opposite corner fixed)')}</title></rect>`;
           });
-          s += `<text x="${it.x}" y="${it.y - d / 2 - 16 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+          s += `<text x="${it.x}" y="${it.y - d / 2 - 16 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
             stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(w)} × ${Math.round(d)}</text>`;
         }
       } else if (ui.sel?.kind === 'extra') {                          // 扩展构件：矩形四角 / 线性两端
         const it = (state.extras || []).find(x => x.id === ui.sel.id);
         if (it) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', hs = COARSE ? 1.7 : 1;
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, hs = COARSE ? 1.7 : 1;
           if (isExtraLin(it.type)) {
             const pl = isRoadType(it.type) && it.pts && it.pts.length > 2;   // 折线道路：选中线走点列，每个拐点一个手柄
             if (pl) {
@@ -11309,14 +11474,14 @@
                   : tr('拖动拐点 · 双击删除', 'Drag corner · double-click to delete');
                 s += `<circle data-handle="extraEnd" data-end="${end}" data-role="${nodeEnd ? 'end' : 'corner'}" cx="${pt[0]}" cy="${pt[1]}" r="${(nodeEnd ? 10 : 9) * hs * k}" fill="${nodeEnd ? '#fff3dc' : '#fff'}" ${A} stroke-width="1.5"><title>${tip}</title></circle>`;
               });
-              s += `<text x="${it.pts[Math.floor(it.pts.length / 2)][0]}" y="${it.pts[Math.floor(it.pts.length / 2)][1] - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(roadLen(it))} mm</text>`;
+              s += `<text x="${it.pts[Math.floor(it.pts.length / 2)][0]}" y="${it.pts[Math.floor(it.pts.length / 2)][1] - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(roadLen(it))} mm</text>`;
             } else {
               s += `<line x1="${it.a[0]}" y1="${it.a[1]}" x2="${it.b[0]}" y2="${it.b[1]}" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
               [[0, it.a], [1, it.b]].forEach(([end, pt]) => {
                 s += `<circle data-handle="extraEnd" data-end="${end}" cx="${pt[0]}" cy="${pt[1]}" r="${9 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整端点', 'Drag endpoint')}</title></circle>`;
               });
               const mx = (it.a[0] + it.b[0]) / 2, my = (it.a[1] + it.b[1]) / 2;
-              s += `<text x="${mx}" y="${my - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(Math.hypot(it.b[0] - it.a[0], it.b[1] - it.a[1]))} mm</text>`;
+              s += `<text x="${mx}" y="${my - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(Math.hypot(it.b[0] - it.a[0], it.b[1] - it.a[1]))} mm</text>`;
               if (it.type === 'dpRoute') {                          // 连续画管：末端两端手柄改走向，径向手柄改管径
                 const dx = it.b[0] - it.a[0], dy = it.b[1] - it.a[1], L = Math.max(1, Math.hypot(dx, dy));
                 const ox = -dy / L * (Math.max(60, (+it.w || 110) / 2) * 1.6 + 40 * k), oy = dx / L * (Math.max(60, (+it.w || 110) / 2) * 1.6 + 40 * k);
@@ -11324,7 +11489,7 @@
                 s += `<line x1="${mx}" y1="${my}" x2="${hx}" y2="${hy}" ${A} stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>
                 <circle data-handle="extraRadial" cx="${hx}" cy="${hy}" r="${hr + 8 * k}" fill="transparent"/>
                 <circle data-handle="extraRadial" cx="${hx}" cy="${hy}" r="${hr}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整管径', 'Drag to change pipe diameter')}</title></circle>
-                <text x="${hx}" y="${hy - 12 * k}" font-size="${11 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">DN${Math.round(+it.w || 110)}</text>`;
+                <text x="${hx}" y="${hy - 12 * k}" font-size="${11 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">DN${Math.round(+it.w || 110)}</text>`;
               }
             }
           } else if (isExtraPt(it.type) && !isCar(it.type)) {   // 轿车 / 越野车按旋转矩形走下面的四角手柄分支（与「车位」一致）
@@ -11355,7 +11520,7 @@
               s += `<line x1="${it.x}" y1="${it.y}" x2="${hx}" y2="${hy}" ${A} stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>
                 <circle data-handle="extraRadial" cx="${hx}" cy="${hy}" r="${hr + 8 * k}" fill="transparent"/>
                 <circle data-handle="extraRadial" cx="${hx}" cy="${hy}" r="${hr}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整管径 / 口径', 'Drag to change diameter')}</title></circle>
-                <text x="${hx}" y="${hy - 13 * k}" font-size="${11 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">DN${Math.round(+it.w || 110)}</text>`;
+                <text x="${hx}" y="${hy - 13 * k}" font-size="${11 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">DN${Math.round(+it.w || 110)}</text>`;
             }
           } else {
             const w = Math.max(100, it.w || 0), d = Math.max(100, it.d || 0), x0 = it.x - w / 2, y0 = it.y - d / 2, x1 = it.x + w / 2, y1 = it.y + d / 2;
@@ -11365,27 +11530,27 @@
               box += `<rect data-handle="extraCorner" data-corner="${corner}" x="${hx - 6 * hs * k}" y="${hy - 6 * hs * k}" width="${12 * hs * k}" height="${12 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整尺寸（对角固定）', 'Drag to resize (opposite corner fixed)')}</title></rect>`;
             });
             s += rot ? `<g transform="rotate(${rot} ${it.x} ${it.y})">${box}</g>` : box;
-            s += `<text x="${it.x}" y="${y0 - 16 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(w)} × ${Math.round(d)}</text>`;
+            s += `<text x="${it.x}" y="${y0 - 16 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(w)} × ${Math.round(d)}</text>`;
           }
         }
       } else if (ui.sel?.kind === 'leader') {                          // 引线标注 / 剖切符号：选中线 + 两端手柄
         const l = (state.leaders || []).find(x => x.id === ui.sel.id);
         if (l) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', hs = COARSE ? 1.7 : 1;
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`, hs = COARSE ? 1.7 : 1;
           s += `<line x1="${l.a[0]}" y1="${l.a[1]}" x2="${l.t[0]}" y2="${l.t[1]}" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
           [[0, l.a], [1, l.t]].forEach(([end, pt]) => {
             s += `<circle data-handle="ldEnd" data-end="${end}" cx="${pt[0]}" cy="${pt[1]}" r="${9 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整端点', 'Drag endpoint')}</title></circle>`;
           });
-          s += `<text x="${(l.a[0] + l.t[0]) / 2}" y="${(l.a[1] + l.t[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${l.sym === 'section' ? tr('剖切 ', 'Section ') + (l.no || 1) : esc(l.text || '')}</text>`;
+          s += `<text x="${(l.a[0] + l.t[0]) / 2}" y="${(l.a[1] + l.t[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${l.sym === 'section' ? tr('剖切 ', 'Section ') + (l.no || 1) : esc(l.text || '')}</text>`;
         }
       } else if (ui.sel?.kind === 'gate') {                            // 院门：选中线 + 两端手柄
         const g = (state.gates || []).find(x => x.id === ui.sel.id);
         if (g) {
-          const A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"';
+          const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`;
           s += `<line x1="${g.a[0]}" y1="${g.a[1]}" x2="${g.b[0]}" y2="${g.b[1]}" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
           s += `<circle data-handle="gateEnd" data-end="0" cx="${g.a[0]}" cy="${g.a[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整起点', 'Drag start point')}</title></circle>
             <circle data-handle="gateEnd" data-end="1" cx="${g.b[0]}" cy="${g.b[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整终点', 'Drag end point')}</title></circle>`;
-          s += `<text x="${(g.a[0] + g.b[0]) / 2}" y="${(g.a[1] + g.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
+          s += `<text x="${(g.a[0] + g.b[0]) / 2}" y="${(g.a[1] + g.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
             stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]))} mm</text>`;
         }
       }
@@ -11438,7 +11603,7 @@
       if (only !== 'x') s += axis('y', cx, cy - L, '#3fa64a',
         `${cx},${cy - L} ${cx - half},${cy - L + head} ${cx + half},${cy - L + head}`,
         tr('按住拖动沿竖直方向移动', 'Hold and drag to move vertically'));
-      s += `<circle cx="${cx}" cy="${cy}" r="${4 * k}" fill="#fff" stroke="#b5653a" stroke-width="1.6" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+      s += `<circle cx="${cx}" cy="${cy}" r="${4 * k}" fill="#fff" stroke="${selColor}" stroke-width="1.6" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
       return s;
     }
 
@@ -16063,7 +16228,11 @@
         renderDraw();
         return;
       }
-      mutate(() => state.walls.push({ id: uid(), a: [a.x, a.y], b: [b.x, b.y] }));
+      mutate(() => {
+        const nw = { id: uid(), a: [a.x, a.y], b: [b.x, b.y], t: SET.defWallT, k: SET.defWallType };   // 新建墙取设置里的默认厚度 / 类型
+        state.walls.push(nw);
+        if (SET.defWallH > 0) (state.wallH || (state.wallH = {}))['CW' + nw.id] = SET.defWallH;   // 默认墙高 0 = 跟随层高（不写覆盖值）
+      });
       ui.wallSnapPt = null;
       const dl = Math.hypot(b.x - a.x, b.y - a.y) || 1;
       wallPrevDir = { x: (b.x - a.x) / dl, y: (b.y - a.y) / dl };                 // 记下这一段方向：连续键入长度但没动鼠标时沿用
@@ -16409,12 +16578,12 @@
     function placeOpening(hit, kind) {
       const { ref, L, t } = hit;
       if (L < ((kind === 'venthole' || kind === 'sqventhole') ? 60 : 300)) return toast(tr((kind === 'venthole' || kind === 'sqventhole') ? '这面墙太短，放不下风道孔' : '这面墙太短，放不下门 / 窗', (kind === 'venthole' || kind === 'sqventhole') ? 'Wall is too short for a vent hole' : 'Wall is too short for an opening'));
-      const defW = kind === 'door' ? 900 : kind === 'roller' ? 1800 : kind === 'elev' ? 900 : kind === 'fwin' ? 1800 : kind === 'slid' ? 2400 : kind === 'sd' ? 900 : kind === 'fold' ? 1800 : kind === 'yak' ? 1200 : kind === 'arch' ? 1200 : kind === 'niche' ? 900 : kind === 'dble' ? 1500 : kind === 'dwin' ? 1500 : kind === 'louver' ? 1200 : kind === 'cwin' ? 900 : kind === 'venthole' ? 160 : kind === 'sqventhole' ? 160 : kind === 'bay' ? 1500 : kind === 'hole' ? 900 : kind === 'swin' ? 1500 : kind === 'auto' ? 2400 : kind === 'revolve' ? 2000 : kind === 'strip' ? 3000 : 1200;
+      const defW = kind === 'door' ? SET.defDoorW : kind === 'roller' ? 1800 : kind === 'elev' ? 900 : kind === 'fwin' ? 1800 : kind === 'slid' ? 2400 : kind === 'sd' ? 900 : kind === 'fold' ? 1800 : kind === 'yak' ? 1200 : kind === 'arch' ? 1200 : kind === 'niche' ? 900 : kind === 'dble' ? 1500 : kind === 'dwin' ? 1500 : kind === 'louver' ? 1200 : kind === 'cwin' ? 900 : kind === 'venthole' ? 160 : kind === 'sqventhole' ? 160 : kind === 'bay' ? 1500 : kind === 'hole' ? 900 : kind === 'swin' ? 1500 : kind === 'auto' ? 2400 : kind === 'revolve' ? 2000 : kind === 'strip' ? 3000 : SET.defWinW;
       const w = Math.min(defW, L);
       const c = Math.max(0, Math.min(L - w, t - w / 2));
       for (const o of openingsOf(ref)) if (c < o.c + o.w && o.c < c + w)
         return toast(tr('和已有的门窗重叠，换个位置试试', 'Overlaps another opening — try another spot'));
-      mutate(() => state.openings.push({ id: uid(), wall: ref, c, w, kind, flip: openingsOf(ref).length % 2 === 1, ...(kind === 'window' ? { sill: 900, wh: 1800, grille: true, th: 500 } : kind === 'hwin' ? { sill: 1400 } : kind === 'louver' ? { sill: 900, wh: 1200 } : kind === 'cwin' ? { sill: 900 } : kind === 'venthole' ? { sill: 2400 } : kind === 'sqventhole' ? { sill: 2400, wh: 160 } : kind === 'bay' ? { sill: 500, wh: 1200, bayDepth: 600, panes: 3 } : kind === 'arch' ? { sh: 2100, rise: Math.min(600, Math.round(w / 2)) } : kind === 'niche' ? { sill: 900, wh: 700, nd: 250 } : kind === 'hole' ? { sill: 900, wh: 900 } : kind === 'swin' ? { sill: 900, wh: 1200, panes: 2 } : kind === 'auto' ? { sill: 0, dh: 2400 } : kind === 'revolve' ? { sill: 0, dh: 2400 } : kind === 'elev' ? { liftId: null, liftFloor: 0 } : kind === 'strip' ? { sill: 600, wh: 1500 } : {}) }));
+      mutate(() => state.openings.push({ id: uid(), wall: ref, c, w, kind, flip: openingsOf(ref).length % 2 === 1, ...(kind === 'door' ? { dh: SET.defDoorH } : kind === 'window' ? { sill: SET.defWinSill, wh: defWinHMM(), grille: true, th: 500 } : kind === 'hwin' ? { sill: 1400 } : kind === 'louver' ? { sill: 900, wh: 1200 } : kind === 'cwin' ? { sill: 900 } : kind === 'venthole' ? { sill: 2400 } : kind === 'sqventhole' ? { sill: 2400, wh: 160 } : kind === 'bay' ? { sill: 500, wh: 1200, bayDepth: 600, panes: 3 } : kind === 'arch' ? { sh: 2100, rise: Math.min(600, Math.round(w / 2)) } : kind === 'niche' ? { sill: 900, wh: 700, nd: 250 } : kind === 'hole' ? { sill: 900, wh: 900 } : kind === 'swin' ? { sill: 900, wh: 1200, panes: 2 } : kind === 'auto' ? { sill: 0, dh: 2400 } : kind === 'revolve' ? { sill: 0, dh: 2400 } : kind === 'elev' ? { liftId: null, liftFloor: 0 } : kind === 'strip' ? { sill: 600, wh: 1500 } : {}) }));
       const no = state.openings[state.openings.length - 1];
       select({ kind: 'open', id: no.id });
       toast(kind === 'door'
@@ -16620,8 +16789,8 @@
       if (x1 - x0 < 300 || y1 - y0 < 300) { renderDraw(); return; }            // 太小视为误触
       const id = 'X' + uid();
       mutate(() => {
-        state.roomsExtra.push({ id, poly: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], mat: 'tile800' });
-        state.rooms[id] = { name: tr('区域', 'Area') + ' ' + (state.roomsExtra.length), mat: 'tile800' };
+        state.roomsExtra.push({ id, poly: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], mat: SET.defRoomMat });   // 新房间取设置里的默认地面材料
+        state.rooms[id] = { name: tr('区域', 'Area') + ' ' + (state.roomsExtra.length), mat: SET.defRoomMat };
       });
       setSubTool('select');                                                    // 画完切回选择子工具：顶点手柄立即可用
       select({ kind: 'room', id });                                            // 建完直接进入房间属性（改名 / 选地面材料）
@@ -18851,6 +19020,7 @@
       $('#tip').textContent = (m === '3d' && m3dPreview) ? TIP3DPREV() : TIPS()[m];
       syncEditGrp();                                               // 2D / 3D 切换后编辑按钮组跟随设计态
       switching = false; document.body.classList.remove('busy');
+      SET.mode = m; persistSettings();                             // 记住上次停在 2D / 3D，下次打开还原
     }
     document.querySelectorAll('.menu-pop .btn').forEach(b => b.addEventListener('click', () => b.closest('details').open = false));
     document.querySelectorAll('#viewSeg .btn').forEach(b => b.onclick = () => setView(b.dataset.view));
@@ -19492,66 +19662,183 @@
       });
     }
 
-    /* ======================= 设置弹窗：外观 / 交互偏好 ======================= */
+    /* ======================= 设置弹窗：颜色 / 新建对象默认值 ======================= */
+    const SET_WALL_TYPES = [['n', '非承重墙', 'Non-bearing'], ['b', '承重墙', 'Load-bearing'], ['e', '外墙', 'Exterior'], ['low', '矮墙', 'Low wall'], ['g', '玻璃隔断（通顶）', 'Glass partition'], ['lg', '玻璃矮隔断', 'Low glass']];
+    const SET_LABELS = [
+      ['setSecColor', '颜色', 'Colours'],
+      ['setHiLabel', '对象列表悬停高亮', 'Object list hover'],
+      ['setSelLabel', '选中高亮', 'Selection'],
+      ['setMqLabel', '框选范围', 'Marquee'],
+      ['sdHiL', '悬停', 'Hover'],
+      ['sdSelL', '选中', 'Selected'],
+      ['sdMqL', '框选', 'Marquee'],
+      ['setSecDef', '新建对象默认值', 'Defaults for new objects'],
+      ['lblFloorH', '默认层高 (mm)', 'Default floor height (mm)'],
+      ['lblWallT', '墙体厚度 (mm)', 'Wall thickness (mm)'],
+      ['lblWallH', '墙高 (mm)', 'Wall height (mm)'],
+      ['lblWallType', '墙体类型', 'Wall type'],
+      ['lblDoorW', '门宽 (mm)', 'Door width (mm)'],
+      ['lblDoorH', '门高 (mm)', 'Door height (mm)'],
+      ['lblWinW', '窗宽 (mm)', 'Window width (mm)'],
+      ['lblWinSill', '窗台高 (mm)', 'Window sill (mm)'],
+      ['lblWinH', '窗高 (mm)', 'Window height (mm)'],
+      ['lblRoomMat', '房间地面材料', 'Room floor material'],
+      ['setDefHint', '墙高 / 窗高留空或填 0 = 跟随当前层高；只影响之后新建的对象。', 'Leave wall / window height empty or 0 to follow the floor height. Applies only to new objects.']
+    ];
     function settingsMask() {
       let mask = $('#setMask');
       if (!mask) {
         mask = document.createElement('div'); mask.id = 'setMask';
-        mask.innerHTML = `<div id="setBox" role="dialog" aria-modal="true"><h3 id="setTitle"></h3><div id="setSub"></div>
+        mask.innerHTML = `<div id="setBox" role="dialog" aria-modal="true"><div id="setHead"><div><h3 id="setTitle"></h3><div id="setSub"></div></div><button id="setX" title="关闭" aria-label="关闭">×</button></div><div id="setBody">
+          <div class="set-sec" id="setSecColor"></div>
           <div class="set-row"><label for="setHiColor" id="setHiLabel"></label><div class="set-color"><input type="color" id="setHiColor"><code id="setHiHex"></code></div></div>
-          <div id="setDemo"></div>
+          <div class="set-row"><label for="setSelColor" id="setSelLabel"></label><div class="set-color"><input type="color" id="setSelColor"><code id="setSelHex"></code></div></div>
+          <div class="set-row"><label for="setMqColor" id="setMqLabel"></label><div class="set-color"><input type="color" id="setMqColor"><code id="setMqHex"></code></div></div>
+          <div id="setDemo">
+            <div class="sd"><svg viewBox="0 0 60 34" aria-hidden="true"><rect id="sdHi" x="8" y="8" width="44" height="18" rx="3" fill="none" stroke-width="1.6" stroke-dasharray="4 3"/></svg><span id="sdHiL"></span></div>
+            <div class="sd"><svg viewBox="0 0 60 34" aria-hidden="true"><rect id="sdSel" x="8" y="8" width="44" height="18" fill="none" stroke-width="1.6"/><g id="sdSelH"><rect x="5.5" y="5.5" width="5" height="5"/><rect x="49.5" y="5.5" width="5" height="5"/><rect x="5.5" y="23.5" width="5" height="5"/><rect x="49.5" y="23.5" width="5" height="5"/></g></svg><span id="sdSelL"></span></div>
+            <div class="sd"><svg viewBox="0 0 60 34" aria-hidden="true"><rect id="sdMq" x="6" y="6" width="48" height="22" rx="2" stroke-width="1.4" stroke-dasharray="4 3"/></svg><span id="sdMqL"></span></div>
+          </div>
+          <div class="set-sec" id="setSecDef"></div>
+          <div class="set-grid">
+            <label><span id="lblFloorH"></span><input type="number" id="setFloorH" min="1200" max="12000" step="10"></label>
+            <label><span id="lblWallT"></span><input type="number" id="setWallT" min="60" max="600" step="10"></label>
+            <label><span id="lblWallH"></span><input type="number" id="setWallH" min="0" max="12000" step="10"></label>
+            <label><span id="lblWallType"></span><select id="setWallType"></select></label>
+            <label><span id="lblDoorW"></span><input type="number" id="setDoorW" min="300" max="6000" step="10"></label>
+            <label><span id="lblDoorH"></span><input type="number" id="setDoorH" min="300" max="6000" step="10"></label>
+            <label><span id="lblWinW"></span><input type="number" id="setWinW" min="300" max="12000" step="10"></label>
+            <label><span id="lblWinSill"></span><input type="number" id="setWinSill" min="0" max="6000" step="10"></label>
+            <label><span id="lblWinH"></span><input type="number" id="setWinH" min="0" max="12000" step="10"></label>
+            <label class="full"><span id="lblRoomMat"></span><select id="setRoomMat"></select></label>
+          </div>
+          <div class="set-hint" id="setDefHint"></div>
+          </div>
           <div id="setFoot"><button class="btn" id="setReset"></button><button class="btn primary" id="setClose"></button></div></div>`;
         document.body.appendChild(mask);
-        mask.addEventListener('pointerdown', e => { if (e.target === mask) mask.classList.remove('open'); });   // 点遮罩关闭（不涉及数据，无需确认）
+        // 点遮罩空白处不关闭（避免误触丢改动），只认右上角 ×、底部「完成」与 Esc
         mask.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); mask.classList.remove('open'); } });
         mask.querySelector('#setClose').onclick = () => mask.classList.remove('open');
-        mask.querySelector('#setReset').onclick = () => applyHiColor(HI_COLOR_DEF);
-        mask.querySelector('#setHiColor').oninput = e => applyHiColor(e.target.value);   // 实时预览：画板 / 3D 同步换色
+        mask.querySelector('#setX').onclick = () => mask.classList.remove('open');
+        mask.querySelector('#setReset').onclick = resetSettings;
+        mask.querySelector('#setHiColor').oninput = e => applySetColor('hi', e.target.value);   // 实时预览：画板 / 3D 同步换色
+        mask.querySelector('#setSelColor').oninput = e => applySetColor('sel', e.target.value);
+        mask.querySelector('#setMqColor').oninput = e => applySetColor('mq', e.target.value);
+        mask.querySelector('#setWallType').onchange = e => { SET.defWallType = e.target.value; persistSettings(); };
+        mask.querySelector('#setRoomMat').onchange = e => { SET.defRoomMat = e.target.value; persistSettings(); };
+        [['setFloorH', 'defFloorH'], ['setWallT', 'defWallT'], ['setWallH', 'defWallH'], ['setDoorW', 'defDoorW'], ['setDoorH', 'defDoorH'], ['setWinW', 'defWinW'], ['setWinSill', 'defWinSill'], ['setWinH', 'defWinH']].forEach(([id, key]) => {
+          const el = mask.querySelector('#' + id);
+          el.onchange = () => {                                    // 提交时钳制到合法范围（输入过程中不打断键盘）
+            const v = el.value === '' ? 0 : +el.value;
+            if (!Number.isFinite(v)) return;
+            const [lo, hi] = SET_RANGE[key];
+            SET[key] = Math.max(lo, Math.min(hi, Math.round(v)));
+            el.value = SET[key] || ''; persistSettings();
+          };
+        });
       }
       return mask;
     }
-    function applyHiColor(v, persist = true) {                   // persist=false：启动时读服务器设置，回填界面但不再写回
+    function syncColorUI() {
+      const mask = $('#setMask'); if (!mask) return;
+      const q = s => mask.querySelector(s);
+      q('#setHiColor').value = hiColor; q('#setHiHex').textContent = hiColor.toUpperCase();
+      q('#setSelColor').value = selColor; q('#setSelHex').textContent = selColor.toUpperCase();
+      q('#setMqColor').value = marqColor; q('#setMqHex').textContent = marqColor.toUpperCase();
+      const svgA = (id, attrs) => { const el = q('#' + id); if (el) for (const k in attrs) el.setAttribute(k, attrs[k]); };
+      svgA('sdHi', { stroke: hiColor, fill: hexA(hiColor, .08) });   // 悬停：虚线框 + 淡填充
+      svgA('sdSel', { stroke: selColor });                           // 选中：实线框 + 四角手柄
+      q('#sdSelH').setAttribute('fill', selColor);
+      svgA('sdMq', { stroke: marqColor, fill: marqA(.12) });         // 框选：虚线框 + 半透明范围
+      q('#sdHiL').style.color = hiColor; q('#sdSelL').style.color = selColor; q('#sdMqL').style.color = marqColor;
+    }
+    function fillSetForm() {
+      const mask = $('#setMask'); if (!mask) return;
+      const q = s => mask.querySelector(s);
+      q('#setWallType').innerHTML = SET_WALL_TYPES.map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join('');
+      q('#setRoomMat').innerHTML = Object.entries(MATS).map(([k, m]) => `<option value="${k}">${nm(m.name)}</option>`).join('');
+      q('#setFloorH').value = SET.defFloorH;
+      q('#setWallT').value = SET.defWallT;
+      q('#setWallH').value = SET.defWallH || '';
+      q('#setWallType').value = SET.defWallType;
+      q('#setDoorW').value = SET.defDoorW;
+      q('#setDoorH').value = SET.defDoorH;
+      q('#setWinW').value = SET.defWinW;
+      q('#setWinSill').value = SET.defWinSill;
+      q('#setWinH').value = SET.defWinH || '';
+      q('#setRoomMat').value = SET.defRoomMat;
+      const ph = tr('0 = 跟随层高', '0 = follow floor');
+      q('#setWallH').placeholder = ph; q('#setWinH').placeholder = ph;
+      syncColorUI();
+    }
+    let colorRaf = 0;                                            // 取色器拖动时按帧合并重绘，避免每个 input 事件都全量重排
+    function applySetColor(kind, v) {                            // 三种颜色共用：实时改本机显示 + 缓存，节流写服务器
       if (!/^#[0-9a-f]{6}$/i.test(v || '')) return;
-      hiColor = v.toLowerCase();
-      try { localStorage.setItem(HI_COLOR_KEY, hiColor); } catch (e) { /* 浏览器禁用本地存储：离线兜底失效，服务器文件仍是准 */ }
-      if (persist) saveSettingsToServer();
-      const mask = $('#setMask');
-      if (mask) {
-        mask.querySelector('#setHiColor').value = hiColor;
-        mask.querySelector('#setHiHex').textContent = hiColor.toUpperCase();
-        const demo = mask.querySelector('#setDemo');
-        demo.style.color = hiColor; demo.style.background = hexA(hiColor, .1);
-      }
-      renderSel();                                              // 2D 立即换色；3D 的 updateHi 把颜色写进 key，下一帧重建包围盒
+      if (kind === 'hi') hiColor = v.toLowerCase();
+      else if (kind === 'sel') selColor = v.toLowerCase();
+      else marqColor = v.toLowerCase();
+      SET.hiColor = hiColor; SET.selColor = selColor; SET.marqueeColor = marqColor;
+      syncColorUI();
+      persistSettings();
+      if (colorRaf) return;
+      colorRaf = requestAnimationFrame(() => {
+        colorRaf = 0;
+        renderAll();                                            // 2D 符号选中描边 / 选框一起换色
+        window.View3D?.applyColors?.();                          // 3D 选中框 / 门悬停材质同步换色
+      });
     }
     let settingsPutT = null;
-    function saveSettingsToServer() {                            // 改色后节流写入服务器设置文件；离线 / 静态托管时静默跳过（本机缓存兜底）
+    function persistSettings() {                                 // 本机缓存 + 节流写服务器（离线 / 静态托管时静默跳过）
+      SET.hiColor = hiColor; SET.selColor = selColor; SET.marqueeColor = marqColor;
+      try {
+        localStorage.setItem(SET_KEY, JSON.stringify(SET));
+        localStorage.setItem(HI_COLOR_KEY, hiColor);              // 兼容旧版本读取的悬停色键
+      } catch (e) { /* 浏览器禁用本地存储：服务器文件仍是准 */ }
       clearTimeout(settingsPutT);
       settingsPutT = setTimeout(() => {
-        fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hiColor }) })
-          .catch(() => { /* 服务器不可达：下次改色再试，不影响本次使用 */ });
+        fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(SET) })
+          .catch(() => { /* 服务器不可达：下次改动再试，不影响本次使用 */ });
       }, 300);
     }
-    async function loadSettingsFromServer() {                    // 启动时读服务器设置；服务器上还没有就先把本机已有的配色推上去
+    window.saveAppSettings = persistSettings;
+    window.save3DPrefs = p => { SET.opt = { ...SET.opt, ...p }; persistSettings(); };   // 3D 开关 / 剖切 / 日照变化时由 3D 模块回写
+    function resetSettings() {
+      SET = sanitizeSettings(null);
+      SET.opt = { furn: true, labels: true, hi: true, slabs: true, full: true, night: false, hour: 10, cut: 2.8 };
+      window.appSettings = SET;
+      hiColor = SET.hiColor; selColor = SET.selColor; marqColor = SET.marqueeColor;
+      fillSetForm(); renderAll(); window.View3D?.applyColors?.(); persistSettings();
+      toast(tr('已恢复默认设置', 'Settings reset to defaults'));
+    }
+    async function loadSettingsFromServer() {                    // 启动时读服务器设置；服务器上还没有就先把本机设置推上去
       try {
         const r = await fetch('/api/settings');
         if (!r.ok) return;
-        const s = await r.json();
-        const v = s && typeof s.hiColor === 'string' ? s.hiColor : '';
-        if (/^#[0-9a-f]{6}$/i.test(v)) applyHiColor(v, false);
-        else if (hiColor !== HI_COLOR_DEF) saveSettingsToServer();
+        const raw = await r.json();
+        const s = sanitizeSettings(raw);
+        SET = s; window.appSettings = SET;
+        hiColor = SET.hiColor; selColor = SET.selColor; marqColor = SET.marqueeColor;
+        syncColorUI(); renderAll(); window.View3D?.applyColors?.();
+        if (!raw || !Object.keys(raw).length) persistSettings();
+        if (SET.mode === '3d') restore3D();                       // 记住上次停在 3D
       } catch (e) { /* 离线 / 静态托管：沿用本机缓存 */ }
+    }
+    function restore3D() {                                       // 3D 引擎是异步模块：等它挂到 window 后再切过去
+      let tries = 0;
+      const t = setInterval(() => {
+        if (window.View3D) { clearInterval(t); if (!is3D() && !switching) setView('3d'); }
+        else if (++tries > 80) clearInterval(t);
+      }, 100);
     }
     function openSettings() {
       const mask = settingsMask();
       mask.querySelector('#setTitle').textContent = tr('设置', 'Settings');
-      mask.querySelector('#setSub').textContent = tr('外观与交互偏好，保存到服务器（离线时暂存本机）', 'Appearance and interaction preferences, saved on the server (cached locally when offline)');
-      mask.querySelector('#setHiLabel').textContent = tr('悬停高亮颜色', 'Hover highlight colour');
-      mask.querySelector('#setDemo').textContent = tr('对象列表悬停高亮', 'Object list hover highlight');
+      mask.querySelector('#setSub').textContent = tr('颜色与新建对象默认值，保存到服务器（离线时暂存本机）', 'Colours and defaults for new objects, saved on the server (cached locally when offline)');
+      SET_LABELS.forEach(([id, zh, en]) => { const el = mask.querySelector('#' + id); if (el) el.textContent = tr(zh, en); });
       mask.querySelector('#setReset').textContent = tr('恢复默认', 'Reset');
       mask.querySelector('#setClose').textContent = tr('完成', 'Done');
       mask.querySelector('#setBox').setAttribute('aria-label', tr('设置', 'Settings'));
-      applyHiColor(hiColor, false);
+      fillSetForm();
       mask.classList.add('open');
       mask.querySelector('#setHiColor').focus();
     }
@@ -19861,6 +20148,22 @@
     const wx = x => (x - OX) / 1000, wz = y => (y - OY) / 1000, M = v => v / 1000;
     const SW = () => stage.clientWidth, SH = () => stage.clientHeight;
     const opt = { cut: 2.8, full: true, furn: true, labels: true, slabs: true, hi: true, allFloors: false, night: false, hour: 10, mode: 'orbit' };
+    const appSet = () => window.appSettings || {};
+    const hi3d = () => appSet().hiColor || '#b5653a';       // 交互悬停高亮色（设置弹窗可改）
+    const sel3d = () => appSet().selColor || '#b5653a';     // 选中包围盒颜色（设置弹窗可改）
+    /* 3D 开关 / 剖切 / 日照的持久化：改动即写进应用设置，下次进 3D 还原 */
+    const save3dPrefs = () => window.save3DPrefs?.({ furn: opt.furn, labels: opt.labels, hi: opt.hi, night: opt.night, full: opt.full, cut: opt.cut, hour: opt.hour });
+    function applyPrefs() {                                  // 进 3D 前还原上次的开关状态（未保存过则用模块默认值）
+      const p = appSet().opt;
+      if (!p || typeof p !== 'object') return;
+      ['furn', 'labels', 'hi', 'slabs', 'full', 'night'].forEach(k => { if (typeof p[k] === 'boolean') opt[k] = p[k]; });
+      if (Number.isFinite(+p.hour)) opt.hour = Math.max(7, Math.min(18, +p.hour));
+      if (Number.isFinite(+p.cut)) opt.cut = Math.max(.5, Math.min(6, +p.cut));
+      document.querySelectorAll('#toggles3d .btn, #sunPad .btn').forEach(b => { const k = b.dataset.t; if (k && k in opt) b.classList.toggle('on', !!opt[k]); });
+      syncCutBtns();
+      const sl = $('#sun'); if (sl) sl.value = opt.hour;
+      if (inited) applyLight();
+    }
 
     let inited = false, active = false, raf = 0, anim = null, fly = null;
     let renderer, labelRenderer, scene, camera, orbit, walkCtl, hemi, sun, ground, glassMat, wallMat, capMat, frameMat, casingMat, steelMat, entryCasingMat;
@@ -20567,7 +20870,7 @@
       });
 
       // 门交互提醒：悬停门扇 → 高亮描层 + 指针光标 + 「点击开 / 关门」气泡（桌面端悬停可用）
-      const doorHi = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#b5653a', transparent: true, opacity: .26, depthWrite: false }));
+      const doorHi = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: hi3d(), transparent: true, opacity: .26, depthWrite: false }));
       doorHi.visible = false; scene.add(doorHi); doorHiRef = doorHi;
       const doorTip = document.createElement('div'); doorTip.id = 'doorTip'; document.body.appendChild(doorTip);
       // 光标三态：选择 = 系统默认箭头；移动 = 四向箭头；其它绘制工具 = 十字（与 2D 一致）
@@ -30422,6 +30725,7 @@
     /* ======================= 进入 / 退出 3D ======================= */
     async function enter() {
       init(); active = true;
+      applyPrefs();                                              // 还原上次的家具 / 房间名 / 交互高亮 / 剖切 / 日照 / 夜景
       opt.slabs = ui.layers.slab !== false;                      // 进 3D：楼板开关从图层设置还原
       { const b = document.querySelector('#toggles3d [data-t="slabs"]'); if (b) b.classList.toggle('on', opt.slabs); }
       renderer.setSize(SW(), SH()); labelRenderer.setSize(SW(), SH()); camera.aspect = SW() / SH(); camera.updateProjectionMatrix();
@@ -30540,7 +30844,7 @@
       o.traverse(c => { if (c.isMesh && !c.userData.driveBeam) box.expandByObject(c); });   // 只展开 mesh 叶节点：expandByObject 会递归子级，对整组调用会把光束又算回来
       const ctrLocal = o.worldToLocal(box.getCenter(new THREE.Vector3())), size = box.getSize(new THREE.Vector3());   // Box3 给的是世界坐标，必须转回车体本地系，否则 localToWorld 会把车位置叠加两次
       o.rotation.set(rx, ry, rz); o.updateMatrixWorld(true);
-      const line = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x, size.y, size.z)), new THREE.LineBasicMaterial({ color: 0xb5653a }));
+      const line = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(size.x, size.y, size.z)), new THREE.LineBasicMaterial({ color: sel3d() }));
       line.position.copy(o.localToWorld(ctrLocal.clone())); line.rotation.y = ry; scene.add(line);
       line.update = () => {                                       // 车被开走 / 转向时选中框逐帧跟随
         o.updateWorldMatrix(true, false);
@@ -30863,6 +31167,11 @@
       }
       hiHelpers.forEach(b => b.update && b.update());
     }
+    function applyColors() {                                     // 设置在改悬停 / 选中颜色：门悬停材质换色，选中框清 key 后按新色重建
+      if (doorHiRef) doorHiRef.material.color.set(hi3d());
+      selKey = '';                                               // 3D 里下次 updateSel 会按新色重建包围盒
+      if (inited && active) updateSel();                          // 2D / 尚未初始化时不动 3D 场景
+    }
     function updateSel() {                                       // 家具 / 墙 / 柱 / 楼梯等选中对象统一橙色包围盒（单选与多选都高亮）
       if (m3dPreview || opt.mode === 'walk') {                   // 3D 预览 / 漫游态：不显示编辑用的选中包围盒（只看效果，进这些模式前残留的选中线也一并清掉）
         if (selHelpers.length) { selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selKey = ''; }
@@ -30881,7 +31190,7 @@
           let h;
           const ex = o.userData.pick3d && floored(o.userData.pick3d.floor).extras?.find(x => String(x.id) === String(o.userData.pick3d.id));
           if (ex && isCar(ex.type)) h = alignedSelBox(o);                        // 车辆：贴合车身的旋转框
-          else { h = new THREE.BoxHelper(o, 0xb5653a); scene.add(h); }
+          else { h = new THREE.BoxHelper(o, sel3d()); scene.add(h); }
           selHelpers.push(h);
         });
       }
@@ -32002,7 +32311,7 @@
         const v = +b.dataset.cut;
         opt.full = v >= FULL_CUT - 1e-6;                            // 「全高墙」= 跟随当前楼层高度，不是写死 2.8m
         opt.cut = opt.full ? H : v;
-        syncCutBtns(); sync();
+        syncCutBtns(); sync(); save3dPrefs();
       });
       document.querySelectorAll('#toggles3d .btn, #sunPad .btn').forEach(b => b.onclick = () => {
         const k = b.dataset.t; opt[k] = !opt[k]; b.classList.toggle('on', opt[k]);
@@ -32015,8 +32324,9 @@
           applyLight();
           if (n) toast(tr(`夜景已自动开启 ${n} 盏路灯（可手动关闭）`, `Night mode turned on ${n} street lamp${n > 1 ? 's' : ''} (can be switched off manually)`));
         }
+        save3dPrefs();                                           // 开关状态写进应用设置，下次进 3D 还原
       });
-      $('#sun').oninput = e => { opt.hour = +e.target.value; applyLight(); };
+      $('#sun').oninput = e => { opt.hour = +e.target.value; applyLight(); save3dPrefs(); };
     }
 
     /* ======================= 主循环 ======================= */
@@ -32821,7 +33131,7 @@
       return box.isEmpty() ? .9 : box.getCenter(new THREE.Vector3()).y;
     };
     window.View3D = {
-      enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk',
+      enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk', applyColors,
       zoomBy: k => {                                               // 3D 缩放按钮：沿视线方向拉近 / 拉远相机（与滚轮一致）
         if (!active || opt.mode === 'walk') return false;
         const off = camera.position.clone().sub(orbit.target);
