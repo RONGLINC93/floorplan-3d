@@ -909,6 +909,15 @@
       }
     }
 
+    /* 画板四角悬浮工具（左上模式、右上罗盘 / 日照、左下比例尺、右下缩放）：背景透明度统一 */
+    #tools,
+    #sunPad,
+    #rotPad,
+    .scalebar,
+    #zoomPad {
+      background: rgba(255, 253, 249, .92)
+    }
+
     @media (pointer:coarse) {
       #zoomPad {
         right: 10px;
@@ -1857,6 +1866,22 @@
       white-space: pre-line;
       line-height: 1.6;
       font-weight: 500
+    }
+
+    #askInput {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 13px
+    }
+
+    #askInput[hidden] {
+      display: none
     }
 
     #askFoot {
@@ -4745,7 +4770,7 @@
       <div id="floorWatermark"></div>
       <div class="modehint" id="modehint"></div>
       <div id="toast"></div>
-      <div id="floorBar" title="楼层管理：切换 / 新增 / 复制 / 删除楼层，设置每层高度"></div>
+      <div id="floorBar" title="楼层管理：切换 / 新增 / 重命名 / 复制 / 删除楼层，设置每层高度"></div>
       <div id="zoomPad" class="only2d">
         <button class="btn" id="zoomOut" title="缩小" data-en-title="Zoom out">−</button>
         <button class="btn" id="zoomIn" title="放大" data-en-title="Zoom in">＋</button>
@@ -5450,7 +5475,7 @@
       if (!silent) toast(tr(`已切换到 ${currentFloor()?.name || id}`, `Switched to ${currentFloor()?.name || id}`));
     }
     /* 复制当前层为新层（对象 id 全部重生成，避免跨层引用冲突；电梯 / 楼梯按新层高缩放） */
-    function duplicateFloor() {
+    function duplicateFloor(newName) {
       const cur = currentFloor(); if (!cur) return;
       const b = snap();
       packActiveFloor();
@@ -5475,7 +5500,7 @@
       ['deletedWalls', 'demolished'].forEach(k => { if (Array.isArray(src[k])) src[k] = src[k].map(remapWallRef); });   // 已删 / 已拆的自画墙引用同步换新 id
       remapDuplicatedRoomIds(src);                              // 自画房间 id 与 rooms / bover 键同步重映射，副本房间才能正常显示
       const idx = state.floors.findIndex(f => f.id === cur.id);
-      const nf = newFloor(uid(), (cur.name || '') + tr(' 副本', ' copy'), cur.h);
+      const nf = newFloor(uid(), newName || ((cur.name || '') + tr(' 副本', ' copy')), cur.h);
       state.floors.splice(idx + 1, 0, nf);
       recalcFloors(state);
       const oldH = cur.h || 2800, scale = nf.h / oldH;
@@ -11410,6 +11435,7 @@
       bar.innerHTML = `<span class="fllabel"><i data-lucide="building-2"></i>${tr('楼层', 'Floors')}</span>${allChip}${chips}
         <button class="flbtn" id="flAdd" title="${tr('在当前层上方新增楼层', 'Add a floor above current')}"><i data-lucide="plus"></i></button>
         <button class="flbtn" id="flCopy" title="${tr('复制当前层（含全部对象）', 'Duplicate current floor with all objects')}"><i data-lucide="copy"></i>${tr('复制', 'Copy')}</button>
+        <button class="flbtn" id="flRename" title="${tr('重命名当前楼层', 'Rename current floor')}"><i data-lucide="pencil"></i>${tr('重命名', 'Rename')}</button>
         <button class="flbtn" id="flDel" title="${tr('删除当前楼层', 'Delete current floor')}"><i data-lucide="trash-2"></i>${tr('删除', 'Delete')}</button>
         <span class="flsep"></span>
         <label class="fllabel" title="${tr('当前层的楼层高度，影响层高与 3D 堆叠', 'Current floor height, affects ceiling and 3D stacking')}">${tr('层高', 'Height')} <input class="fheight" id="flHeight" type="number" min="1200" max="12000" step="100" value="${cur.h}"> mm</label>`;
@@ -11426,8 +11452,20 @@
       $('#flAdd').onclick = () => addFloor();
       $('#flCopy').onclick = async () => {
         const f = currentFloor(); if (!f) return;
-        if (!await uiConfirm(tr(`复制楼层「${f.name}」为新层？该层全部对象会一并复制，可 Ctrl+Z 撤销。`, `Duplicate floor "${f.name}" as a new floor? All objects on it will be copied (Ctrl+Z to undo).`), tr('复制', 'Copy'))) return;
-        duplicateFloor();
+        const name = await uiPrompt(
+          tr(`复制楼层「${f.name}」为新层，输入新楼层名称（该层全部对象会一并复制，可 Ctrl+Z 撤销）：`, `Duplicate floor "${f.name}" as a new floor — enter the new name (all objects will be copied, Ctrl+Z to undo):`),
+          (f.name || '') + tr(' 副本', ' copy'), tr('复制', 'Copy'));
+        if (!name) return;
+        duplicateFloor(name);
+      };
+      $('#flRename').onclick = async () => {
+        const f = currentFloor(); if (!f) return;
+        const name = await uiPrompt(tr('输入楼层名称', 'Enter floor name'), f.name, tr('重命名', 'Rename'));
+        if (!name || name === f.name) return;
+        const b = snap();
+        f.name = name;
+        commit(b); markDirty(); renderAll();
+        toast(tr(`已重命名为「${name}」`, `Renamed to "${name}"`));
       };
       $('#flDel').onclick = async () => {
         const f = currentFloor(); if (!f) return;
@@ -19157,14 +19195,10 @@
     /* 应用内确认弹窗（替代原生 confirm），返回 Promise<boolean>；消息支持 \n 换行 */
     function uiConfirm(msg, okText, cancelText) {
       return new Promise(resolve => {
-        let mask = $('#askMask');
-        if (!mask) {
-          mask = document.createElement('div'); mask.id = 'askMask';
-          mask.innerHTML = `<div id="askBox"><div id="askMsg"></div><div id="askFoot"><button class="btn" id="askCancel"></button><button class="btn primary" id="askOk"></button></div></div>`;
-          document.body.appendChild(mask);
-        }
+        const mask = askMask();
         const done = v => { mask.classList.remove('open'); resolve(v); };
         mask.querySelector('#askMsg').textContent = msg;
+        mask.querySelector('#askInput').hidden = true;
         const okB = mask.querySelector('#askOk'), cB = mask.querySelector('#askCancel');
         okB.textContent = okText || tr('确定', 'OK');
         cB.textContent = cancelText || tr('取消', 'Cancel');
@@ -19172,6 +19206,35 @@
         cB.onclick = () => done(false);
         mask.classList.add('open');
         okB.focus();
+      });
+    }
+
+    /* 应用内输入弹窗（替代原生 prompt），返回 Promise<string|null>，取消返回 null */
+    function askMask() {
+      let mask = $('#askMask');
+      if (!mask) {
+        mask = document.createElement('div'); mask.id = 'askMask';
+        mask.innerHTML = `<div id="askBox"><div id="askMsg"></div><input id="askInput" maxlength="60" autocomplete="off"><div id="askFoot"><button class="btn" id="askCancel"></button><button class="btn primary" id="askOk"></button></div></div>`;
+        document.body.appendChild(mask);
+      }
+      return mask;
+    }
+    function uiPrompt(msg, defValue, okText) {
+      return new Promise(resolve => {
+        const mask = askMask();
+        const done = v => { mask.classList.remove('open'); resolve(v); };
+        mask.querySelector('#askMsg').textContent = msg;
+        const input = mask.querySelector('#askInput');
+        input.hidden = false; input.value = defValue || ''; input.placeholder = '';
+        const okB = mask.querySelector('#askOk'), cB = mask.querySelector('#askCancel');
+        okB.textContent = okText || tr('确定', 'OK');
+        cB.textContent = tr('取消', 'Cancel');
+        const submit = () => { const v = input.value.trim(); done(v ? v : null); };
+        okB.onclick = submit;
+        cB.onclick = () => done(null);
+        input.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } else if (e.key === 'Escape') { e.preventDefault(); done(null); } };
+        mask.classList.add('open');
+        input.focus(); input.select();
       });
     }
 
