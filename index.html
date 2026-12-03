@@ -2622,12 +2622,41 @@
     }
 
     #objPanel h4 {
+      display: flex;
+      align-items: center;
+      gap: 5px;
       margin: 7px 10px 2px;
+      padding: 2px 4px;
+      border-radius: 5px;
       color: var(--accent);
       font-size: 11px;
       letter-spacing: 1px;
       font-weight: 700;
-      opacity: .85
+      opacity: .85;
+      cursor: pointer;
+      user-select: none
+    }
+
+    #objPanel h4:hover {
+      background: #f2ece2;
+      opacity: 1
+    }
+
+    #objPanel h4 .obj-caret {
+      width: 10px;
+      flex: none;
+      font-size: 9px
+    }
+
+    #objPanel h4 .obj-count {
+      margin-left: auto;
+      padding: 0 5px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 10px;
+      letter-spacing: 0;
+      font-variant-numeric: tabular-nums
     }
 
     #objPanel button[data-kind] {
@@ -4793,6 +4822,12 @@
         <button class="btn chip on" data-rt="prop" data-en="Properties">属性</button>
       </div>
       <div class="rightpane" id="paneObj" hidden>
+        <div class="libsearch ob-search">
+          <i data-lucide="search"></i>
+          <input id="objSearch" type="search" autocomplete="off" placeholder="搜索对象"
+            data-en-placeholder="Search objects" aria-label="搜索对象">
+          <button class="libsearch-clear" id="objSearchClear" type="button" hidden aria-label="清除搜索">×</button>
+        </div>
         <div id="objPanel" class="open"></div>
       </div>
       <div class="rightpane" id="paneProp">
@@ -19004,24 +19039,43 @@
       ];
       return { rooms, walls, opens, furn, build, outd, annos };
     }
-    let objCollapsed = false;
+    let objCollapsed = false, objGroupCollapsed = {}, objQuery = '';
     function renderObjList() {
       const panel = $('#objPanel');
       if (!panel.classList.contains('open')) return;
       const { rooms, walls, opens, furn, build, outd, annos } = objItems();
-      const sec = (title, items) => items.length
-        ? `<h4>${title}</h4>` + items.map(it =>
-          `<button data-kind="${it.kind}" data-oid="${it.id}" class="${ui.sel?.kind === it.kind && ui.sel?.id === it.id ? 'on' : ''}">
-           <span>${esc(it.name)}</span><small>${it.sub}</small></button>`).join('')
-        : '';
+      const q = objQuery.trim().toLowerCase();
+      const match = it => !q || (it.name + ' ' + it.sub + ' ' + it.kind).toLowerCase().includes(q);
+      const sec = (key, title, items) => {
+        const list = items.filter(match);
+        if (!items.length) return '';
+        const collapsed = !q && !!objGroupCollapsed[key];   // 搜索时强制展开，避免命中项被折叠藏住
+        return `<h4 data-objgrp="${key}"><span class="obj-caret">${collapsed ? '▸' : '▾'}</span>${title}<span class="obj-count">${list.length}</span></h4>`
+          + (collapsed ? '' : list.map(it =>
+            `<button data-kind="${it.kind}" data-oid="${it.id}" class="${ui.sel?.kind === it.kind && ui.sel?.id === it.id ? 'on' : ''}">
+             <span>${esc(it.name)}</span><small>${it.sub}</small></button>`).join(''));
+      };
+      const groups = [['rooms', tr('房间', 'Rooms'), rooms], ['walls', tr('墙体', 'Walls'), walls], ['opens', tr('门窗', 'Doors / Windows'), opens], ['furn', tr('家具', 'Furniture'), furn],
+        ['build', tr('结构与构件', 'Structure'), build], ['outd', tr('室外与屋面', 'Outdoor / Roof'), outd], ['annos', tr('标注', 'Annotations'), annos]];
+      const total = rooms.length + walls.length + opens.length + furn.length + build.length + outd.length + annos.length;
+      const hit = groups.reduce((n, g) => n + g[2].filter(match).length, 0);
       panel.innerHTML = `<div class="obj-head" id="objHead"><b>▤ ${tr('对象列表', 'Objects')}</b><span class="obj-toggle">${objCollapsed ? '▸' : '▾'}</span></div><div class="obj-body"${objCollapsed ? ' style="display:none"' : ''}>`
-        + sec(tr('房间', 'Rooms'), rooms) + sec(tr('墙体', 'Walls'), walls) + sec(tr('门窗', 'Doors / Windows'), opens) + sec(tr('家具', 'Furniture'), furn)
-        + sec(tr('结构与构件', 'Structure'), build) + sec(tr('室外与屋面', 'Outdoor / Roof'), outd) + sec(tr('标注', 'Annotations'), annos)
-        + (!rooms.length && !walls.length && !opens.length && !furn.length && !build.length && !outd.length && !annos.length ? `<div class="muted" style="padding:6px">${tr('画板是空的', 'The plan is empty')}</div>` : '')
+        + groups.map(g => sec(g[0], g[1], g[2])).join('')
+        + (total ? (q && !hit ? `<div class="muted" style="padding:6px">${tr('没有找到匹配项，换个关键词试试', 'No matches — try another keyword')}</div>` : '') : `<div class="muted" style="padding:6px">${tr('画板是空的', 'The plan is empty')}</div>`)
         + '</div>';
       panel.querySelectorAll('button[data-kind]').forEach(b => b.onclick = () => focusObj(b.dataset.kind, b.dataset.oid));
+      panel.querySelectorAll('h4[data-objgrp]').forEach(h => h.onclick = () => { const k = h.dataset.objgrp; objGroupCollapsed[k] = !objGroupCollapsed[k]; renderObjList(); });
       $('#objHead').onclick = () => { objCollapsed = !objCollapsed; renderObjList(); };   // 点标题收起 / 展开
     }
+    $('#objSearch')?.addEventListener('input', e => {
+      objQuery = e.target.value;
+      $('#objSearchClear').hidden = !objQuery;
+      renderObjList();
+    });
+    $('#objSearch')?.addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; objQuery = ''; $('#objSearchClear').hidden = true; e.target.blur(); renderObjList(); } });
+    $('#objSearchClear')?.addEventListener('click', () => {
+      const inp = $('#objSearch'); inp.value = ''; objQuery = ''; $('#objSearchClear').hidden = true; inp.focus(); renderObjList();
+    });
     function focusObj(kind, id) {
       if (ui.tool === 'measure') return;                                  // 测量中不响应
       if (document.body.classList.contains('m3d')) {                      // 3D：列表点选任意对象，属性面板编辑后实时同步
