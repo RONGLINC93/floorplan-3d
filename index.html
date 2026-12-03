@@ -27028,6 +27028,7 @@
         const twoTone = uTone(mat(toneHex, { metalness: .38, roughness: .30 })), twoToneDim = uTone(mat(toneHex, { metalness: .30, roughness: .46 }));
         const glass = oneMat(new THREE.MeshPhysicalMaterial({ color: shape === 'ambulance' ? 0x0d1216 : 0x5f8ca3, transparent: true, opacity: shape === 'ambulance' ? .55 : Math.max(.10, Math.min(1, (+e.opDoor || 20) / 100)), roughness: .12, metalness: .06, side: THREE.DoubleSide, depthWrite: false }));   // 救护车：除前挡外全部玻璃为黑色隐私玻璃（半透明透光，车外只能看到轮廓）
         const wind = oneMat(new THREE.MeshPhysicalMaterial({ color: 0x8fb2c6, transparent: true, opacity: .24, roughness: .06, metalness: .02, side: THREE.DoubleSide, depthWrite: false }));
+        const glassRear = oneMat(new THREE.MeshPhysicalMaterial({ color: 0x8fb8ca, transparent: true, opacity: .72, roughness: .08, metalness: .12, side: THREE.DoubleSide, depthWrite: false }));   // 跑车后排侧窗：更亮更不透的玻璃，深色内饰前也能一眼看出是块车窗
         const dark = mat('#20242a', { roughness: .9 }), chrome = mat('#c6ced5', { metalness: .85, roughness: .18 });
         const uInt = m => { const c = m.clone(); c.intPaintId = e.id; return c; };
         const intM = uInt(mat(intColor(e), { roughness: .95 })), carpetM = uInt(mat(intDark(intColor(e)), { roughness: 1 })); carpetM.intShade = true;
@@ -27133,9 +27134,11 @@
               let wx1 = sx0 - .08 - wGap;
               for (let i = 0; i < 2; i++) { const wx0 = wx1 - wW; if (wW > .25) winRects.push(hole([[wx0, winY0], [wx1, winY0], [wx1, winY1], [wx0, winY1]])); wx1 = wx0 - wGap; }
             }
-          } else if (shape === 'sports') {                                        // 跑车后三角窗沿溜背收低，不再挖一块穿出车身的矩形窗
-            const rearTop = x => top - (PR.cRR - x) * (top - belt) / Math.max(.01, PR.cRR - PR.cR);
-            if (x1 - x0 > .25) winRects.push(hole([[x0, belt + .04], [x1, belt + .04], [x1, Math.min(top - .10, rearTop(x1) - .05)], [x0 + .08, Math.max(belt + .10, rearTop(x0 + .08) - .05)]]));
+          } else if (shape === 'sports') {                                        // 跑车后排侧窗：长楔形、顶边顺着溜背收低向前抬，前端贴门后端、向后越收越窄（沿 C 柱前倾），深色内饰前也清晰可见
+            const roofAt = x => x >= PR.cRR ? top : top - (PR.cRR - x) * (top - belt) / Math.max(.01, PR.cRR - PR.cR);
+            const wx1 = doorRear - .06, wx0 = PR.cRR - L * .08;
+            const wBot = belt + .03, wTopF = top - .05, wTopR = roofAt(wx0) - .04;
+            if (wx1 - wx0 > .30 && wTopR > wBot + .08) winRects.push(hole([[wx0, wBot], [wx1, wBot], [wx1, wTopF], [wx0, wTopR]]));
           } else if (x1 - x0 > .25) winRects.push(hole([[x0, belt + .03], [x1, belt + .03], [x1, top - .10], [x0, top - .10]]));
         }
         if (shape === 'fire') {                                                     // 消防车：侧板挖出 3 个器材舱口，舱门上翻后能直接看到舱内器材架
@@ -27165,7 +27168,7 @@
         winRects.forEach(rect => {                                                   // 侧窗按真实多边形嵌进洞内，支持跑车梯形 / 三角溜背窗
           const sh = new THREE.Shape(); rect.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])); sh.closePath();
           const gz = shape === 'van' ? halfW + .004 : halfW - wall * .5;
-          [-1, 1].forEach(sd => { if (rect.onlyLeft && sd > 0) return; const p = new THREE.Mesh(new THREE.ShapeGeometry(sh), shape === 'ambulance' ? glass : wind); p.position.z = sd * gz; p.castShadow = false; grp.add(p); });
+          [-1, 1].forEach(sd => { if (rect.onlyLeft && sd > 0) return; const p = new THREE.Mesh(new THREE.ShapeGeometry(sh), shape === 'sports' ? glassRear : shape === 'ambulance' ? glass : wind); p.position.z = sd * gz; p.castShadow = false; grp.add(p); });   // 跑车后排侧窗用专属玻璃（更亮更不透），其余车维持原样
         });
         if (slideDoor) {                                                            // 面包车侧滑门：左右各一扇，门扇带玻璃 / 拉手；开启时先向外拉出门框、再沿车长向后滑
           const sdW = slideDoor.w, sdCx = (slideDoor.x0 + slideDoor.x1) / 2, sdBot = y0 + .05, sdTop = top - .10;
