@@ -3026,6 +3026,12 @@
         font-size: 13px
       }
 
+      /* 库 / 属性：移动端移出抽屉，排在顶栏最左（由 JS 把 #paneBtns 挂到 header） */
+      header > #paneBtns {
+        order: 1;
+        padding: 2px
+      }
+
       #viewBar {
         order: 3
       }
@@ -3350,9 +3356,12 @@
       }
 
       #paneBtns .btn {
-        padding: 6px 8px;
-        min-height: 34px;
-        font-size: 12px
+        width: 34px;
+        height: 30px;
+        padding: 0;
+        font-size: 0;
+        gap: 0;
+        justify-content: center
       }
 
       .menu summary,
@@ -19068,7 +19077,17 @@
     addEventListener('resize', placeFileMenu);
     matchMedia('(max-width:1100px)').addEventListener('change', () => { drawer(null); setMore(false); });
     const M_LAYOUT = matchMedia('(max-width:820px), (pointer:coarse) and (hover:none) and (max-height:620px)');   // 与 CSS 移动布局条件保持一致
-    M_LAYOUT.addEventListener('change', e => { if (!e.matches) setMore(false); });
+    // 库 / 属性：移动端挂在顶栏最左（header 直接子元素），桌面端放回第二行 #subbar
+    const paneBtns = $('#paneBtns'), subbar = $('#subbar'), fileGrp = $('#fileGrp'), headerEl = document.querySelector('header');
+    const placePaneBtns = () => {
+      if (M_LAYOUT.matches) {
+        if (paneBtns.parentElement !== headerEl) headerEl.insertBefore(paneBtns, headerEl.firstElementChild);
+      } else if (paneBtns.parentElement !== subbar) {
+        subbar.insertBefore(paneBtns, fileGrp.nextSibling);
+      }
+    };
+    placePaneBtns();
+    M_LAYOUT.addEventListener('change', e => { placePaneBtns(); if (!e.matches) setMore(false); });
     drawer(null);                                  // 恢复上次的面板收起状态
     $('#exportPng').onclick = exportPNG;
     $('#exportJson').onclick = () => download((planName && planName !== AUTO_NAME ? planName : tr('户型装修方案', 'floor-plan-design')) + '.json',
