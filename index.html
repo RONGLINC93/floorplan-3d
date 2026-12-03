@@ -20916,7 +20916,7 @@
               const p = h.mesh.geometry.parameters;
               doorHi.removeFromParent(); doorHi.visible = true;
               if (p && Number.isFinite(p.width) && Number.isFinite(p.height) && Number.isFinite(p.depth)) doorHi.scale.set(p.width * 1.5, p.height * 1.5, (p.depth || .02) + .04);
-              else { const bb = new THREE.Box3().setFromObject(h.mesh), sz = bb.getSize(new THREE.Vector3()); bb.getCenter(doorHi.position); doorHi.scale.set(Math.max(.05, sz.x) * 1.5, Math.max(.05, sz.y) * 1.5, Math.max(.02, sz.z) + .04); }
+              else { const bb = new THREE.Box3().setFromObject(h.mesh), sz = bb.getSize(new THREE.Vector3()); bb.getCenter(doorHi.position); h.mesh.worldToLocal(doorHi.position); doorHi.scale.set(Math.max(.05, sz.x) * 1.5, Math.max(.05, sz.y) * 1.5, Math.max(.02, sz.z) + .04); }
               h.mesh.add(doorHi);
             }
           }
@@ -20945,7 +20945,7 @@
             doorHover = h.mesh;
             if (opt.hi !== false) {
               const bb = new THREE.Box3().setFromObject(h.mesh), sz = bb.getSize(new THREE.Vector3());
-              bb.getCenter(doorHi.position); doorHi.removeFromParent(); doorHi.visible = true;
+              bb.getCenter(doorHi.position); h.mesh.worldToLocal(doorHi.position); doorHi.removeFromParent(); doorHi.visible = true;
               doorHi.scale.set(Math.max(.05, sz.x) * 1.06, Math.max(.05, sz.y) * 1.02, Math.max(.02, sz.z) * 1.02);
               h.mesh.add(doorHi);
             }
@@ -20964,7 +20964,7 @@
               if (p && Number.isFinite(p.width) && Number.isFinite(p.height) && Number.isFinite(p.depth)) doorHi.scale.set(p.width * 1.05, p.height * 1.05, p.depth + .06);
               else {
                 const bb = new THREE.Box3().setFromObject(h.mesh), sz = bb.getSize(new THREE.Vector3());
-                bb.getCenter(doorHi.position); doorHi.scale.set(Math.max(.05, sz.x) * 1.05, Math.max(.05, sz.y) * 1.05, Math.max(.02, sz.z) + .06);
+                bb.getCenter(doorHi.position); h.mesh.worldToLocal(doorHi.position); doorHi.scale.set(Math.max(.05, sz.x) * 1.05, Math.max(.05, sz.y) * 1.05, Math.max(.02, sz.z) + .06);
               }
               doorHi.removeFromParent(); doorHi.visible = true;
               h.mesh.add(doorHi);
@@ -27459,6 +27459,24 @@
         box(dashX - steerX, .05, .05, dark, (dashX + steerX) / 2, (dashY + steerY) / 2, -Wd * .22);   // 转向柱：从仪表台连到方向盘，不再悬空
         const sw = P(new THREE.TorusGeometry(.14, .022, 8, 16), dark, steerX, steerY, -Wd * .22); sw.rotation.y = Math.PI / 2;
         const swHub = P(new THREE.CylinderGeometry(.045, .045, .03, 12), dark, steerX, steerY, -Wd * .22); swHub.rotation.z = Math.PI / 2;
+        if (shape === 'sports') {                                                // 跑车座舱：双圆盘仪表 + 排挡杆 + 方向盘辐条与多功能键
+          const cluster = oneMat(new THREE.MeshBasicMaterial({ color: 0x101820 }));
+          [-1, 1].forEach(sd => { const dial = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .008, 16), cluster); dial.rotation.z = Math.PI / 2; dial.position.set(dashX - .02, dashY + .10, sd * Wd * .17); grp.add(dial); });
+          const conRear = seatX - .40, conFront = dashX - .02;
+          box(conFront - conRear, dashY - carpetY, Wd * .12, intM, (conFront + conRear) / 2, (carpetY + dashY) / 2, 0);      // 中央扶手箱：窄长，后端伸到座椅靠背后方、前端顶到仪表台下方，挡杆落在箱面上
+          const divH = dashY - carpetY + .06;
+          box(.025, divH, (halfW - wall) * 2, intM, conRear - .0125, carpetY + divH / 2, 0);                                 // 扶手箱后端隔板：横贯座舱、两侧顶到车身内壁，隔开后部空间
+          box(.03, .16, .03, chrome, dashX - .22, dashY + .02, 0); box(.06, .04, .06, intM, dashX - .22, dashY + .10, 0);   // 排挡杆 + 挡把
+          [-1, 1].forEach(sd => box(.012, .11, .012, dark, steerX, steerY + sd * .055, -Wd * .22));                        // 方向盘上下辐条
+          box(.05, .012, .06, mat('#d9a441'), steerX + .01, steerY + .10, -Wd * .22);                                       // 方向盘顶部多功能键
+          const roofDoor = doors.find(d => d.kind === 'car' && d.carId === e.id && d.part === 'roofOpen');
+          if (roofDoor) {                                                                                                   // 中控台中央顶部顶棚开关：与顶棚共用同一门对象，点按钮 / 点顶棚状态同步
+            const roofBtn = box(.07, .022, .09, oneMat(new THREE.MeshBasicMaterial({ color: 0xf5a623 })), dashX + .04, dashY + .17, 0);
+            const roofBtnHit = new THREE.Mesh(new THREE.BoxGeometry(.16, .09, .18), oneMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))); roofBtnHit.position.copy(roofBtn.position); grp.add(roofBtnHit);
+            roofBtn.userData.door = roofBtnHit.userData.door = roofDoor;
+            roofBtn.userData.pick3d = roofBtnHit.userData.pick3d = { kind: 'extra', id: e.id };
+          }
+        }
 
         // 前格栅 / 保险杠 / 车牌 / 雾灯：跑车用黑底圆角大格栅 + 两侧下进气口，其余车保留横条中网
         if (shape === 'sports') {
@@ -27470,7 +27488,12 @@
           frontPlate(Wd * .27, .38, .11, L * .5 + .008, y0 + .27, 0);                 // 中央椭圆感大格栅
           frontPlate(Wd * .30, .15, .045, L * .5 + .006, y0 + .12, -Wd * .30);
           frontPlate(Wd * .30, .15, .045, L * .5 + .006, y0 + .12, Wd * .30);          // 两侧下进气
+          const meshM = oneMat(new THREE.MeshBasicMaterial({ color: 0x0c0f11 }));
+          for (let i = -3; i <= 3; i++) box(.006, .30, .008, meshM, L * .5 + .034, y0 + .27, i * Wd * .033);                 // 蜂窝竖栅
+          for (let i = 0; i < 3; i++) box(.006, .008, Wd * .24, meshM, L * .5 + .034, y0 + .17 + i * .09, 0);                 // 蜂窝横栅
+          box(.012, .07, .07, chrome, L * .5 + .045, y0 + .29, 0);                                                          // 中置徽标
           box(.08, .055, Wd * .96, twoToneDim, L * .49 + .025, y0 + .035, 0);               // 低前唇
+          [-1, 1].forEach(sd => box(.10, .018, .035, twoToneDim, L * .49 + .055, y0 + .055, sd * Wd * .44));                 // 前唇风刀
         } else {
           box(.04, (belt - y0) * .55, Wd * .50, dark, L * .5 + .012, y0 + (belt - y0) * .42, 0);
           for (let i = 0; i < 3; i++) box(.012, .012, Wd * .46, chrome, L * .5 + .04, y0 + (belt - y0) * (.32 + i * .10), 0);
@@ -27640,10 +27663,16 @@
           doors.push(gate);
         } else if (shape === 'sports') {                                          // 跑车：拼色侧裙 / 四出排气 / 前翼进气（尾翼改挂在后备箱盖上，见 trunkPivot）
           box(L * .06, .075, Wd * 1.00, twoToneDim, -L * .47, y0 + .055, 0);   // 尾部扩散器
+          for (let i = -2; i <= 2; i++) box(.055, .055, .018, dark, -L * .47, y0 + .05, i * Wd * .16);   // 扩散器竖向鳍片
           [-1, 1].forEach(sd => {
-            box(L * .22, .05, Wd * .03, twoToneDim, -L * .01, y0 + .025, sd * (halfW + .002));   // 侧裙：压到车身最下沿，顶边与车门下沿齐平，不再横切门板
-            box(.16, .07, .018, twoTone, L * .47, y0 + (belt - y0) * .62, sd * (halfW + .006));   // 前翼进气口
-            [-1, 1].forEach(q => pipe(.045, .12, mat('#2f363c', { metalness: .75, roughness: .25 }), -L * .485, y0 + .075, sd * (Wd * .20 + q * .07), Math.PI / 2));   // 四出排气
+            box(L * .22, .05, Wd * .03, twoToneDim, -L * .01, y0 + .025, sd * (halfW + .002));   // 侧裙：压到车身最下沿，顶边与车门下沿齐平
+            box(L * .14, .012, .022, twoTone, -L * .01, y0 + .055, sd * (halfW + .006));             // 侧裙上沿导流条
+            box(.18, .08, .018, dark, L * .47, y0 + (belt - y0) * .62, sd * (halfW + .01));         // 前翼进气黑腔
+            box(.14, .022, .024, twoTone, L * .47, y0 + (belt - y0) * .62, sd * (halfW + .022));    // 进气口亮边
+            [-1, 1].forEach(q => {
+              pipe(.045, .12, mat('#2f363c', { metalness: .75, roughness: .25 }), -L * .485, y0 + .075, sd * (Wd * .20 + q * .07), Math.PI / 2);   // 四出排气
+              const ring = new THREE.Mesh(new THREE.TorusGeometry(.046, .006, 8, 14), chrome); ring.rotation.y = Math.PI / 2; ring.position.set(-L * .485 - .06, y0 + .075, sd * (Wd * .20 + q * .07)); grp.add(ring);   // 镀铬尾喉
+            });
           });
         } else if (shape === 'ambulance' || shape === 'police') {
           [-1, 1].forEach(sd => {
@@ -27684,11 +27713,14 @@
         headM.userData.carLightFor = e.id; headM.userData.carLightRole = 'head';
         tailM.userData.carLightFor = e.id; tailM.userData.carLightRole = 'tail'; tailM.userData.tailOn = 0xd8402e; tailM.userData.tailOff = 0x5a2420;
         [-1, 1].forEach(sd => {
-          if (shape === 'sports') {                                       // 细长四点 LED + 黑灯腔，跑车前照灯不再是一整根竖条
+          if (shape === 'sports') {                                       // 细长四点 LED + 透镜 + 日行灯光导 + 贯穿尾灯
             const lampY = y0 + (belt - y0) * .93;
             box(.026, .055, Wd * .30, twoTone, L * .5 + .006, lampY, sd * Wd * .30);
             for (let i = 0; i < 4; i++) { const led = box(.012, .020, Wd * .048, headM, L * .5 + .024, lampY, sd * (Wd * .185 + i * Wd * .055)); led.userData.carLamp = e.id; }
+            const lens = new THREE.Mesh(new THREE.SphereGeometry(.032, 12, 8), headM); lens.scale.set(.5, .8, 1.6); lens.position.set(L * .5 + .026, lampY, sd * Wd * .10); grp.add(lens); lens.userData.carLamp = e.id;   // 近光透镜
+            const drl = box(.008, .006, Wd * .18, headM, L * .5 + .027, lampY - .034, sd * Wd * .22); drl.userData.carLamp = e.id;                                              // 日行灯光导
             const tl = box(.018, .035, Wd * .27, tailM, -L * .5 - .012, belt - .02, sd * Wd * .30); tl.userData.carLamp = e.id;
+            if (sd > 0) { const strip = box(.012, .012, Wd * .50, tailM, -L * .5 - .014, belt - .02, 0); strip.userData.carLamp = e.id; }                                        // 贯穿式尾灯灯带
           } else {
             const hl = box(.035, .10, Wd * .16, headM, L * .5 + .02, y0 + (belt - y0) * .72, sd * Wd * .32); hl.userData.carLamp = e.id;
             if ((boxy || shape === 'fire') && rdPivots[sd]) {               // 厢式车 / 消防车：尾灯装在尾门上，开门时跟着门转，不会悬在半空
@@ -27935,6 +27967,14 @@
           const arch = new THREE.Mesh(new THREE.TorusGeometry(wr * 1.08, .045, 8, 20, Math.PI), paintDim);
           arch.position.set(ax, wr, sd * (halfW + .005)); arch.castShadow = true; grp.add(arch);
         }));
+        if (shape === 'sports') {                                                // 跑车刹车盘 + 卡钳：不挂车轮组，避免随轮子滚动
+          const discM = mat('#8d959b', { metalness: .85, roughness: .35 }), calM = mat('#c9392f', { metalness: .35, roughness: .45 });
+          axles.forEach(ax => [-1, 1].forEach(sd => {
+            const bz = sd * (halfW - .055);
+            const disc = new THREE.Mesh(new THREE.CylinderGeometry(wr * .60, wr * .60, .012, 20), discM); disc.rotation.x = Math.PI / 2; disc.position.set(ax, wr, bz); grp.add(disc);
+            const cal = new THREE.Mesh(new THREE.BoxGeometry(.05, .14, .035), calM); cal.position.set(ax + wr * .38, wr + .06, bz + sd * .012); grp.add(cal);
+          }));
+        }
         const ca = Math.cos(ang), sa = Math.sin(ang);
         const hw = (L * Math.abs(ca) + Wd * Math.abs(sa)) / 2, hd = (L * Math.abs(sa) + Wd * Math.abs(ca)) / 2;
         const col = [px - hw, pz - hd, px + hw, pz + hd, 0, BH]; col.carId = e.id;
