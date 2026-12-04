@@ -2110,7 +2110,7 @@
       flex: none
     }
 
-    /* 建筑工具临时属性浮层：非模态，不挡画板，字段改动立即用于之后新建的对象 */
+    /* 建筑工具绘制属性窗口：非模态，不挡画板，字段改动立即用于之后新建的对象 */
     #tpPanel {
       position: fixed;
       left: 210px;
@@ -5965,7 +5965,7 @@
     const PRESET_LABELS = {
       'wall.h': ['高度 (mm) · 0=跟随层高', 'Height (mm) · 0=follow floor'],
       'beam.h': ['高度 (mm)', 'Height (mm)'], 'beam.y': ['梁底标高 (mm)', 'Beam base level (mm)'],
-      'rail.h': ['栏杆高度 (mm)', 'Railing height (mm)'], 'part.h': ['隔断高度 (mm)', 'Partition height (mm)'],
+      'rail.h': ['高度 (mm)', 'Height (mm)'], 'part.h': ['高度 (mm)', 'Height (mm)'],
       'parapet.h': ['高度 (mm)', 'Height (mm)'], 'gate.h': ['高度 (mm)', 'Height (mm)'],
       'lift.dh': ['门高 (mm)', 'Door height (mm)'],
       'roof.rise': ['起坡高度 (mm)', 'Roof rise (mm)'], 'north.r': ['指北针半径 (mm)', 'North arrow radius (mm)']
@@ -9296,7 +9296,7 @@
         '2D shows a bicycle plan with a diamond frame and pedals; 3D builds slim wheels, frame, chain, pedals, saddle and bars. F to mount / dismount, WASD to ride, Shift boost, Space brake; final position and heading saved.')
     };
 
-    /* 全量字段语义归档：先用右侧面板官方标签兜底，再按用户确认的通用口径覆盖。只影响临时属性浮层。 */
+    /* 全量字段语义归档：先用右侧面板官方标签兜底，再按用户确认的通用口径覆盖。只影响绘制属性窗口。 */
     Object.entries(PARK_EXT).forEach(([t, p]) => {
       if (p.wl) PRESET_LABELS[t + '.w'] = p.wl;
       if (p.dl) PRESET_LABELS[t + '.d'] = p.dl;
@@ -19481,6 +19481,16 @@
       setRightTab(b.dataset.rt);
     });
     let tpPanel = null;
+    const TP_POS = 'huxing-tp-pos';                                     // 绘制属性窗口位置：localStorage 记忆拖动后的坐标（与面板布局同机制）
+    const loadTpPos = () => { try { const p = JSON.parse(localStorage.getItem(TP_POS)); return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null; } catch (e) { return null; } };
+    const saveTpPos = () => { if (!tpPanel) return; try { localStorage.setItem(TP_POS, JSON.stringify({ x: parseFloat(tpPanel.style.left) || 0, y: parseFloat(tpPanel.style.top) || 0 })); } catch (e) { console.warn('绘制属性窗口位置写入 localStorage 失败', e); } };
+    const applyTpPos = () => {                                          // 打开时还原：按当前视口与窗口尺寸钳制，避免换屏 / 换工具高度变化后跑出屏幕
+      const p = loadTpPos(); if (!p || !tpPanel) return;
+      const r = tpPanel.getBoundingClientRect();
+      tpPanel.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, p.x)) + 'px';
+      tpPanel.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, p.y)) + 'px';
+      tpPanel.style.right = 'auto';
+    };
     function toolPresetPanel() {
       if (tpPanel) return tpPanel;
       tpPanel = document.createElement('div'); tpPanel.id = 'tpPanel';
@@ -19491,17 +19501,22 @@
       tpPanel.addEventListener('keydown', e => {                        // Esc 只收起浮层，不打断当前工具
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tpPanel.classList.remove('open'); document.activeElement?.blur?.(); }
       });
-      const head = q('#tpHead');                                        // 可拖到画板任意一侧，不挡住要画的位置
+      const head = q('#tpHead');                                        // 可拖到画板任意一侧；靠近屏幕左右边缘自动吸附停靠，少遮画板
       head.onpointerdown = e => {
         if (e.target.id === 'tpX') return;
         const r = tpPanel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
         tpPanel.style.left = r.left + 'px'; tpPanel.style.top = r.top + 'px'; tpPanel.style.right = 'auto';
         head.setPointerCapture?.(e.pointerId);
-        const move = ev => {
-          tpPanel.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, ev.clientX - dx)) + 'px';
+        const move = ev => {                                            // 左右边缘 48px 内吸附贴边；吸附后的坐标随位置一起记忆，下次打开仍贴边
+          const SNAP = 48, maxX = innerWidth - r.width - 4;
+          let x = ev.clientX - dx;
+          if (x < SNAP) x = 4;                                         // 贴左
+          else if (x > maxX - SNAP) x = maxX;                          // 贴右
+          else x = Math.max(4, Math.min(maxX, x));
+          tpPanel.style.left = x + 'px';
           tpPanel.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, ev.clientY - dy)) + 'px';
         };
-        const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); };
+        const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); saveTpPos(); };
         head.addEventListener('pointermove', move); head.addEventListener('pointerup', up);
       };
       return tpPanel;
@@ -19510,7 +19525,7 @@
       const panel = toolPresetPanel(), q = s => panel.querySelector(s), fields = drawPresetFields(dt), vals = toolPresetVals(dt);
       const btn = document.querySelector('#designTools [data-dt="' + dt + '"]');
       q('#tpTitle').textContent = btn ? tr(btn.textContent.trim(), btn.dataset.en || '') : dt;
-      q('#tpSub').textContent = tr('临时属性 · 改动即时用于之后新建的对象', 'Temporary settings · changes apply to new objects immediately');
+      q('#tpSub').textContent = tr('绘制属性 · 改动即时用于之后新建的对象', 'Drawing settings · changes apply to new objects immediately');
       q('#tpHint').textContent = tr('再次点击工具可重开', 'Click the tool again to reopen');
       q('#tpReset').textContent = tr('恢复默认', 'Reset');
       q('#tpFields').innerHTML = fields.map(f => `<label${f.opts ? ' class="full"' : ''}><span>${esc(tr(f.zh, f.en))}</span>${f.opts
@@ -19528,6 +19543,7 @@
       });
       q('#tpReset').onclick = () => fields.forEach(f => { vals[f.k] = f.def; const el = q('#tp_' + f.k); if (el) el.value = f.def; });
       panel.classList.add('open');
+      applyTpPos();                                                     // 每次打开按记忆位置还原（窗口已显示，才能拿到真实尺寸钳制）
     }
     function hideToolPreset() { if (tpPanel) tpPanel.classList.remove('open'); }
     function setSubTool(dt) {
