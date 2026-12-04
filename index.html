@@ -2110,6 +2110,38 @@
       flex: none
     }
 
+    /* 建筑工具临时属性浮层：非模态，不挡画板，字段改动立即用于之后新建的对象 */
+    #tpPanel {
+      position: fixed;
+      left: 210px;
+      top: 112px;
+      width: min(300px, 92vw);
+      max-height: 78vh;
+      display: none;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 12px 36px rgba(40, 30, 20, .18);
+      z-index: 40;
+      overflow: hidden
+    }
+
+    #tpPanel.open { display: flex }
+
+    #tpHead { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px 6px; cursor: move; user-select: none; flex: none }
+    #tpHead > div { flex: 1; min-width: 0 }
+    #tpTitle { margin: 0; font-size: 13px }
+    #tpSub { color: var(--muted); font-size: 10.5px; line-height: 1.4; margin-top: 2px }
+    #tpX { flex: none; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; color: var(--muted); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; cursor: pointer }
+    #tpX:hover { color: var(--ink); border-color: var(--accent); background: #fff }
+    #tpBody { flex: 1; min-height: 0; overflow: auto; padding: 6px 12px 8px }
+    #tpFoot { display: flex; align-items: center; gap: 8px; padding: 0 12px 10px; flex: none }
+    #tpHint { flex: 1; font-size: 10.5px; color: var(--muted); line-height: 1.4 }
+    #tpReset { padding: 3px 8px; font-size: 11px }
+
+    @media (max-width:1100px) { #tpPanel { left: auto; right: 10px; top: 96px } }
+
     .btn.primary {
       background: var(--accent);
       border-color: var(--accent);
@@ -5900,12 +5932,119 @@
     const ui = {
       tool: 'select', drawTool: 'select', wallFree: false, sel: null, multi: [], mq: null, mA: null, mCur: null, dimA: null, dimCur: null, railA: null, railCur: null, beamA: null, beamCur: null, slabA: null, slabCur: null, parapetA: null, parapetCur: null, canopyA: null, canopyCur: null, rectA: null, rectCur: null, rectKind: null, objHover: null,
       rotBase: null, rotSnap: null, rotBefore: null, rotCur: null, rotAngle: 0, rotPick: false, rotMode: null, gizmoHover: null, pitches: null, pitchNow: 0,
+      drawPreset: null, drawPresets: {},     // 临时绘制属性：按工具存本次会话的改动，新建对象时统一套用；不写进方案 / 服务器
       layers: { dims: true, labels: true, furn: true, links: false, lightRadius: false, grid: false, axis: true, bearing: false, wallSnap: true, notes: true, ghost: true, ghostUp: false, slab: true }
     };
     const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
     const selA = a => hexA(selColor, a), marqA = a => hexA(marqColor, a);
     /* 新窗默认窗高：设置里给了具体值就用它，0 = 跟随层高（层高 − 窗台高） */
     const defWinHMM = () => SET.defWinH > 0 ? SET.defWinH : Math.max(300, Math.round(currentFloorH() - SET.defWinSill));
+
+    /* 建筑工具：点工具先弹基础属性，确认后按这些值新建对象。字段表只描述「可改的数值」，几何点/尺寸由画板决定 */
+    const PRESET_SKIP = new Set(['select', 'move', 'rotate', 'paint', 'entry', 'seal']);
+    const PRESET_FIELDS = {
+      w: ['宽度 (mm)', 'Width (mm)', 30, 60000, 10], d: ['进深 (mm)', 'Depth (mm)', 30, 30000, 10],
+      h: ['高度 (mm)', 'Height (mm)', 20, 12000, 10], t: ['厚度 (mm)', 'Thickness (mm)', 40, 600, 10],
+      thick: ['板厚 (mm)', 'Slab thickness (mm)', 20, 1000, 10], z: ['底标高 (mm)', 'Base level (mm)', -3000, 12000, 10],
+      y: ['底标高 (mm)', 'Base level (mm)', -3000, 12000, 10], r: ['照亮半径 (mm)', 'Light radius (mm)', 0, 9000, 100],
+      rh: ['栏板高 (mm)', 'Parapet height (mm)', 200, 2000, 10], rise: ['爬升 / 起坡高 (mm)', 'Rise (mm)', 0, 12000, 10],
+      len: ['长度 (mm)', 'Length (mm)', 100, 20000, 10], dw: ['门宽 (mm)', 'Door width (mm)', 500, 2000, 10],
+      dh: ['门高 / 洞高 (mm)', 'Door / opening height (mm)', 300, 6000, 10], dpos: ['门位置 (mm)', 'Door position (mm)', -3000, 3000, 10],
+      sill: ['窗台 / 门槛 (mm)', 'Sill / threshold (mm)', 0, 6000, 10], wh: ['窗户高度 (mm)', 'Window height (mm)', 300, 12000, 10],
+      sx: ['横向轴距 (mm)', 'Grid spacing X (mm)', 300, 20000, 10], sy: ['纵向轴距 (mm)', 'Grid spacing Y (mm)', 300, 20000, 10],
+      ext: ['轴线外延 (mm)', 'Grid extension (mm)', 0, 5000, 10], depth: ['挑出深度 (mm)', 'Projection (mm)', 100, 3000, 10],
+      overhang: ['挑檐 (mm)', 'Overhang (mm)', 0, 3000, 10], post: ['柱截面 (mm)', 'Post size (mm)', 80, 400, 10],
+      coping: ['池边石 (mm)', 'Coping (mm)', 100, 800, 10], size: ['文字高度 (mm)', 'Text height (mm)', 50, 3000, 10],
+      off: ['标注偏移 (mm)', 'Offset (mm)', 0, 2000, 10], ang: ['开启角度 (°)', 'Opening angle (°)', 0, 180, 5],
+      hz: ['檐口标高 (mm)', 'Eave level (mm)', 0, 10000, 10], col: ['柱距 / 柱径 (mm)', 'Column spacing / diameter (mm)', 80, 6000, 10],
+      pitch: ['俯仰 (°)', 'Tilt (°)', -90, 90, 1], rot: ['转向 (°)', 'Rotation (°)', -360, 375, 5],
+      dir: ['方向 (°)', 'Direction (°)', 0, 360, 15], arm: ['悬臂长 (mm)', 'Arm length (mm)', 0, 3000, 10],
+      u: ['机柜高度 (U)', 'Rack height (U)', 3, 48, 1], n: ['数量', 'Count', 1, 24, 1]
+    };
+    const PRESET_ORDER = ['w', 'd', 'h', 't', 'thick', 'z', 'y', 'r', 'rh', 'rise', 'len', 'dw', 'dh', 'dpos', 'sill', 'wh', 'sx', 'sy', 'ext', 'depth', 'overhang', 'post', 'coping', 'size', 'off', 'ang', 'hz', 'col', 'pitch', 'rot', 'dir', 'arm', 'u', 'n'];
+    const PRESET_LABELS = {
+      'wall.h': ['墙高 (mm) · 0=跟随层高', 'Wall height (mm) · 0=follow floor'],
+      'beam.h': ['梁高 (mm)', 'Beam depth (mm)'], 'beam.y': ['梁底标高 (mm)', 'Beam base level (mm)'],
+      'rail.h': ['栏杆高度 (mm)', 'Railing height (mm)'], 'part.h': ['隔断高度 (mm)', 'Partition height (mm)'],
+      'parapet.h': ['墙高 (mm)', 'Wall height (mm)'], 'gate.h': ['门高 (mm)', 'Gate height (mm)'],
+      'roof.rise': ['起坡高度 (mm)', 'Roof rise (mm)'], 'north.r': ['指北针半径 (mm)', 'North arrow radius (mm)']
+    };
+    const PRESET_WALL_TYPES = [['n', '非承重墙', 'Non-bearing'], ['b', '承重墙', 'Load-bearing'], ['e', '外墙', 'Exterior'], ['low', '矮墙', 'Low wall'], ['g', '玻璃隔断（通顶）', 'Glass partition'], ['lg', '玻璃矮隔断', 'Low glass']];
+    const LAMP_DRAW_DEF = {
+      lampCh: ['chandelier', 3500, 1900], lampCeil: ['ceil', 3200, 2650], lampDown: ['down', 1800, 2650],
+      lampSpot: ['spot', 2500, 2650], lampFloor: ['floor', 2200, 1500], lampWall: ['wall', 2200, 1600],
+      lampTube: ['tube', 2600, 1900], lampBulb: ['bulb', 1800, 1800], lampSocket: ['socket', 0, 300],
+      lampNetwork: ['network', 0, 300], lampFloorSock: ['floorSocket', 0, 0], lampTrackSock: ['trackSocket', 6000, 1100],
+      lampDeskSock: ['deskSocket', 0, 750], lampWallSw: ['wallSwitch', 6000, 1100], lampSw: ['switch', 6000, 1100],
+      lampFloorSw: ['floorSwitch', 6000, 0]
+    };
+    const CORE_DRAW_DEF = {
+      pillar: () => ({ w: 400 }), beam: () => ({ w: 200, h: 300, y: 2400 }),
+      rail: () => ({ h: 1000 }), part: () => ({ h: 2400 }), drain: () => ({ w: 80 }),
+      ramp: () => ({ w: 1200, len: 4000, rise: 600, dir: 0 }), esc: () => ({ w: 1000, len: 4400, rise: 2400, dir: 0 }),
+      ladder: () => ({ w: 500, len: 600, h: 3000, dir: 0 }), spiral: () => ({ w: 1400, rise: 2800, dir: 0 }),
+      steps: () => ({ w: 1200, len: 1200, rise: 450, dir: 0 }),
+      lift: () => ({ w: 2000, d: 2000, h: 2400, dw: 900, dh: 2100, dpos: 0, dir: 0 }),
+      balcony: () => ({ thick: 120, z: 0, rh: 900 }),
+      slab: () => ({ thick: 100, z: 0 }), farea: () => ({ thick: 100, z: 0 }), topslab: () => ({ thick: 100 }),
+      ceil: () => ({ thick: 150, z: 2500 }), stairwell: () => ({ thick: 120 }), liftwell: () => ({ thick: 120 }),
+      parapet: () => ({ t: 120, h: 900, z: 2800 }), halfwall: () => ({ t: 120, h: 1100, z: 0 }), fence: () => ({ t: 200, h: 1800, z: 0 }),
+      canopy: () => ({ depth: 800, thick: 100, z: 2400 }), axgrid: () => ({ sx: 3000, sy: 3000, ext: 900 }),
+      planter: () => ({ t: 100, h: 450, z: 0 }), well: () => ({ t: 100, h: 2800, z: 0 }),
+      roof: () => ({ rise: 1200, overhang: 500, hz: 2800 }), pergola: () => ({ h: 2600, post: 150 }),
+      deck: () => ({ thick: 150, z: 0 }), pool: () => ({ depth: 1500, coping: 300 }),
+      flue: () => ({ w: 300, d: 300, h: 2800, z: 0 }), pbox: () => ({ w: 600, d: 150, h: 320, z: 1500 }), wbox: () => ({ w: 450, d: 150, h: 260, z: 1500 }),
+      gate: () => ({ h: 1800, ang: 30 }), dim: () => ({ off: 140 }), level: () => ({ z: 0 }), north: () => ({ r: 380 }), text: () => ({ size: 300 })
+    };
+    ['stair', 'stair2', 'stair3', 'stair3s'].forEach(t => CORE_DRAW_DEF[t] = () => ({ w: 1000, len: 4000, rise: 2800, dir: 0 }));
+    const clampPreset = (v, min, max, step) => Number.isFinite(+v) ? Math.max(min, Math.min(max, Math.round(+v / step) * step)) : min;
+    const DRAW_TOOL_GROUPS = {};
+    function drawToolGroup(dt) {
+      if (!DRAW_TOOL_GROUPS.__ready) {
+        document.querySelectorAll('#designTools .dtg').forEach(g => {
+          const name = g.querySelector('.dth')?.textContent.trim() || '';
+          g.querySelectorAll('[data-dt]').forEach(b => { DRAW_TOOL_GROUPS[b.dataset.dt] = name; });
+        });
+        DRAW_TOOL_GROUPS.__ready = true;
+      }
+      return DRAW_TOOL_GROUPS[dt] || '';
+    }
+    function drawDefaultSample(dt) {
+      if (dt === 'wall') return { t: SET.defWallT, k: SET.defWallType, h: SET.defWallH };
+      const grp = drawToolGroup(dt);
+      if (grp === '门') return dt === 'venthole' || dt === 'sqventhole' ? { w: 160, sill: 2400 } : { w: SET.defDoorW, dh: SET.defDoorH };
+      if (grp === '窗') return { w: SET.defWinW, sill: SET.defWinSill, wh: defWinHMM() };
+      if (CORE_DRAW_DEF[dt]) return CORE_DRAW_DEF[dt]();
+      if (LAMP_DRAW_DEF[dt]) return { r: LAMP_DRAW_DEF[dt][1], z: LAMP_DRAW_DEF[dt][2] };
+      const ex = extraDefaults(dt);                                   // 扩展构件沿用原先硬编码默认值，弹窗里只覆盖用户改过的字段
+      return Object.keys(ex).length > 1 ? ex : null;
+    }
+    function drawPresetFields(dt) {
+      if (!dt || PRESET_SKIP.has(dt)) return [];
+      const sample = drawDefaultSample(dt); if (!sample) return [];
+      const keys = Object.keys(sample).filter(k => k !== 'type' && typeof sample[k] === 'number' && Number.isFinite(sample[k]))
+        .sort((a, b) => (PRESET_ORDER.indexOf(a) < 0 ? 99 : PRESET_ORDER.indexOf(a)) - (PRESET_ORDER.indexOf(b) < 0 ? 99 : PRESET_ORDER.indexOf(b))).slice(0, 6);
+      const stored = (ui.drawPresets && ui.drawPresets[dt]) || {};
+      const fields = keys.map(k => {
+        const meta = PRESET_FIELDS[k] || ['参数 (mm)', 'Value (mm)', -100000, 100000, 10];
+        const label = PRESET_LABELS[dt + '.' + k] || meta;
+        const [min, max, step] = [meta[2], meta[3], meta[4]];
+        const lo = dt === 'wall' && k === 'h' ? 0 : min;           // 墙高 0 = 跟随当前层高
+        const def = clampPreset(sample[k], lo, max, step);
+        return { k, zh: label[0], en: label[1], min: lo, max, step, def, val: Number.isFinite(+stored[k]) ? clampPreset(stored[k], lo, max, step) : def };
+      });
+      if (dt === 'wall') fields.unshift({ k: 'k', zh: '墙体类型', en: 'Wall type', opts: PRESET_WALL_TYPES, def: SET.defWallType, val: stored.k || SET.defWallType, min: 0, max: 0, step: 1 });
+      return fields;
+    }
+    function toolPresetVals(dt) {                                       // 按工具维护本次会话的临时值；首次进入用当前默认值
+      if (!ui.drawPresets[dt]) ui.drawPresets[dt] = {};
+      const vals = ui.drawPresets[dt];
+      drawPresetFields(dt).forEach(f => {
+        if (f.opts) { if (!f.opts.some(x => x[0] === vals[f.k])) vals[f.k] = f.def; }
+        else if (!Number.isFinite(+vals[f.k])) vals[f.k] = f.def;
+      });
+      return vals;
+    }
     /* 图层开关与「直角 / 自由」随方案保存：存到服务器（方案 JSON 的 layers / wallFree 字段），打开方案时还原 */
     function applyLayers(s) {
       const ly = s && s.layers && typeof s.layers === 'object' ? s.layers : null;
@@ -5925,7 +6064,48 @@
     const serializePlan = (pretty) => { packActiveFloor(); return JSON.stringify({ ...state, layers: ui.layers, wallFree: !!ui.wallFree }, null, pretty ? 2 : undefined); };   // 保存 / 导出前统一归档当前层，图层开关与直角/自由模式随方案一起存服务器
     function commit(before) { undoStack.push(before); if (undoStack.length > 150) undoStack.shift(); redoStack.length = 0; window.stateRev++; scheduleAutoSave(); }
     const keepOneUndo = () => { if (undoStack.length > 1) undoStack.splice(0, undoStack.length - 1); };   // 打开 / 导入 / 新建方案时：只保留最近一步撤销（本方案 → 新方案），清掉上一个方案的旧历史
-    function mutate(fn) { const b = snap(); fn(); commit(b); markDirty(); renderAll(); }
+    /* 绘制前设置的基础属性：mutate 前后对比集合，把设置值写到本次新建的对象上（2D 画板 / 3D 绘制共用同一个 mutate） */
+    function drawPresetSeen() {
+      const seen = new Set();
+      Object.keys(state).forEach(k => {
+        const a = state[k];
+        if (Array.isArray(a) && k !== 'floors') a.forEach(o => { if (o && typeof o === 'object') seen.add(o); });
+      });
+      return seen;
+    }
+    function drawPresetApply(seen) {
+      const p = ui.drawPreset; if (!p || !p.dt) return;
+      const vals = ui.drawPresets[p.dt]; if (!vals) return;
+      const fields = drawPresetFields(p.dt); if (!fields.length) return;
+      Object.keys(state).forEach(k => {
+        const a = state[k];
+        if (!Array.isArray(a) || k === 'floors' || k === 'furniture' || k === 'rooms') return;
+        a.forEach(o => {
+          if (!o || typeof o !== 'object' || seen.has(o)) return;
+          let touched = false;
+          fields.forEach(f => {
+            if (f.opts) {
+              if (f.k in o && f.opts.some(x => x[0] === vals[f.k])) { o[f.k] = vals[f.k]; touched = true; }
+              return;
+            }
+            if (!(f.k in o) || !Number.isFinite(+vals[f.k])) return;
+            o[f.k] = clampPreset(vals[f.k], f.min, f.max, f.step); touched = true;
+          });
+          if (k === 'walls' && p.dt === 'wall' && Number.isFinite(+vals.h)) {    // 墙高单独存在 wallH，0 = 跟随层高
+            (state.wallH || (state.wallH = {}))['CW' + o.id] = clampPreset(vals.h, 0, 12000, 10);
+          }
+          if (touched && o.wall && o.w != null) clampOpening(o);                  // 门窗宽度不能超出所在墙，也不能与已有洞口重叠
+        });
+      });
+    }
+    function mutate(fn) {
+      const b = snap();
+      const armed = ui.tool === 'draw' && ui.drawPreset && ui.drawPreset.dt && drawPresetFields(ui.drawPreset.dt).length;
+      const seen = armed ? drawPresetSeen() : null;
+      fn();
+      if (seen) drawPresetApply(seen);
+      commit(b); markDirty(); renderAll();
+    }
     /* 轿车门盖 / 车窗等连续动画的状态写入：进撤销栈、刷新 2D / 面板，但不 bump stateRev，3D 场景保留现有部件继续播放动画 */
     function mutateLive3D(fn) { const b = snap(); fn(); undoStack.push(b); if (undoStack.length > 150) undoStack.shift(); redoStack.length = 0; markDirty(); renderAll(); scheduleAutoSave(); }
     function undo() { if (!undoStack.length) return toast(tr('没有可撤销的操作', 'Nothing to undo')); redoStack.push(snap()); state = JSON.parse(undoStack.pop()); window.stateRev++; validateSel(); markDirty(); renderAll(); window.View3D?.onFloorChanged(); scheduleAutoSave(); }
@@ -17489,7 +17669,7 @@
           return;
         }
         if (ui.drawTool?.startsWith('lamp')) {                            // 灯具 / 灯开关：点位置放置（夜景模式自动照亮，3D 点灯体 / 开关切换亮灭）
-          const T = { lampCh: ['chandelier', 3500, 1900], lampCeil: ['ceil', 3200, 2650], lampDown: ['down', 1800, 2650], lampSpot: ['spot', 2500, 2650], lampFloor: ['floor', 2200, 1500], lampWall: ['wall', 2200, 1600], lampTube: ['tube', 2600, 1900], lampBulb: ['bulb', 1800, 1800], lampSocket: ['socket', 0, 300], lampNetwork: ['network', 0, 300], lampFloorSock: ['floorSocket', 0, 0], lampTrackSock: ['trackSocket', 6000, 1100], lampDeskSock: ['deskSocket', 0, 750], lampWallSw: ['wallSwitch', 6000, 1100], lampSw: ['switch', 6000, 1100], lampFloorSw: ['floorSwitch', 6000, 0] }[ui.drawTool];
+          const T = LAMP_DRAW_DEF[ui.drawTool];
           const id = uid();
           if (WALL_LAMP_TYPES.includes(T[0])) {                           // 壁灯 / 壁装灯管 / 壁装灯泡：吸附墙体（点墙上的位置）
             const w = wallAt(p);
@@ -19139,7 +19319,63 @@
       const b = e.target.closest('[data-rt]'); if (!b) return;
       setRightTab(b.dataset.rt);
     });
+    let tpPanel = null;
+    function toolPresetPanel() {
+      if (tpPanel) return tpPanel;
+      tpPanel = document.createElement('div'); tpPanel.id = 'tpPanel';
+      tpPanel.innerHTML = `<div id="tpHead"><div><h3 id="tpTitle"></h3><div id="tpSub"></div></div><button id="tpX" title="${tr('关闭', 'Close')}" aria-label="${tr('关闭', 'Close')}">×</button></div><div id="tpBody"><div class="set-grid" id="tpFields"></div></div><div id="tpFoot"><span id="tpHint"></span><button class="btn" id="tpReset"></button></div>`;
+      document.body.appendChild(tpPanel);
+      const q = s => tpPanel.querySelector(s);
+      q('#tpX').onclick = () => tpPanel.classList.remove('open');
+      tpPanel.addEventListener('keydown', e => {                        // Esc 只收起浮层，不打断当前工具
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tpPanel.classList.remove('open'); document.activeElement?.blur?.(); }
+      });
+      const head = q('#tpHead');                                        // 可拖到画板任意一侧，不挡住要画的位置
+      head.onpointerdown = e => {
+        if (e.target.id === 'tpX') return;
+        const r = tpPanel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+        tpPanel.style.left = r.left + 'px'; tpPanel.style.top = r.top + 'px'; tpPanel.style.right = 'auto';
+        head.setPointerCapture?.(e.pointerId);
+        const move = ev => {
+          tpPanel.style.left = Math.max(4, Math.min(innerWidth - r.width - 4, ev.clientX - dx)) + 'px';
+          tpPanel.style.top = Math.max(4, Math.min(innerHeight - r.height - 4, ev.clientY - dy)) + 'px';
+        };
+        const up = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', up); };
+        head.addEventListener('pointermove', move); head.addEventListener('pointerup', up);
+      };
+      return tpPanel;
+    }
+    function showToolPreset(dt) {
+      const panel = toolPresetPanel(), q = s => panel.querySelector(s), fields = drawPresetFields(dt), vals = toolPresetVals(dt);
+      const btn = document.querySelector('#designTools [data-dt="' + dt + '"]');
+      q('#tpTitle').textContent = btn ? tr(btn.textContent.trim(), btn.dataset.en || '') : dt;
+      q('#tpSub').textContent = tr('临时属性 · 改动即时用于之后新建的对象', 'Temporary settings · changes apply to new objects immediately');
+      q('#tpHint').textContent = tr('再次点击工具可重开', 'Click the tool again to reopen');
+      q('#tpReset').textContent = tr('恢复默认', 'Reset');
+      q('#tpFields').innerHTML = fields.map(f => `<label${f.opts ? ' class="full"' : ''}><span>${esc(tr(f.zh, f.en))}</span>${f.opts
+        ? `<select id="tp_${f.k}">${f.opts.map(([v, zh, en]) => `<option value="${v}" ${String(vals[f.k]) === String(v) ? 'selected' : ''}>${esc(tr(zh, en))}</option>`).join('')}</select>`
+        : `<input type="number" id="tp_${f.k}" value="${vals[f.k]}" min="${f.min}" max="${f.max}" step="${f.step}">`}</label>`).join('');
+      fields.forEach(f => {
+        const el = q('#tp_' + f.k);
+        el.oninput = () => { const v = f.opts ? el.value : parseFloat(el.value); if (f.opts || Number.isFinite(v)) vals[f.k] = v; };
+        el.onchange = () => {                                           // 失焦 / 回车时钳制到合法范围，输入过程中不打断
+          if (f.opts) { vals[f.k] = el.value; return; }
+          const v = parseFloat(el.value);
+          if (!Number.isFinite(v)) { el.value = vals[f.k]; return; }
+          vals[f.k] = clampPreset(v, f.min, f.max, f.step); el.value = vals[f.k];
+        };
+      });
+      q('#tpReset').onclick = () => fields.forEach(f => { vals[f.k] = f.def; const el = q('#tp_' + f.k); if (el) el.value = f.def; });
+      panel.classList.add('open');
+    }
+    function hideToolPreset() { if (tpPanel) tpPanel.classList.remove('open'); }
     function setSubTool(dt) {
+      applySubTool(dt);                                                 // 选中即可绘制，不需要先确认属性
+      if (!drawPresetFields(dt).length) { ui.drawPreset = null; hideToolPreset(); return; }
+      toolPresetVals(dt); ui.drawPreset = { dt }; showToolPreset(dt);
+    }
+    function applySubTool(dt) {
+      if (!drawPresetFields(dt).length) ui.drawPreset = null;
       if (rotCancel(true)) renderAll();   // 切换 / 重入子工具：先还原预览中的旋转，避免半成品落库
       ui.rotPick = false;                    // 切换子工具先退出点选阶段
       if (dt === 'rotate') {
