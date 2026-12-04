@@ -5969,6 +5969,16 @@
       'parapet.h': ['墙高 (mm)', 'Wall height (mm)'], 'gate.h': ['门高 (mm)', 'Gate height (mm)'],
       'roof.rise': ['起坡高度 (mm)', 'Roof rise (mm)'], 'north.r': ['指北针半径 (mm)', 'North arrow radius (mm)']
     };
+    const setPresetLabel = (tools, k, zh, en) => tools.forEach(t => { PRESET_LABELS[t + '.' + k] = [zh, en]; });
+    const PRESET_HIDE = {};                                            // 某些弹层字段在对象上并不生效或没有对应面板，按工具隐藏
+    setPresetLabel(['facAccessStall', 'facEvStall', 'facEntrySign'], 'd', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['facGroundArrow', 'facRoadMark', 'facDrain', 'wtCompactor', 'wtBox', 'facCarWash', 'wtScale', 'wtWash', 'pbox', 'wbox'], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['facGroundArrow', 'wtCompactor', 'wtBox', 'facCarWash', 'wtScale', 'wtWash'], 'd', '宽度 (mm)', 'Width (mm)');
+    setPresetLabel(['facRoadMark', 'facDrain'], 'h', '宽度 (mm)', 'Width (mm)');
+    setPresetLabel(['wtScale', 'wtWash'], 'h', '厚度 (mm)', 'Thickness (mm)');
+    setPresetLabel(['facTicketMachine', 'facFreeSpace', 'facZoneScreen', 'facFindKiosk', 'facEvCharger', 'facFuelPump', 'facFuelPrice', 'facVaporRecovery', 'facFireExt'], 'd', '厚度 (mm)', 'Thickness (mm)');
+    setPresetLabel(['pool'], 'depth', '水深 (mm)', 'Water depth (mm)');
+    const PRESET_VEHICLES = new Set(['carSedan', 'carSuv', 'carTruck', 'carVan', 'carPickup', 'carSports', 'carAmbulance', 'carFire', 'carPolice', 'carBus', 'carSchoolBus', 'bikeMotor', 'bikeEbike', 'bikeBicycle']);
     const PRESET_WALL_TYPES = [['n', '非承重墙', 'Non-bearing'], ['b', '承重墙', 'Load-bearing'], ['e', '外墙', 'Exterior'], ['low', '矮墙', 'Low wall'], ['g', '玻璃隔断（通顶）', 'Glass partition'], ['lg', '玻璃矮隔断', 'Low glass']];
     const LAMP_DRAW_DEF = {
       lampCh: ['chandelier', 3500, 1900], lampCeil: ['ceil', 3200, 2650], lampDown: ['down', 1800, 2650],
@@ -6022,12 +6032,13 @@
     function drawPresetFields(dt) {
       if (!dt || PRESET_SKIP.has(dt)) return [];
       const sample = drawDefaultSample(dt); if (!sample) return [];
-      const keys = Object.keys(sample).filter(k => k !== 'type' && typeof sample[k] === 'number' && Number.isFinite(sample[k]))
+      const keys = Object.keys(sample).filter(k => k !== 'type' && typeof sample[k] === 'number' && Number.isFinite(sample[k]) && !(PRESET_HIDE[dt] || []).includes(k))
         .sort((a, b) => (PRESET_ORDER.indexOf(a) < 0 ? 99 : PRESET_ORDER.indexOf(a)) - (PRESET_ORDER.indexOf(b) < 0 ? 99 : PRESET_ORDER.indexOf(b))).slice(0, 6);
       const stored = (ui.drawPresets && ui.drawPresets[dt]) || {};
+      const vehicle = PRESET_VEHICLES.has(dt);                        // 车辆长轴存 w、短轴存 d，按实际语义叫长度 / 宽度
       const fields = keys.map(k => {
         const meta = PRESET_FIELDS[k] || ['参数 (mm)', 'Value (mm)', -100000, 100000, 10];
-        const label = PRESET_LABELS[dt + '.' + k] || meta;
+        const label = PRESET_LABELS[dt + '.' + k] || (vehicle && k === 'w' ? ['长度 (mm)', 'Length (mm)'] : vehicle && k === 'd' ? ['宽度 (mm)', 'Width (mm)'] : meta);
         const [min, max, step] = [meta[2], meta[3], meta[4]];
         const lo = dt === 'wall' && k === 'h' ? 0 : min;           // 墙高 0 = 跟随当前层高
         const def = clampPreset(sample[k], lo, max, step);
@@ -9283,6 +9294,156 @@
         '2D 画自行车俯视图（车架三角 / 踏板 / 车把），3D 为细胎两轮 + 菱形车架 + 链条 + 踏板 + 车座 + 车把；F 骑乘 / 下车、WASD 骑行、Shift 加速、空格刹车，位置与朝向写回方案。',
         '2D shows a bicycle plan with a diamond frame and pedals; 3D builds slim wheels, frame, chain, pedals, saddle and bars. F to mount / dismount, WASD to ride, Shift boost, Space brake; final position and heading saved.')
     };
+
+    /* 全量字段语义归档：先用右侧面板官方标签兜底，再按用户确认的通用口径覆盖。只影响临时属性浮层。 */
+    Object.entries(PARK_EXT).forEach(([t, p]) => {
+      if (p.wl) PRESET_LABELS[t + '.w'] = p.wl;
+      if (p.dl) PRESET_LABELS[t + '.d'] = p.dl;
+      if (p.hl) PRESET_LABELS[t + '.h'] = p.hl;
+    });
+    setPresetLabel([...PRESET_VEHICLES], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel([...PRESET_VEHICLES], 'd', '宽度 (mm)', 'Width (mm)');
+    setPresetLabel(['facAccessStall', 'facEvStall', 'facEntrySign', 'park'], 'd', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['facGroundArrow'], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['facGroundArrow'], 'd', '宽度 (mm)', 'Width (mm)');
+    setPresetLabel(['facRoadMark', 'facDrain'], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['facRoadMark', 'facDrain'], 'h', '宽度 (mm)', 'Width (mm)');
+    setPresetLabel(['wtCompactor', 'wtBox', 'wtScale', 'wtWash', 'facCarWash'], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['wtCompactor', 'wtBox', 'wtScale', 'wtWash', 'facCarWash'], 'd', '宽度 (mm)', 'Width (mm)');
+    setPresetLabel(['wtScale', 'wtWash'], 'h', '厚度 (mm)', 'Thickness (mm)');
+    setPresetLabel(['pbox', 'wbox'], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['facTicketMachine', 'facFreeSpace', 'facZoneScreen', 'facFindKiosk', 'facEvCharger', 'facFuelPump', 'facFuelPrice', 'facVaporRecovery', 'facFireExt'], 'd', '厚度 (mm)', 'Thickness (mm)');
+    setPresetLabel(['facEntrySign'], 'd', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['facLoopDetector'], 'h', '厚度 (mm)', 'Thickness (mm)');
+    setPresetLabel(['facMirror', 'facBollard', 'facPlateCam', 'facLaneLight', 'facFlashBeacon', 'facFuelBollard', 'facHydrant'], 'w', '直径 (mm)', 'Diameter (mm)');
+    setPresetLabel(['facMirror', 'facBollard', 'facPlateCam', 'facLaneLight', 'facFlashBeacon', 'facBusStop'], 'h', '杆高 (mm)', 'Pole height (mm)');
+    setPresetLabel(['facHeightGate', 'facSpeedBump', 'facBarrierGate'], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['facHeightGate'], 'h', '净高 (mm)', 'Clear height (mm)');
+    setPresetLabel(['facSpeedBump'], 'h', '凸起高度 (mm)', 'Raised height (mm)');
+    setPresetLabel(['facBarrierGate'], 'h', '机箱高 (mm)', 'Cabinet height (mm)');
+    setPresetLabel(['facCrosswalk'], 'n', '条纹数', 'Stripe count');
+    setPresetLabel(['facStackPark'], 'col', '列数', 'Columns');
+    setPresetLabel(['facFuelUnload'], 'w', '直径 (mm)', 'Diameter (mm)');
+    setPresetLabel(['facFuelUnload'], 'h', '井深 (mm)', 'Cover depth (mm)');
+    setPresetLabel(['fuelCanopy'], 'col', '柱距 (mm)', 'Column spacing (mm)');
+    setPresetLabel(['fuelTank'], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['fuelTank'], 'd', '宽度 (mm)', 'Width (mm)');
+    setPresetLabel(['fuelTank'], 'h', '直径 (mm)', 'Diameter (mm)');
+    setPresetLabel(['signbd'], 'w', '板厚 (mm)', 'Board thickness (mm)');
+    setPresetLabel(['signbd'], 'h', '牌高 (mm)', 'Board height (mm)');
+    setPresetLabel(['barrier'], 'w', '底宽 (mm)', 'Base width (mm)');
+    setPresetLabel(['barrier'], 'h', '高度 (mm)', 'Height (mm)');
+
+    setPresetLabel(['wall', 'parapet', 'halfwall', 'fence'], 't', '墙厚 (mm)', 'Wall thickness (mm)');
+    setPresetLabel(['planter', 'well'], 't', '壁厚 (mm)', 'Wall thickness (mm)');
+    setPresetLabel(['shaft'], 't', '井壁厚 (mm)', 'Wall thickness (mm)');
+    setPresetLabel(['ceil'], 'z', '吊顶底标高 (mm)', 'Ceiling base level (mm)');
+    setPresetLabel(['well'], 'h', '井高 (mm)', 'Well height (mm)');
+    setPresetLabel(['well2'], 'h', '井深 (mm)', 'Well depth (mm)');
+    setPresetLabel(['pillar', 'chimney'], 'w', '边长 (mm)', 'Side (mm)');
+    setPresetLabel(['spiral', 'cwin'], 'w', '直径 (mm)', 'Diameter (mm)');
+    setPresetLabel(['beam'], 'w', '梁宽 (mm)', 'Beam width (mm)');
+    setPresetLabel(['retain'], 'w', '墙厚 (mm)', 'Wall thickness (mm)');
+    setPresetLabel(['tiecol'], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['tiecol'], 'd', '宽度 (mm)', 'Width (mm)');
+    setPresetLabel(['seam'], 'w', '缝宽 (mm)', 'Joint width (mm)');
+    setPresetLabel(['seam'], 'h', '缝深 (mm)', 'Joint depth (mm)');
+    setPresetLabel(['skylight'], 'h', '凸起高度 (mm)', 'Curb height (mm)');
+    setPresetLabel(['skylight', 'dormer', 'hatch'], 'z', '屋面标高 (mm)', 'Roof level (mm)');
+    setPresetLabel(['eave'], 'w', '挑出宽 (mm)', 'Projection (mm)');
+    setPresetLabel(['eave'], 'h', '板厚 (mm)', 'Slab thickness (mm)');
+    setPresetLabel(['dormer'], 'h', '窗高 (mm)', 'Window height (mm)');
+    setPresetLabel(['chimney'], 'h', '出屋面高 (mm)', 'Height above roof (mm)');
+    setPresetLabel(['hatch'], 'h', '翻边高 (mm)', 'Curb height (mm)');
+    setPresetLabel(['level'], 'z', '标高 (mm)', 'Level (mm)');
+    setPresetLabel(['text'], 'size', '字号 (mm)', 'Text size (mm)');
+    setPresetLabel(['north'], 'r', '符号直径 (mm)', 'Symbol diameter (mm)');
+    setPresetLabel(['lift'], 'w', '梯宽 (mm)', 'Car width (mm)');
+    setPresetLabel(['lift'], 'h', '轿厢高 (mm)', 'Car height (mm)');
+
+    setPresetLabel(Object.keys(LAMP_STYLES), 'r', '照亮半径 (mm)', 'Illumination radius (mm)');
+    setPresetLabel(Object.keys(LAMP_STYLES), 'z', '安装高度 (mm)', 'Mount height (mm)');
+    setPresetLabel(['lampWallSw', 'lampSw', 'lampFloorSw'], 'r', '控制半径 (mm)', 'Control radius (mm)');
+    Object.keys(LAMP_STYLES).filter(t => /Socket|Sock/.test(t)).forEach(t => { (PRESET_HIDE[t] ||= []).push('r'); });
+    setPresetLabel(['streetlamp', 'solarlamp', 'flag'], 'w', '杆径 (mm)', 'Pole diameter (mm)');
+    setPresetLabel(['streetlamp', 'solarlamp', 'flag'], 'h', '杆高 (mm)', 'Pole height (mm)');
+    setPresetLabel(['streetlamp', 'solarlamp'], 'arm', '悬臂长 (mm)', 'Arm length (mm)');
+    setPresetLabel(['flag'], 'flagY', '旗面顶标高 (mm)', 'Flag top level (mm)');
+    setPresetLabel(['pbox', 'wbox'], 'h', '箱高 (mm)', 'Box height (mm)');
+    setPresetLabel(['deskfan'], 'w', '网罩直径 (mm)', 'Guard diameter (mm)');
+    setPresetLabel(['deskfan'], 'h', '机头高度 (mm)', 'Head height (mm)');
+    setPresetLabel(['serverrack'], 'w', '柜体宽 (mm)', 'Rack width (mm)');
+    setPresetLabel(['serverrack'], 'd', '柜体进深 (mm)', 'Rack depth (mm)');
+    setPresetLabel(['serverrack'], 'h', '柜体高 (mm)', 'Rack height (mm)');
+    setPresetLabel(['serverrack'], 'ang', '开启角度 (°)', 'Opening angle (°)');
+    setPresetLabel(['serverrack'], 'rot', '朝向 (°)', 'Heading (°)');
+    setPresetLabel(['serverrack'], 'u', 'U 数', 'Rack units');
+    setPresetLabel(['ac', 'equip'], 'z', '安装标高 (mm)', 'Mount level (mm)');
+    setPresetLabel(['equip'], 'thick', '基础厚 (mm)', 'Base thickness (mm)');
+    setPresetLabel(['solar'], 'h', '支架高 (mm)', 'Stand height (mm)');
+    setPresetLabel(['solar'], 'z', '屋面标高 (mm)', 'Roof level (mm)');
+    setPresetLabel(['drain'], 'w', '槽宽 (mm)', 'Channel width (mm)');
+    setPresetLabel(['gutter'], 'w', '沟宽 (mm)', 'Gutter width (mm)');
+    setPresetLabel(['gutter'], 'h', '沟深 (mm)', 'Gutter depth (mm)');
+    setPresetLabel(['spout', 'drainpipe', 'waterRiser'], 'w', '管径 (mm)', 'Pipe diameter (mm)');
+    setPresetLabel(['spout', 'drainpipe', 'waterRiser'], 'h', '管高 (mm)', 'Pipe height (mm)');
+    setPresetLabel(['drainpipe', 'waterRiser'], 'nrot', '法线角度 (°)', 'Normal angle (°)');
+    const DP_FIT = ['dpTee', 'dpE45', 'dpE90', 'dpTrap', 'dpCross', 'dpReducer', 'dpCoupling', 'dpCleanout', 'dpExpansion', 'dpValve', 'dpMeter', 'dpCheck', 'dpButterfly', 'dpGate', 'dpPressure', 'dpFilter', 'dpBackflow', 'dpHammer', 'dpRubber', 'dpFlow', 'dpSanTee', 'dpObliqueTee', 'dpCap', 'dpFlange', 'dpUnion', 'dpTerminal', 'firePumpAdapter'];
+    setPresetLabel(DP_FIT, 'w', '口径 (mm)', 'Diameter (mm)');
+    setPresetLabel(DP_FIT, 'h', '件高 (mm)', 'Fitting height (mm)');
+    setPresetLabel(DP_FIT, 'z', '标高 (mm)', 'Level (mm)');
+    setPresetLabel(DP_FIT, 'pitch', '俯仰 (°)', 'Pitch (°)');
+    setPresetLabel(DP_FIT, 'rot', '转向 (°)', 'Rotation (°)');
+    setPresetLabel(DP_FIT.filter(t => !['dpCap', 'dpFlange', 'dpTerminal', 'dpSanTee', 'dpObliqueTee'].includes(t)), 'dn2', '变径后直径 (mm)', 'Reduced diameter (mm)');
+    setPresetLabel(['dpSanTee', 'dpObliqueTee'], 'dn2', '支管直径 (mm)', 'Branch diameter (mm)');
+    PRESET_HIDE.dpCap = ['dn2']; PRESET_HIDE.dpFlange = ['dn2'];
+    setPresetLabel(['dpRoute'], 'w', '管径 (mm)', 'Pipe diameter (mm)');
+    setPresetLabel(['dpRoute'], 'z', '中心标高 (mm)', 'Center level (mm)');
+    setPresetLabel(['dpRoute'], 'slope', '坡度 (%)', 'Slope (%)');
+    setPresetLabel(['floorDrain'], 'w', '口径 (mm)', 'Diameter (mm)');
+    setPresetLabel(['floorDrain'], 'd', '篦子进深 (mm)', 'Grate depth (mm)');
+    setPresetLabel(['floorDrain'], 'h', '水封高 (mm)', 'Trap seal (mm)');
+    setPresetLabel(['ventCap'], 'w', '口径 (mm)', 'Diameter (mm)');
+    setPresetLabel(['ventCap'], 'h', '帽高 (mm)', 'Cap height (mm)');
+    setPresetLabel(['ventCap'], 'z', '安装标高 (mm)', 'Mount level (mm)');
+    setPresetLabel(['rainInlet'], 'w', '口径 (mm)', 'Diameter (mm)');
+    setPresetLabel(['rainInlet'], 'h', '斗高 (mm)', 'Inlet height (mm)');
+    setPresetLabel(['hydrantIn'], 'w', '箱宽 (mm)', 'Cabinet width (mm)');
+    setPresetLabel(['hydrantIn'], 'd', '箱体进深 (mm)', 'Cabinet depth (mm)');
+    setPresetLabel(['hydrantIn'], 'h', '箱高 (mm)', 'Cabinet height (mm)');
+    setPresetLabel(['sprinkler'], 'w', '口径 (mm)', 'Diameter (mm)');
+    setPresetLabel(['sprinkler'], 'h', '喷头高 (mm)', 'Head height (mm)');
+    setPresetLabel(['sprinkler'], 'z', '安装标高 (mm)', 'Mount level (mm)');
+    setPresetLabel(['manifold'], 'w', '集管长 (mm)', 'Manifold length (mm)');
+    setPresetLabel(['manifold'], 'h', '集管高 (mm)', 'Manifold height (mm)');
+    setPresetLabel(['manifold'], 'n', '支路数', 'Branches');
+    setPresetLabel(['venthole'], 'w', '孔径 (mm)', 'Opening diameter (mm)');
+    setPresetLabel(['camDome', 'camPTZ', 'camBullet'], 'w', '镜头尺寸 (mm)', 'Lens size (mm)');
+    setPresetLabel(['camDome', 'camPTZ', 'camBullet'], 'z', '吸顶标高 (mm)', 'Ceiling level (mm)');
+    setPresetLabel(['camDome', 'camPTZ', 'camBullet'], 'fov', '视场角 (°)', 'Field of view (°)');
+    PRESET_HIDE.camDome = ['h']; PRESET_HIDE.camPTZ = ['h']; PRESET_HIDE.camBullet = ['h'];
+    setPresetLabel(['nvr'], 'w', '机箱宽 (mm)', 'Case width (mm)');
+    setPresetLabel(['nvr'], 'd', '机箱深 (mm)', 'Case depth (mm)');
+    setPresetLabel(['nvr'], 'h', '机箱高 (mm)', 'Case height (mm)');
+    setPresetLabel(['monitor'], 'w', '屏幕宽 (mm)', 'Screen width (mm)');
+    setPresetLabel(['monitor'], 'h', '屏幕高 (mm)', 'Screen height (mm)');
+    setPresetLabel(['monitor'], 'z', '中心标高 (mm)', 'Center level (mm)');
+
+    setPresetLabel(Object.keys(SIGN_DEFS), 'w', '板宽 (mm)', 'Board width (mm)');
+    setPresetLabel(Object.keys(SIGN_DEFS), 'h', '杆高 (mm)', 'Pole height (mm)');
+    setPresetLabel(Object.keys(SIGN_DEFS), 'off', '左右伸出 (mm)', 'Lateral offset (mm)');
+    setPresetLabel(['signspeed'], 'limit', '限速值 (km/h)', 'Speed limit (km/h)');
+    setPresetLabel(Object.keys(SIGN_DEFS).filter(t => SIGN_DEFS[t].dyn === 'limit'), 'limit', '牌面数值', 'Face value');
+    setPresetLabel(Object.keys(SIGN_DEFS).filter(t => SIGN_DEFS[t].dyn === 'text'), 'text', '牌面文字', 'Board text');
+    setPresetLabel(['traflight'], 'w', '杆径 (mm)', 'Pole diameter (mm)');
+    setPresetLabel(['traflight'], 'h', '杆高 (mm)', 'Pole height (mm)');
+    setPresetLabel(Object.keys(ROAD_STYLES), 'w', '路宽 (mm)', 'Road width (mm)');
+    setPresetLabel(Object.keys(ROAD_STYLES), 'h', '路面厚 (mm)', 'Pavement thickness (mm)');
+
+    PRESET_HIDE.hole = ['dh']; PRESET_HIDE.arch = ['dh'];
+    PRESET_HIDE.cwin = ['wh']; PRESET_HIDE.fwin = ['sill', 'wh']; PRESET_HIDE.cornerwin = ['sill', 'wh'];
+    PRESET_HIDE.dwin = ['wh']; PRESET_HIDE.sill = ['sill', 'wh']; PRESET_HIDE.facFuelUnload = ['d'];
+
     const CAR_COLORS = { white: '#e9ecee', black: '#2b3035', silver: '#b8c0c6', grey: '#79848c', blue: '#2c4f78', red: '#ae3030' };   // 轿车车身色：2D 填充与 3D 车漆共用
     const carColor = e => CAR_COLORS[e.color] || e.color || CAR_COLORS.white;   // 车身色：旧方案枚举键映射色板，新值（面板颜色选择器写入的 hex）直接使用
     const carWheel2D = e => {                                                     // 2D 轮毂视觉比例：轮芯只随轮毂尺寸变化；换轮胎型号只缩放外圈轮胎，轮毂大小不变
