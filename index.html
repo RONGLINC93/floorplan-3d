@@ -4936,8 +4936,8 @@
           <div class="dtg">
             <div class="dth" data-en="Landscape &amp; site">景观与室外</div>
             <button class="btn chip" data-dt="balcony"
-              title="阳台：点击墙上的位置放置（默认沿墙 1500、进深 1200），自动贴住墙面，靠墙的一边不做栏板；厚度 / 底标高 / 栏板高 / 栏板样式与栏板边可在右侧改"
-              data-en-title="Balcony: click a wall (1500 wide, 1200 deep by default); snaps to the wall, no railing on the wall side; slab / underside / railing height & style editable"
+              title="阳台：点击墙上的位置放置（默认沿墙 1500、长度 1200），自动贴住墙面，靠墙的一边不做栏板；厚度 / 底标高 / 栏板高 / 栏板样式与栏板边可在右侧改"
+              data-en-title="Balcony: click a wall (1500 wide, 1200 long by default); snaps to the wall, no railing on the wall side; slab / underside / railing height & style editable"
               data-en="Balcony"><i data-lucide="land-plot"></i>阳台</button>
             <button class="btn chip" data-dt="planter" title="花坛 / 种植池：两次点击对角点；长度 / 高 / 底标高可改，3D 中带种植土并占位挡路"
               data-en-title="Planter: click two opposite corners; length / height / underside editable, soil in 3D, blocks walking"
@@ -5957,8 +5957,8 @@
       coping: ['池边石 (mm)', 'Coping (mm)', 100, 800, 10], size: ['文字高度 (mm)', 'Text height (mm)', 50, 3000, 10],
       off: ['标注偏移 (mm)', 'Offset (mm)', 0, 2000, 10], ang: ['开启角度 (°)', 'Opening angle (°)', 0, 180, 5],
       hz: ['檐口标高 (mm)', 'Eave level (mm)', 0, 10000, 10], col: ['柱距 / 柱径 (mm)', 'Column spacing / diameter (mm)', 80, 6000, 10],
-      pitch: ['俯仰 (°)', 'Tilt (°)', -90, 90, 1], rot: ['转向 (°)', 'Rotation (°)', -360, 375, 5],
-      dir: ['方向 (°)', 'Direction (°)', 0, 360, 15], arm: ['悬臂长 (mm)', 'Arm length (mm)', 0, 3000, 10],
+      pitch: ['俯仰角 (°)', 'Pitch (°)', -90, 90, 1], rot: ['旋转角 (°)', 'Rotation (°)', -360, 375, 5],
+      dir: ['旋转角 (°)', 'Rotation (°)', 0, 360, 15], arm: ['悬臂长 (mm)', 'Arm length (mm)', 0, 3000, 10],
       u: ['机柜高度 (U)', 'Rack height (U)', 3, 48, 1], n: ['数量', 'Count', 1, 24, 1]
     };
     const PRESET_ORDER = ['w', 'd', 'h', 't', 'thick', 'z', 'y', 'r', 'rh', 'rise', 'len', 'dw', 'dh', 'dpos', 'sill', 'wh', 'sx', 'sy', 'ext', 'depth', 'overhang', 'post', 'coping', 'size', 'off', 'ang', 'hz', 'col', 'pitch', 'rot', 'dir', 'arm', 'u', 'n'];
@@ -5966,7 +5966,7 @@
       'wall.h': ['高度 (mm) · 0=跟随层高', 'Height (mm) · 0=follow floor'],
       'beam.h': ['高度 (mm)', 'Height (mm)'], 'beam.y': ['梁底标高 (mm)', 'Beam base level (mm)'],
       'rail.h': ['栏杆高度 (mm)', 'Railing height (mm)'], 'part.h': ['隔断高度 (mm)', 'Partition height (mm)'],
-      'parapet.h': ['高度 (mm)', 'Height (mm)'], 'gate.h': ['门高 (mm)', 'Gate height (mm)'],
+      'parapet.h': ['高度 (mm)', 'Height (mm)'], 'gate.h': ['高度 (mm)', 'Height (mm)'],
       'lift.dh': ['门高 (mm)', 'Door height (mm)'],
       'roof.rise': ['起坡高度 (mm)', 'Roof rise (mm)'], 'north.r': ['指北针半径 (mm)', 'North arrow radius (mm)']
     };
@@ -9382,7 +9382,7 @@
     setPresetLabel(['serverrack'], 'd', '柜体进深 (mm)', 'Rack depth (mm)');
     setPresetLabel(['serverrack'], 'h', '高度 (mm)', 'Height (mm)');
     setPresetLabel(['serverrack'], 'ang', '开启角度 (°)', 'Opening angle (°)');
-    setPresetLabel(['serverrack'], 'rot', '朝向 (°)', 'Heading (°)');
+    setPresetLabel(['serverrack'], 'rot', '旋转角 (°)', 'Rotation (°)');
     setPresetLabel(['serverrack'], 'u', 'U 数', 'Rack units');
     setPresetLabel(['ac', 'equip'], 'z', '底标高 (mm)', 'Base level (mm)');
     setPresetLabel(['equip'], 'thick', '厚度 (mm)', 'Thickness (mm)');
@@ -9398,8 +9398,8 @@
     setPresetLabel(DP_FIT, 'w', '直径 (mm)', 'Diameter (mm)');
     setPresetLabel(DP_FIT, 'h', '高度 (mm)', 'Height (mm)');
     setPresetLabel(DP_FIT, 'z', '底标高 (mm)', 'Base level (mm)');
-    setPresetLabel(DP_FIT, 'pitch', '俯仰 (°)', 'Pitch (°)');
-    setPresetLabel(DP_FIT, 'rot', '转向 (°)', 'Rotation (°)');
+    setPresetLabel(DP_FIT, 'pitch', '俯仰角 (°)', 'Pitch (°)');
+    setPresetLabel(DP_FIT, 'rot', '旋转角 (°)', 'Rotation (°)');
     setPresetLabel(DP_FIT.filter(t => !['dpCap', 'dpFlange', 'dpTerminal', 'dpSanTee', 'dpObliqueTee'].includes(t)), 'dn2', '直径 (mm)', 'Diameter (mm)');
     setPresetLabel(['dpSanTee', 'dpObliqueTee'], 'dn2', '直径 (mm)', 'Diameter (mm)');
     PRESET_HIDE.dpCap = ['dn2']; PRESET_HIDE.dpFlange = ['dn2'];
@@ -9732,7 +9732,7 @@
         const checked = pm ? (Array.isArray(e.ports) ? e.ports[+pm[1]] === true : e.on === true) : ((k === 'doorOpen' || k === 'lights') ? e[k] !== false : e[k]);
         r += `<label class="chk"><input type="checkbox" id="fx_${k}" ${checked ? 'checked' : ''}> ${tr(zh, en)}</label>`;
       });
-      r += `<label>${tr('转向', 'Turn')} (°)${num('exRot', Math.round(e.rot || 0), -360, 360, 15)}</label>
+      r += `<label>${tr('旋转角', 'Rotation')} (°)${num('exRot', Math.round(e.rot || 0), -360, 360, 15)}</label>
         <label title="${tr('构件底部离地的标高，可为负（沉到地面以下）', 'Bottom level above the floor — negative values sink below floor level')}">${tr('底标高', 'Base level')} (mm)${num('exZ', Math.round(e.z ?? 0), -1e6, 1e6, 50)}</label>
         <label>${tr('位置', 'Position')} X (mm)${num('exX', e.x, -1e6, 1e6, 10)}</label>
         <label>${tr('位置', 'Position')} Y (mm)${num('exY', e.y, -1e6, 1e6, 10)}</label>`;
@@ -11978,7 +11978,7 @@
         s += `<ellipse data-gizmo="pitch" cx="${cx}" cy="${cy}" rx="${RX}" ry="${RR}" fill="none" stroke="transparent" stroke-width="14" vector-effect="non-scaling-stroke" pointer-events="stroke" style="cursor:grab"><title>${tr('按住左键拖动俯仰（绕水平轴）', 'Hold left button and drag to tilt (around horizontal axis)')}</title></ellipse>`;
       }
       s += `<circle cx="${cx}" cy="${cy}" r="${4 * k}" fill="#fff" stroke="${hi === 'pitch' ? pitchCol : yawCol}" stroke-width="1.6" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
-      const lbl = !canPitch ? tr('转向', 'Turn') : hi === 'pitch' ? tr('俯仰', 'Tilt') : hi === 'yaw' ? tr('转向', 'Turn') : tr('转向 / 俯仰', 'Turn / Tilt');
+      const lbl = !canPitch ? tr('旋转角', 'Rotation') : hi === 'pitch' ? tr('俯仰角', 'Pitch') : hi === 'yaw' ? tr('旋转角', 'Rotation') : tr('旋转角 / 俯仰角', 'Rotation / Pitch');
       s += `<text x="${cx + R * 1.2}" y="${cy - R * .9}" font-size="${11 * k}" fill="${hi === 'pitch' ? pitchCol : yawCol}" font-weight="600" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke" pointer-events="none">${lbl}${hi === 'pitch' || hi === 'yaw' ? ` ${Math.round(hi === 'pitch' ? pdeg : deg)}°` : ''}</text>`;
       return s;
     }
@@ -12040,7 +12040,7 @@
       for (let i = 0; i < 4; i++) s += gdot(false, i * Math.PI / 2, yawCol, i ? 3.6 : 5.2);   // 0° 为起始标记，画大一号
       if (cpit) for (let i = 0; i < 2; i++) s += gdot(true, i * Math.PI, pitchCol, 4);
       s += `<circle cx="${px}" cy="${py}" r="4" fill="#fff" stroke="${hi === 'pitch' ? pitchCol : yawCol}" stroke-width="1.6" pointer-events="none"/>`;
-      const lbl = !canPitch ? tr('转向', 'Turn') : hi === 'pitch' ? tr('俯仰', 'Tilt') : hi === 'yaw' ? tr('转向', 'Turn') : tr('转向 / 俯仰', 'Turn / Tilt');
+      const lbl = !canPitch ? tr('旋转角', 'Rotation') : hi === 'pitch' ? tr('俯仰角', 'Pitch') : hi === 'yaw' ? tr('旋转角', 'Rotation') : tr('旋转角 / 俯仰角', 'Rotation / Pitch');
       s += `<text x="${px + 44}" y="${py - 32}" font-size="11" fill="${hi === 'pitch' ? pitchCol : yawCol}" font-weight="600" stroke="#fff" stroke-width="3" paint-order="stroke" pointer-events="none">${lbl}${hi === 'pitch' || hi === 'yaw' ? ` ${Math.round(hi === 'pitch' ? norm(ui.pitchNow || 0) : ui.rotAngle)}°` : ''}</text>`;
       el.innerHTML = s;
     }
@@ -12350,7 +12350,7 @@
           ${['lintel', 'eave', 'sill', 'band', 'signbd', 'flash', 'thresh'].includes(e.type) ? `<label>${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2100)}" step="50"></label>` : ''}
           ${e.type === 'dpRoute' ? `<label title="${tr('管中心距地面的标高，沿打点方向按坡度抬升；可为负', 'Pipe center level above the floor; rises along the drawn direction, may be negative')}">${tr('中心标高', 'Center level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2500)}" step="10"></label>
             <label title="${tr('每米管道抬升的毫米数；负值表示顺着打点方向下降', 'Rise per metre; a negative value falls along the drawn direction')}">${tr('坡度', 'Slope')} (%)<input type="number" id="exSlope" value="${+(e.slope ?? 0.5)}" min="-5" max="5" step="0.1"></label>
-            <label title="${tr('整条管路俯仰；0 = 不额外倾斜，与坡度叠加', 'Pitch of the whole pipe run; 0 = no extra tilt')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>
+            <label title="${tr('整条管路俯仰；0 = 不额外倾斜，与坡度叠加', 'Pitch of the whole pipe run; 0 = no extra tilt')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>
             <div class="full muted" style="font-size:11px">${tr('共 ', '')}${Math.max(0, e.pts.length - 1)}${tr(' 段 · ', ' segments · ')}${(roadLen(e) / 1000).toFixed(2)} m · ${tr('净高', 'Clearance')} ${Math.round((ceilAtPoint(e.x ?? e.a[0][0], e.y ?? e.a[0][1]) || 2800) - (e.z ?? 2500) - (e.w ?? 110) / 2)} mm</div>` : ''}
           <label>${tr('起点', 'Start')} X (mm)<input type="number" id="exAX" value="${Math.round(e.a[0])}" step="10"></label>
           <label>${tr('起点', 'Start')} Y (mm)<input type="number" id="exAY" value="${Math.round(e.a[1])}" step="10"></label>`;
@@ -12366,8 +12366,8 @@
             <label title="${mnt === 'ceiling' || mnt === 'pendant' ? tr('吸顶盘 / 吊杆顶的标高，摄像机挂在其下方', 'Level of the ceiling plate; camera hangs below it') : tr('摄像机镜头中心的高度', 'Height of the lens center')}">${mnt === 'ceiling' || mnt === 'pendant' ? tr('吸顶标高', 'Ceiling level') : tr('安装高度', 'Mount height')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2800)}" step="50"></label>
             ${mnt === 'pendant' ? `<label>${tr('长度', 'Length')} (mm)<input type="number" id="exDrop" value="${Math.round(e.drop ?? 400)}" min="100" max="3000" step="50"></label>` : ''}
             <label>${tr('镜头尺寸', 'Lens size')} (mm)<input type="number" id="exW" value="${Math.round(e.w ?? 120)}" min="40" max="600" step="10"></label>
-            <label title="${tr('取景方向，决定 3D 实时画面的朝向', 'Viewing direction, decides the live 3D feed heading')}">${tr('转向', 'Turn')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
-            <label title="${tr('镜头俯仰角（默认半球 48° / 球形 30° / 枪型 14°）', 'Lens tilt (defaults: dome 48° / PTZ 30° / bullet 14°)')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch ?? (e.type === 'camDome' ? 48 : e.type === 'camPTZ' ? 30 : 14))}" min="-360" max="375" step="15"></label>
+            <label title="${tr('取景方向，决定 3D 实时画面的朝向', 'Viewing direction, decides the live 3D feed heading')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+            <label title="${tr('镜头俯仰角（默认半球 48° / 球形 30° / 枪型 14°）', 'Lens tilt (defaults: dome 48° / PTZ 30° / bullet 14°)')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch ?? (e.type === 'camDome' ? 48 : e.type === 'camPTZ' ? 30 : 14))}" min="-360" max="375" step="15"></label>
             <label title="${tr('摄像机取景视场角，越大看得越广', 'Camera field of view; larger sees wider')}">${tr('视场角', 'Field of view')} (°)<input type="number" id="exFov" value="${Math.round(e.fov ?? 80)}" min="30" max="150" step="5"></label>`;
         } else if (isNVR(e.type)) {
           rows += `<label>${tr('宽度', 'Width')} (mm)<input type="number" id="exW" value="${Math.round(e.w ?? 400)}" min="150" max="1200" step="10"></label>
@@ -12379,7 +12379,7 @@
           rows += `<label>${tr('宽度', 'Width')} (mm)<input type="number" id="exW" value="${Math.round(e.w ?? 800)}" min="200" max="6000" step="10"></label>
             <label>${tr('高度', 'Height')} (mm)<input type="number" id="exH" value="${Math.round(e.h ?? 450)}" min="150" max="4000" step="10"></label>
             <label>${tr('中心标高', 'Center height')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 400)}" min="300" max="6000" step="50"></label>
-            <label>${tr('转向', 'Turn')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>`;
+            <label>${tr('旋转角', 'Rotation')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>`;
         }
         rows += `<label>${tr('位置', 'Position')} X (mm)<input type="number" id="exX" value="${Math.round(e.x)}" step="10"></label>
           <label>${tr('位置', 'Position')} Y (mm)<input type="number" id="exY" value="${Math.round(e.y)}" step="10"></label>`;
@@ -12397,7 +12397,7 @@
           ${e.type === 'facBarrierGate' ? `<label class="chk"><input type="checkbox" id="exOpen" ${e.open !== false ? 'checked' : ''}> ${tr('闸杆抬起（3D 点击闸杆 / 机箱也可切换）', 'Arm raised (click the arm / box in 3D to toggle)')}</label>` : ''}
           ${e.type === 'facLaneLight' ? `<label>${tr('当前信号', 'Signal')}<select id="exSig">${[['red', tr('红灯 · 禁行', 'Red · stop')], ['green', tr('绿灯 · 通行', 'Green · go')]].map(([v, t]) => `<option value="${v}" ${(e.sig || 'red') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
           ${isStreetLamp(e.type) ? `<label>${tr('长度', 'Length')} (mm)<input type="number" id="exArm" value="${Math.round(e.arm ?? 0)}" min="0" max="8000" step="100"></label>
-            <label>${tr('转向', 'Turn')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+            <label>${tr('旋转角', 'Rotation')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
             <label title="${tr('夜景模式下照亮周围的范围半径', 'Illumination radius in night mode')}">${tr('半径', 'Radius')} (mm)<input type="number" id="exLR" value="${Math.round(e.r ?? 12000)}" min="500" max="60000" step="500"></label>
             <label class="chk"><input type="checkbox" id="exOn" ${e.on !== false ? 'checked' : ''}> ${tr('开灯（切夜景自动开启）', 'On (auto-on in night mode)')}</label>
             ${isSolarLamp(e.type) ? (() => {
@@ -12411,7 +12411,7 @@
             })() : ''}` : ''}
           ${e.type === 'serverrack' ? `<label title="${tr('1U = 44.45mm；机柜高度自动 = U×44.45 + 60mm 框余量', '1U = 44.45 mm; rack height = U×44.45 + 60 mm frame')}">${tr('U 数', 'Rack units')}<select id="exRackU">${Array.from({ length: 46 }, (_, i) => i + 3).map(v => `<option value="${v}" ${(+e.u || 6) === v ? 'selected' : ''}>${v}U · ${Math.round(v * 44.45)}mm</option>`).join('')}</select></label>
             <label>${tr('柜体进深', 'Depth')} (mm)<input type="number" id="exRackD" value="${Math.round(e.d || 600)}" min="300" max="1500" step="10"></label>
-            <label title="${tr('柜体朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Rack heading; press R to rotate 90° when selected (Shift reverses)')}">${tr('朝向', 'Angle')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+            <label title="${tr('柜体朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Rack heading; press R to rotate 90° when selected (Shift reverses)')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
             ${(() => {
               const uu = Math.max(3, Math.min(48, Math.round(+e.u || 6)));
               const dn = Math.max(1, Math.min(uu, Math.round(+e.devN || Math.min(6, uu))));
@@ -12426,7 +12426,7 @@
             <label class="chk"><input type="checkbox" id="exSideL" ${e.sideLOff ? 'checked' : ''}> ${tr('左侧板已取下（3D 点侧板也可取下 / 装回）', 'Left side panel removed (click the panel in 3D)')}</label>
             <label class="chk"><input type="checkbox" id="exSideR" ${e.sideROff ? 'checked' : ''}> ${tr('右侧板已取下（3D 点侧板也可取下 / 装回）', 'Right side panel removed (click the panel in 3D)')}</label>` : ''}
           ${e.type === 'deskfan' ? `<label>${tr('风速', 'Speed')}<select id="exFanSpeed">${[[1, tr('1 档 · 柔风', '1 · Low')], [2, tr('2 档 · 中风', '2 · Medium')], [3, tr('3 档 · 强风', '3 · High')]].map(([v, t]) => `<option value="${v}" ${(+e.speed || 2) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label title="${tr('送风朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Airflow direction; press R to rotate 90° when selected (Shift reverses)')}">${tr('转向', 'Angle')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+            <label title="${tr('送风朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Airflow direction; press R to rotate 90° when selected (Shift reverses)')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
             <label class="chk"><input type="checkbox" id="exOn" ${e.on !== false ? 'checked' : ''}> ${tr('风扇开关（3D 点机头顶部开关按钮也可切换）', 'Fan on (click the switch on the head in 3D)')}</label>` : ''}
           ${e.type === 'facFlashBeacon' ? (() => {
             const b = Math.max(0, Math.min(100, +e.battery ?? 60)), bc = b < 20 ? '#e5484d' : b < 50 ? '#e8b44a' : '#3cc46e'; return `<div class="full" style="margin-top:6px">
@@ -12437,44 +12437,44 @@
             <label>${tr('夜晚耗电速度', 'Night drain rate')} (%/s)<input type="number" id="exDrain" value="${+(e.drain ?? 1.2)}" min="0.1" max="20" step="0.1"></label>
           </div>`;
           })() : ''}
-          ${e.type === 'flag' ? `<label title="${tr('旗面朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Flag facing — with the item selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('转向', 'Angle')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+          ${e.type === 'flag' ? `<label title="${tr('旗面朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Flag facing — with the item selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
             <label title="${tr('3D 场景中点击旗杆可在升起 / 降下之间切换', 'In 3D, click the flagpole to toggle raised / lowered')}">${tr('旗面顶标高', 'Flag top')} (mm)<input type="number" id="exFY" value="${Math.round(e.flagY ?? Math.round((e.h ?? 6000) * .9))}" min="500" max="12000" step="50"></label>` : ''}
           ${e.type === 'chimney' ? `<label>${tr('屋面标高', 'Roof level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2800)}" min="0" max="15000" step="50"></label>` : ''}
           ${e.type === 'spout' ? `<label class="chk"><input type="checkbox" id="exHp" ${e.hopper ? 'checked' : ''}> ${tr('顶部落水斗', 'Top hopper')}</label>
-            <label title="${tr('雨水管整件转向；选中后按 R 键每次转 90°', 'Downspout turn; press R to rotate 90° when selected')}">${tr('转向', 'Turn')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
-            <label title="${tr('雨水管整件俯仰；0 = 竖直，正值朝墙外倾斜', 'Downspout pitch; 0 = vertical')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
+            <label title="${tr('雨水管整件转向；选中后按 R 键每次转 90°', 'Downspout turn; press R to rotate 90° when selected')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+            <label title="${tr('雨水管整件俯仰；0 = 竖直，正值朝墙外倾斜', 'Downspout pitch; 0 = vertical')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
           ${e.type === 'drainpipe' ? `<label title="${tr('管底离地面的高度，常用于躲开踢脚线 / 设备或悬空横排；自由输入，可为负（沉到地面以下）', 'Pipe bottom above the floor — to clear skirtings / equipment or run overhead; free input, negative values sink below floor level')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="10"></label>
-            <label title="${tr('支管 / 出水口相对墙面法线的偏转角（0 = 朝墙外）；也可选中后按 R 键每次转 90°（Shift 反向）', 'Branch / outlet angle offset from the wall normal (0 = facing away); with the item selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('转向', 'Turn')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
-            <label title="${tr('水管整件俯仰；0 = 竖直，正值朝墙外倾斜；也可用旋转工具的蓝色俯仰环拖动调整', 'Water pipe pitch; 0 = upright, positive tilts away from the wall; also adjustable via the blue pitch ring of the rotate tool')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
+            <label title="${tr('支管 / 出水口相对墙面法线的偏转角（0 = 朝墙外）；也可选中后按 R 键每次转 90°（Shift 反向）', 'Branch / outlet angle offset from the wall normal (0 = facing away); with the item selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+            <label title="${tr('水管整件俯仰；0 = 竖直，正值朝墙外倾斜；也可用旋转工具的蓝色俯仰环拖动调整', 'Water pipe pitch; 0 = upright, positive tilts away from the wall; also adjustable via the blue pitch ring of the rotate tool')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
           ${DP_FIT_TYPES.includes(e.type) ? `<label title="${tr('管件底部离地面的高度，可整体抬高或沉到地面以下；自由输入，可为负', 'Fitting base level above the floor — raise it or sink below floor level; free input, negative values allowed')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="10"></label>
-            <label title="${tr('支管 / 出水口相对墙面法线的偏转角（0 = 朝墙外）；也可选中后按 R 键每次转 90°（Shift 反向）', 'Branch / outlet angle offset from the wall normal (0 = facing away); with the item selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('转向', 'Turn')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
-            <label title="${tr('支管 / 出水口相对墙外方向的上下俯仰角（0 = 水平、正 = 朝上、负 = 朝下）', 'Branch / outlet pitch relative to the wall normal (0 = horizontal, positive = up, negative = down)')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>
+            <label title="${tr('支管 / 出水口相对墙面法线的偏转角（0 = 朝墙外）；也可选中后按 R 键每次转 90°（Shift 反向）', 'Branch / outlet angle offset from the wall normal (0 = facing away); with the item selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+            <label title="${tr('支管 / 出水口相对墙外方向的上下俯仰角（0 = 水平、正 = 朝上、负 = 朝下）', 'Branch / outlet pitch relative to the wall normal (0 = horizontal, positive = up, negative = down)')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>
             ${e.type === 'dpReducer' ? `<label>${tr('直径', 'Diameter')} (mm)<input type="number" id="exDn2" value="${Math.round(e.dn2 ?? 110)}" min="30" max="2000" step="10"></label>` : ''}
             ${e.type === 'dpMeter' ? `<label title="${tr('字轮读数（m³），同步显示在 2D 符号与 3D 表盘上', 'Register reading (m³), shown on both the 2D symbol and the 3D dial')}">${tr('读数', 'Reading')} (m³)<input type="number" id="exReading" value="${Math.max(0, Math.round(+e.reading || 0))}" min="0" max="999999" step="1"></label>` : ''}` : ''}
           ${e.type === 'waterRiser' ? `<label title="${tr('给水立管底部离地高度；3D 按设定高度生成，默认与墙同高', 'Riser bottom above the floor')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="10"></label>
-            <label title="${tr('立管固定卡扣朝向的偏转角', 'Clamp direction offset')}">${tr('转向', 'Turn')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
-            <label title="${tr('立管整件俯仰；0 = 竖直', 'Riser pitch; 0 = vertical')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
+            <label title="${tr('立管固定卡扣朝向的偏转角', 'Clamp direction offset')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+            <label title="${tr('立管整件俯仰；0 = 竖直', 'Riser pitch; 0 = vertical')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
           ${e.type === 'hydrantIn' ? `<label>${tr('长度', 'Length')} (mm)<input type="number" id="exD" value="${Math.round(e.d ?? 240)}" min="100" max="600" step="10"></label>
             <label title="${tr('箱底离地面的高度，用于壁挂高位安装；自由输入，可为负', 'Cabinet bottom above the floor — for high wall mounting; free input, negative values allowed')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="10"></label>
             <label title="${tr('箱门开合状态；设计态 / 预览态点击 3D 箱门也可开合', 'Door state; click the 3D cabinet door in design / preview mode to toggle')}">${tr('箱门开启', 'Door open')}<input type="checkbox" id="exDoorOpen" ${e.doorOpen ? 'checked' : ''}></label>` : ''}
           ${e.type === 'sprinkler' ? `<label title="${tr('喷头安装面（吊顶下）离地高度，喷头自该高度下垂', 'Mounting level (below ceiling) of the head above the floor; the pendant head hangs down from it')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2600)}" step="10"></label>
-            <label title="${tr('喷头整件俯仰；0 = 垂直向下', 'Sprinkler pitch; 0 = straight down')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
+            <label title="${tr('喷头整件俯仰；0 = 垂直向下', 'Sprinkler pitch; 0 = straight down')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
           ${e.type === 'manifold' ? `<label>${tr('支路数', 'Branches')}<input type="number" id="exN" value="${Math.round(e.n ?? 4)}" min="2" max="12" step="1"></label>
             <label>${tr('直径', 'Diameter')} (mm)<input type="number" id="exDn" value="${Math.round(e.dn ?? 32)}" min="15" max="110" step="5"></label>
             <label title="${tr('集管底部离地面的高度，可整体抬高或沉到地面以下；自由输入，可为负', 'Header base above the floor — raise it or sink below floor level; free input, negative values allowed')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="10"></label>
-            <label title="${tr('分水器整件俯仰；0 = 水平', 'Manifold pitch; 0 = level')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
-          ${DP_POINT_TYPES.includes(e.type) ? `<label title="${tr('构件朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Facing — with the item selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('转向', 'Turn')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>` : ''}
+            <label title="${tr('分水器整件俯仰；0 = 水平', 'Manifold pitch; 0 = level')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
+          ${DP_POINT_TYPES.includes(e.type) ? `<label title="${tr('构件朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Facing — with the item selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>` : ''}
           ${DP_POINT_EXTRA_TYPES.includes(e.type) ? `<label title="${tr('构件底部离地的高度；抬高可减小上方净空，下沉可增大净空；自由输入，可为负', 'Bottom level above the floor — raise to reduce the clearance above, lower to increase it; free input, negative values allowed')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="10"></label>` : ''}
           ${e.type === 'rainInlet' ? `<label title="${tr('雨水斗底部离地（屋面）高度；自由输入，可为负', 'Funnel bottom above the floor / roof; free input, negative values allowed')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="10"></label>
-            <label title="${tr('雨水斗整件俯仰；0 = 水平', 'Funnel pitch; 0 = level')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>
+            <label title="${tr('雨水斗整件俯仰；0 = 水平', 'Funnel pitch; 0 = level')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>
             ${e.linkId ? `<div class="full muted" style="font-size:11px">${tr('已关联最近雨水管；移动后如需改关联可在右侧管道工程量表核对', 'Linked to the nearest downspout; check the pipe quantity table after moving')}</div>` : ''}` : ''}
-          ${e.type === 'well2' ? `<label title="${tr('雨水井整件转向；选中后按 R 键每次转 90°', 'Inspection well turn')}">${tr('转向', 'Turn')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
-            <label title="${tr('雨水井整件俯仰；0 = 水平', 'Inspection well pitch')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
+          ${e.type === 'well2' ? `<label title="${tr('雨水井整件转向；选中后按 R 键每次转 90°', 'Inspection well turn')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exNR" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>
+            <label title="${tr('雨水井整件俯仰；0 = 水平', 'Inspection well pitch')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>` : ''}
           ${DP_WALL_TYPES.includes(e.type) || DP_POINT_TYPES.includes(e.type) ? `<div class="full muted" style="font-size:11px">${tr('净高', 'Clearance')} ${Math.round((ceilAtPoint(e.x, e.y) || 2800) - (e.z ?? 0) - (+e.h || 300))} mm${(ceilAtPoint(e.x, e.y) || 2800) - (e.z ?? 0) - (+e.h || 300) < 100 ? ` · ${tr('低于 100mm，建议调整标高', 'Below 100 mm — adjust the level')}` : ''}</div>` : ''}
           ${e.type === 'barrier' ? `<label>${tr('样式', 'Style')}<select id="exStyle">${[['cone', tr('交通锥', 'Traffic cone')], ['water', tr('水马', 'Water barrier')], ['horse', tr('铁马', 'Steel horse')], ['stone', tr('石墩', 'Concrete block')]].map(([v, t]) => `<option value="${v}" ${(e.style || 'cone') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-            <label>${tr('转向', 'Turn')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>` : ''}
-          ${isTraffic(e.type) ? `<label title="${tr('板面法线方向，决定 3D 牌面 / 信号灯朝向', 'Facing of the sign face / signal head')}">${tr('转向', 'Turn')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>` : ''}
-          ${isFacility(e.type) ? `<label title="${tr('设施朝向', 'Facility heading')}">${tr('转向', 'Turn')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>` : ''}
+            <label>${tr('旋转角', 'Rotation')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>` : ''}
+          ${isTraffic(e.type) ? `<label title="${tr('板面法线方向，决定 3D 牌面 / 信号灯朝向', 'Facing of the sign face / signal head')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>` : ''}
+          ${isFacility(e.type) ? `<label title="${tr('设施朝向', 'Facility heading')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>` : ''}
           ${isTrafficSign(e.type) ? `<label title="${tr('0 = 牌面居中套在立杆上；不为 0 时杆顶向朝向右侧（正值）或左侧（负值）伸出横向横臂，牌面横向挂装在臂端', '0 centers the face on the pole; otherwise a horizontal arm extends right (+) or left (-) from the pole top and the face mounts sideways on the arm end')}">${tr('左右伸出', 'Lateral offset')} (mm)<input type="number" id="exOff" value="${Math.round(e.off || 0)}" min="-3000" max="3000" step="50"></label>` : ''}
           ${e.type === 'traflight' ? `<label title="${tr('当前点亮的信号，3D 里点击灯杆也可切换', 'Currently lit signal; also cycles by clicking the pole in 3D')}">${tr('当前信号', 'Signal')}<select id="exSig">${[['red', tr('红灯 · 停', 'Red · stop')], ['green', tr('绿灯 · 行', 'Green · go')], ['yellow', tr('黄灯 · 注意', 'Yellow · caution')]].map(([v, t]) => `<option value="${v}" ${(e.sig || 'red') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
             <label class="chk"><input type="checkbox" id="exTAuto" ${e.auto !== false ? 'checked' : ''}> ${tr('自动轮播（每 4 秒切换）', 'Auto cycle every 4s')}</label>` : ''}
@@ -12506,8 +12506,8 @@
         if (e.type === 'equip') rows += `<label>${tr('厚度', 'Thickness')} (mm)<input type="number" id="exT" value="${Math.round(e.thick ?? 150)}" min="60" max="600" step="10"></label><label>${tr('高度', 'Height')} (mm)<input type="number" id="exH" value="${Math.round(e.h ?? 800)}" min="200" max="4000" step="50"></label><label>${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" min="-500" max="12000" step="50"></label>`;
         if (e.type === 'fuelCanopy') rows += `<label>${tr('净高', 'Clear height')} (mm)<input type="number" id="exH" value="${Math.round(e.h ?? 5500)}" min="3000" max="9000" step="50"></label><label>${tr('厚度', 'Thickness')} (mm)<input type="number" id="exT" value="${Math.round(e.thick ?? 350)}" min="100" max="800" step="10"></label><label>${tr('柱距', 'Column spacing')} (mm)<input type="number" id="exC" value="${Math.round(e.col ?? 6000)}" min="2000" max="12000" step="100"></label><label title="${tr('构件底部离地的标高，可为负（沉到地面以下）', 'Bottom level above the floor — negative values sink below floor level')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="50"></label>`;
         if (e.type === 'fuelTank') rows += `<label>${tr('直径', 'Diameter')} (mm)<input type="number" id="exH" value="${Math.round(e.h ?? 1600)}" min="800" max="3000" step="50"></label><label>${tr('容量', 'Capacity')} (L)<input type="number" id="exCap" value="${Math.round(e.cap ?? 30000)}" min="1000" max="100000" step="1000"></label><label title="${tr('罐底离地的标高，埋地时填负值（罐体沉到地面以下）', 'Tank bottom level above the floor — enter a negative value to bury it below grade')}">${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 0)}" step="50"></label><label class="chk"><input type="checkbox" id="exLidOpen" ${e.lidOpen ? 'checked' : ''}> ${tr('人孔盖开启（3D 点击井盖 / 漫游 E 也可切换）', 'Manhole cover open (click lid in 3D / E in walk)')}</label>`;
-        if (['solar', 'equip', 'ac', 'fuelCanopy', 'fuelTank'].includes(e.type)) rows += `<label title="${tr('构件朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Facing — with the item selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('转向', 'Angle')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>`;
-        if (e.type === 'solar') rows += `<label title="${tr('集热板倾角（默认约 26°）', 'Collector tilt (default ≈26°)')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch ?? 26)}" min="-360" max="375" step="15"></label>`;
+        if (['solar', 'equip', 'ac', 'fuelCanopy', 'fuelTank'].includes(e.type)) rows += `<label title="${tr('构件朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Facing — with the item selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="exRot" value="${Math.round(e.rot || 0)}" min="-360" max="375" step="15"></label>`;
+        if (e.type === 'solar') rows += `<label title="${tr('集热板倾角（默认约 26°）', 'Collector tilt (default ≈26°)')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch ?? 26)}" min="-360" max="375" step="15"></label>`;
       }
       if (EXTRA_COLOR_TYPES.includes(e.type)) rows += `<label title="${tr('单独颜色：拖动选色时 2D 俯视与 3D 模型实时同步换色，松手进撤销历史', 'Custom colour: dragging the picker updates the 2D plan and 3D model live; release to add an undo step')}">${tr('颜色', 'Colour')}<input type="color" id="exColor" value="${e.color || exColorDefault(e)}"></label>`;
       const tip = isSecurity(e.type) ? (isCamType(e.type) ? tr('摄像头点击放置，支持吸顶 / 吊装 / 壁装 / 立杆四种安装方式（壁装 / 立杆时此处为镜头中心高度，吸顶 / 吊装为吸顶盘标高，吊装另可改吊杆长）。2D 画镜头 + 视场扇形并带安装标记，3D 按类型生成半球 / 球形云台 / 枪型模型与对应支架。把它加到录像机后，3D 里会以它的视角实时取景（可见人、动物、门、电梯运行）。安装方式 / 高度 / 朝向 / 视场角均可改。', 'Camera: click to place; ceiling / pendant / wall / pole mounts (wall & pole use lens-center height, ceiling & pendant use the plate level, pendant adds a drop-rod length). 2D shows lens + view cone with mount marks, 3D builds dome / PTZ / bullet model with matching bracket. Add it to an NVR and the 3D feed renders live from its viewpoint. Edit mount / height / angle / FOV.')
@@ -13415,7 +13415,7 @@
     <div class="form">
       ${nameField(b, tr('阳台', 'Balcony') + ' ' + objNo(state.balconies, b))}
       <label>${tr('宽度', 'Width')} (mm)<input type="number" id="bcW" value="${Math.round(b.w || 0)}" min="300" max="20000" step="10"></label>
-      <label>${tr('进深', 'Depth')} (mm)<input type="number" id="bcD" value="${Math.round(b.d || 0)}" min="300" max="20000" step="10"></label>
+      <label>${tr('长度', 'Length')} (mm)<input type="number" id="bcD" value="${Math.round(b.d || 0)}" min="300" max="20000" step="10"></label>
       <label>${tr('厚度', 'Thickness')} (mm)<input type="number" id="bcT" value="${Math.round(b.thick ?? 120)}" min="60" max="600" step="10"></label>
       <label>${tr('底标高', 'Base level')} (mm)<input type="number" id="bcZ" value="${Math.round(b.z ?? 0)}" step="50"></label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="bcH" value="${Math.round(b.rh ?? 900)}" min="200" max="2000" step="50"></label>
@@ -13650,7 +13650,7 @@
       roof: [['w', tr('宽', 'Width'), 500, 30000, 50], ['d', tr('进深', 'Depth'), 500, 30000, 50], ['rise', tr('起坡高', 'Rise'), 100, 5000, 50], ['overhang', tr('挑檐', 'Overhang'), 0, 3000, 50], ['hz', tr('檐口标高', 'Eave level'), 0, 10000, 50]],
       pergola: [['w', tr('宽', 'Width'), 500, 30000, 50], ['d', tr('进深', 'Depth'), 500, 30000, 50], ['h', tr('底标高', 'Base level'), 1800, 6000, 50], ['post', tr('柱截面', 'Post size'), 80, 400, 10]],
       deck: [['w', tr('宽', 'Width'), 500, 30000, 50], ['d', tr('进深', 'Depth'), 500, 30000, 50], ['thick', tr('厚度', 'Thickness'), 50, 400, 10], ['z', tr('板底标高', 'Bottom level'), -2000, 10000, 50]],
-      pool: [['w', tr('宽', 'Width'), 500, 30000, 50], ['d', tr('进深', 'Depth'), 500, 30000, 50], ['depth', tr('水深', 'Depth'), 400, 3000, 50], ['coping', tr('池边石宽', 'Coping width'), 100, 800, 25]]
+      pool: [['w', tr('宽', 'Width'), 500, 30000, 50], ['d', tr('长度', 'Length'), 500, 30000, 50], ['depth', tr('水深', 'Depth'), 400, 3000, 50], ['coping', tr('池边石宽', 'Coping width'), 100, 800, 25]]
     };
     const outArr = (kind, st = state) => ({ roof: st.roofs, pergola: st.pergolas, deck: st.decks, pool: st.pools }[kind] || []);
     const OUT_COLOR_DEFS = { roof: '#8a6a58', pergola: '#8d7355', deck: '#8d7355', pool: '#5fb3c8' };   // 户外构件颜色选择器默认值（未设色时保持原外观）
@@ -13659,7 +13659,7 @@
       const note = kind === 'roof' ? tr('双坡沿短边起脊，单坡从一侧檐口向另一侧升高；挑檐向四周外扩。', 'Gable: ridge along the short side; shed: rises from one eave to the other. Overhang extends on all sides.')
         : kind === 'pergola' ? tr('柱按约 2.4m 间距自动排布，纵向梁 + 横向椽条，不遮挡下方使用。', 'Posts every ~2.4 m, with lengthwise beams and cross rafters, open underneath.')
           : kind === 'deck' ? tr('落地区域铺木板带板缝，板底标高 0 表示落地；抬高时自动出侧板。', 'Planked platform with seams; bottom 0 = on the floor, otherwise side boards are generated.')
-            : tr('泳池下沉生成池体、内壁、水面与池边石，池边石宽度受池宽 / 池深限制。', 'Sunken basin with walls, water surface and coping; coping is limited by pool size.');
+            : tr('泳池下沉生成池体、内壁、水面与池边石，池边石宽度受池宽 / 池长限制。', 'Sunken basin with walls, water surface and coping; coping is limited by pool size.');
       return `<section><h3>${N}</h3>
     ${kind === 'roof' ? `<div class="form"><label>${tr('形式', 'Type')}<select id="odType">
       <option value="gable" ${it.type !== 'shed' && it.type !== 'hip' ? 'selected' : ''}>${tr('双坡', 'Gable')}</option>
@@ -14393,7 +14393,7 @@
       <label>${tr('深', 'Depth')} (mm)<input type="number" id="fD" value="${f.d}" min="50" step="10"></label>
       <label>${tr('中心', 'Center')} X (mm)<input type="number" id="fX" value="${Math.round(f.cx)}" step="10"></label>
       <label>${tr('中心', 'Center')} Y (mm)<input type="number" id="fY" value="${Math.round(f.cy)}" step="10"></label>
-      <label>${tr('转向', 'Turn')} (°)<input type="number" id="fR" value="${f.rot}" min="-360" max="375" step="15"></label>
+      <label>${tr('旋转角', 'Rotation')} (°)<input type="number" id="fR" value="${f.rot}" min="-360" max="375" step="15"></label>
       <label>${tr('颜色', 'Color')}<input type="color" id="fC" value="${f.color}"></label>
     </div>
     <div class="muted" style="margin-top:8px">${tr('占地面积', 'Footprint')} ${fmt(f.w * f.d / 1e6)} m²</div>
@@ -14892,8 +14892,8 @@
       if (isWall) fields.push(`<label title="${tr('面板中心沿墙到墙起点的距离（0 到墙长）', 'Distance from wall start along the wall (0 to wall length)')}">${tr('沿墙位置', 'Along wall')} (mm)<input type="number" id="lC" value="${Math.round(l.c ?? 0)}" min="0" max="${Math.max(0, Math.round(wL))}" step="10"></label>`);
       if (!isPassive) fields.push(`<label>${tr('初始为开', 'Starts on')}<select id="lOn"><option value="1" ${l.on !== false ? 'selected' : ''}>${tr('开', 'On')}</option><option value="0" ${l.on === false ? 'selected' : ''}>${tr('关', 'Off')}</option></select></label>`);
       if (!isWall) fields.push(`<label>X (mm)<input type="number" id="lX" value="${Math.round(l.x)}" step="10"></label>`, `<label>Y (mm)<input type="number" id="lY" value="${Math.round(l.y)}" step="10"></label>`);
-      if (!isWall && !isPassive && !isAnySw) fields.push(`<label title="${tr('灯体水平朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Fixture heading — with it selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('转向', 'Angle')} (°)<input type="number" id="lRot" value="${Math.round(l.rot || 0)}" min="-360" max="375" step="15"></label>`);
-      if (!isWall && ['spot', 'down', 'ceil', 'chandelier'].includes(l.type)) fields.push(`<label title="${tr('灯头俯仰角（0 = 垂直向下、正 = 偏向外侧、负 = 反向）', 'Head pitch (0 = straight down, positive = tilt outward, negative = inward)')}">${tr('俯仰', 'Pitch')} (°)<input type="number" id="lPitch" value="${Math.round(l.pitch || 0)}" min="-360" max="375" step="15"></label>`);
+      if (!isWall && !isPassive && !isAnySw) fields.push(`<label title="${tr('灯体水平朝向；选中后按 R 键每次转 90°（Shift 反向）', 'Fixture heading — with it selected, press R to rotate 90° at a step (Shift reverses)')}">${tr('旋转角', 'Rotation')} (°)<input type="number" id="lRot" value="${Math.round(l.rot || 0)}" min="-360" max="375" step="15"></label>`);
+      if (!isWall && ['spot', 'down', 'ceil', 'chandelier'].includes(l.type)) fields.push(`<label title="${tr('灯头俯仰角（0 = 垂直向下、正 = 偏向外侧、负 = 反向）', 'Head pitch (0 = straight down, positive = tilt outward, negative = inward)')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="lPitch" value="${Math.round(l.pitch || 0)}" min="-360" max="375" step="15"></label>`);
       if (isAnySw) {                                    // 控制方式 + 控制半径同行（各占一列），在灯具列表上方
         fields.push(`<label title="${tr('按半径：控制半径内的灯；指定灯具：只控制下面勾选的灯', 'By radius: lamps within range; Selected lamps: only the checked lamps below')}">${tr('控制方式', 'Control mode')}<select id="lMode"><option value="radius" ${listMode ? '' : 'selected'}>${tr('按半径', 'By radius')}</option><option value="list" ${listMode ? 'selected' : ''}>${tr('指定灯具', 'Selected lamps')}</option></select></label>`);
         if (!listMode) fields.push(`<label title="${tr('3D 里点这个开关时，这个范围内的灯一起开 / 关', 'Clicking this switch in 3D toggles lamps within this radius')}">${tr('半径', 'Radius')} (mm)<input type="number" id="lR" value="${Math.round(l.r ?? 6000)}" min="1000" max="10000" step="100"></label>`);
@@ -15073,14 +15073,13 @@
     }
 
     function rampPanel(s) {
-      const dirs = [[0, tr('向右 (+X)', '+X')], [90, tr('向上 (+Y)', '+Y')], [180, tr('向左 (-X)', '−X')], [270, tr('向下 (-Y)', '−Y')]];
       const rise = Math.round(s.rise ?? 600), deg = (Math.atan2(rise, Math.max(1, s.len)) * 180 / Math.PI).toFixed(1);
       return `<section><h3>${tr('坡道', 'Ramp')}</h3>
     <div class="form">
       ${nameField(s, tr('坡道', 'Ramp') + ' ' + objNo(state.stairs, s, 'type'))}
       <label>${tr('宽度', 'Width')} (mm)<input type="number" id="sW" value="${Math.round(s.w)}" min="600" max="4000" step="50"></label>
       <label>${tr('长度', 'Length')} (mm)<input type="number" id="sLen" value="${Math.round(s.len)}" min="800" max="12000" step="50"></label>
-      <label>${tr('上行方向', 'Ascend')}<select id="sDir">${dirs.map(([v, t]) => `<option value="${v}" ${s.dir === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>${tr('旋转角', 'Rotation')} (°)<input type="number" id="sDir" value="${Math.round(s.dir || 0)}" min="-360" max="375" step="15"></label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="sRise" value="${rise}" min="50" max="6000" step="10"></label>
       <label class="chk full"><input type="checkbox" id="sRail" ${s.rail ? 'checked' : ''}> ${tr('两侧无障碍扶手（坡面起 900 高）', 'Accessible handrails both sides (900 high from deck)')}</label>
       <label>X (mm)<input type="number" id="sX" value="${Math.round(s.x)}" step="10"></label>
@@ -15091,14 +15090,13 @@
     <div class="actions"><button class="btn danger" id="aDel">${tr('删除', 'Delete')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
     }
     function ladderPanel(s) {                                // 梯子属性面板（宽 / 高 / 方向 / 位置）
-      const dirs = [[0, tr('向右 (+X)', '+X')], [90, tr('向上 (+Y)', '+Y')], [180, tr('向左 (-X)', '−X')], [270, tr('向下 (-Y)', '−Y')]];
       const h = Math.round(s.h ?? 3000), n = Math.max(3, Math.round(h / 300));
       return `<section><h3>${tr('梯子', 'Ladder')}</h3>
     <div class="form">
       ${nameField(s, tr('梯子', 'Ladder') + ' ' + objNo(state.stairs, s, 'type'))}
       <label>${tr('宽度', 'Width')} (mm)<input type="number" id="sW" value="${Math.round(s.w)}" min="300" max="1200" step="50"></label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="sH" value="${h}" min="800" max="6000" step="50"></label>
-      <label>${tr('面朝方向', 'Facing')}<select id="sDir">${dirs.map(([v, t]) => `<option value="${v}" ${s.dir === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>${tr('旋转角', 'Rotation')} (°)<input type="number" id="sDir" value="${Math.round(s.dir || 0)}" min="-360" max="375" step="15"></label>
       <label>X (mm)<input type="number" id="sX" value="${Math.round(s.x)}" step="10"></label>
       <label>Y (mm)<input type="number" id="sY" value="${Math.round(s.y)}" step="10"></label>
     </div>
@@ -15106,7 +15104,6 @@
     <div class="actions"><button class="btn danger" id="aDel">${tr('删除', 'Delete')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
     }
     function escPanel(s) {                                   // 自动扶梯属性面板（仿坡道，梯面自带裙板扶手，无扶手开关）
-      const dirs = [[0, tr('向右 (+X)', '+X')], [90, tr('向上 (+Y)', '+Y')], [180, tr('向左 (-X)', '−X')], [270, tr('向下 (-Y)', '−Y')]];
       const rise = Math.round(s.rise ?? 2400), deg = (Math.atan2(rise, Math.max(1, s.len)) * 180 / Math.PI).toFixed(1);
       const bidir = s.runs === 'B' || s.runs === 'X';         // 双向扶梯（并排 / 交叉）：两跑一上一下，端部平台可开关
       return `<section><h3>${tr('自动扶梯', 'Escalator')}</h3>
@@ -15122,7 +15119,7 @@
       <label class="chk full"><input type="checkbox" id="sRailLand" ${(s.railLand !== false) ? 'checked' : ''} ${s.land === false ? 'disabled' : ''}> ${tr('平台围栏（平台四周悬空边）', 'Landing balustrade')}</label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="sFenceH" value="${Math.round(s.fenceH ?? 1200)}" min="400" max="1200" step="50"></label>
       <label class="full">${tr('围栏方向', 'Fence sides')}<select id="sFenceSide" ${s.land === false || s.railLand === false ? 'disabled' : ''}>${[['all', tr('四周（外端 + 两侧）', 'All sides')], ['end', tr('仅外端', 'Outer end only')], ['sides', tr('仅两侧', 'Two sides only')]].map(([v, t]) => `<option value="${v}" ${(s.fenceSide || 'all') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label>${tr('上行方向', 'Ascend')}<select id="sDir">${dirs.map(([v, t]) => `<option value="${v}" ${s.dir === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>${tr('旋转角', 'Rotation')} (°)<input type="number" id="sDir" value="${Math.round(s.dir || 0)}" min="-360" max="375" step="15"></label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="sRise" value="${rise}" min="800" max="6000" step="10"></label>
       <label class="full">${tr('扶手材质', 'Handrail material')}<select id="sHandMat">${[['black', tr('黑色橡胶', 'Black rubber')], ['steel', tr('不锈钢', 'Stainless steel')], ['wood', tr('木纹', 'Wood')]].map(([v, t]) => `<option value="${v}" ${(s.handMat || 'black') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="full">${tr('围挡材质', 'Balustrade material')}<select id="sPanelMat">${[['glass', tr('玻璃（半透明）', 'Glass (translucent)')], ['steel', tr('不锈钢板', 'Stainless steel')], ['wood', tr('木板', 'Wood')]].map(([v, t]) => `<option value="${v}" ${(s.panelMat || 'glass') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -15137,7 +15134,6 @@
     <div class="actions"><button class="btn danger" id="aDel">${tr('删除', 'Delete')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
     }
     function stepsPanel(s) {
-      const dirs = [[0, tr('向右 (+X)', '+X')], [90, tr('向上 (+Y)', '+Y')], [180, tr('向左 (-X)', '−X')], [270, tr('向下 (-Y)', '−Y')]];
       const n = Math.max(1, Math.round(s.steps || 3)), rise = Math.round(s.rise ?? 450);
       return `<section><h3>${tr('台阶', 'Steps')}</h3>
     <div class="form">
@@ -15146,7 +15142,7 @@
       <label>${tr('长度', 'Length')} (mm)<input type="number" id="sLen" value="${Math.round(s.len)}" min="300" max="6000" step="50"></label>
       <label>${tr('级数', 'Steps')}<input type="number" id="sSteps" value="${n}" min="1" max="20" step="1"></label>
       <label>${tr('总爬升', 'Total rise')} (mm)<input type="number" id="sRise" value="${rise}" min="30" max="3000" step="10"></label>
-      <label>${tr('上行方向', 'Ascend')}<select id="sDir">${dirs.map(([v, t]) => `<option value="${v}" ${s.dir === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>${tr('旋转角', 'Rotation')} (°)<input type="number" id="sDir" value="${Math.round(s.dir || 0)}" min="-360" max="375" step="15"></label>
       <label class="chk full"><input type="checkbox" id="sLand2" ${s.land ? 'checked' : ''}> ${tr('带末端平台（宽 × 0.8 梯宽）', 'Top landing (0.8 × width deep)')}</label>
       <label>X (mm)<input type="number" id="sX" value="${Math.round(s.x)}" step="10"></label>
       <label>Y (mm)<input type="number" id="sY" value="${Math.round(s.y)}" step="10"></label>
@@ -15156,7 +15152,6 @@
     <div class="actions"><button class="btn danger" id="aDel">${tr('删除', 'Delete')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
     }
     function spiralPanel(s) {
-      const dirs = [[0, tr('向右 (+X)', '+X')], [90, tr('向上 (+Y)', '+Y')], [180, tr('向左 (-X)', '−X')], [270, tr('向下 (-Y)', '−Y')]];
       const n = Math.max(8, Math.round(s.nStep || Math.max(12, Math.round((s.rise ?? 2800) / 175)))), rise = Math.round(s.rise ?? 2800);
       return `<section><h3>${tr('螺旋楼梯', 'Spiral stair')}</h3>
     <div class="form">
@@ -15165,7 +15160,7 @@
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="spRise" value="${rise}" min="100" max="20000" step="10"></label>
       <label>${tr('级数', 'Steps')}<input type="number" id="spN" value="${n}" min="8" max="48" step="1"></label>
       <label>${tr('转向', 'Turn')}<select id="spCW"><option value="ccw" ${!s.cw ? 'selected' : ''}>${tr('逆时针（俯视）', 'Counter-clockwise')}</option><option value="cw" ${s.cw ? 'selected' : ''}>${tr('顺时针（俯视）', 'Clockwise')}</option></select></label>
-      <label>${tr('上行方向', 'Ascend')}<select id="sDir">${dirs.map(([v, t]) => `<option value="${v}" ${s.dir === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>${tr('旋转角', 'Rotation')} (°)<input type="number" id="sDir" value="${Math.round(s.dir || 0)}" min="-360" max="375" step="15"></label>
       <label>X (mm)<input type="number" id="sX" value="${Math.round(s.x)}" step="10"></label>
       <label>Y (mm)<input type="number" id="sY" value="${Math.round(s.y)}" step="10"></label>
     </div>
@@ -15179,7 +15174,7 @@
       set('spW', (s, v) => s.w = Math.max(1000, Math.min(3000, Math.round(v / 50) * 50)));
       set('spRise', (s, v) => s.rise = Math.max(100, Math.min(20000, Math.round(v / 10) * 10)));
       set('spN', (s, v) => s.nStep = Math.max(8, Math.min(48, Math.round(v))));
-      set('sDir', (s, v) => s.dir = v);
+      set('sDir', (s, v) => s.dir = normF(v));
       set('sX', (s, v) => s.x = Math.round(v / 10) * 10);
       set('sY', (s, v) => s.y = Math.round(v / 10) * 10);
       const cw = $('#spCW');
@@ -15196,7 +15191,7 @@
       set('sLen', (s, v) => s.len = Math.max(300, Math.min(6000, Math.round(v / 50) * 50)));
       set('sSteps', (s, v) => s.steps = Math.max(1, Math.min(20, Math.round(v))));
       set('sRise', (s, v) => s.rise = Math.max(30, Math.min(3000, Math.round(v / 10) * 10)));
-      set('sDir', (s, v) => s.dir = v);
+      set('sDir', (s, v) => s.dir = normF(v));
       set('sX', (s, v) => s.x = Math.round(v / 10) * 10);
       set('sY', (s, v) => s.y = Math.round(v / 10) * 10);
       const ld = $('#sLand2');
@@ -15213,7 +15208,6 @@
       if (s.type === 'ladder') return ladderPanel(s);
       if (s.type === 'steps') return stepsPanel(s);
       if (s.type === 'spiral') return spiralPanel(s);
-      const dirs = [[0, tr('向右 (+X)', '+X')], [90, tr('向上 (+Y)', '+Y')], [180, tr('向左 (-X)', '−X')], [270, tr('向下 (-Y)', '−Y')]];
       const runs = s.runs || 1, stack = !!s.stack, cur = stack ? '3s' : String(runs), lay = stairLayout(s);
       const types = [[1, tr('直跑', 'Straight')], [2, tr('双跑（U 形折返）', 'Double (U-turn)')],
       [3, tr('三跑（三跑并排）', 'Triple (side by side)')], ['3s', tr('正三跑（第三跑叠一跑）', 'Stacked triple')], ['sp', tr('螺旋楼梯', 'Spiral')]];
@@ -15223,7 +15217,7 @@
       <label>${tr('梯型', 'Type')}<select id="sRuns">${types.map(([v, t]) => `<option value="${v}" ${cur === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>${tr('宽度', 'Width')} (mm)<input type="number" id="sW" value="${Math.round(s.w)}" min="600" max="2000" step="50"></label>
       <label>${tr('长度', 'Length')} (mm)<input type="number" id="sLen" value="${Math.round(s.len)}" min="1000" max="9000" step="50"></label>
-      <label>${tr('上行方向', 'Ascend')}<select id="sDir">${dirs.map(([v, t]) => `<option value="${v}" ${s.dir === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>${tr('旋转角', 'Rotation')} (°)<input type="number" id="sDir" value="${Math.round(s.dir || 0)}" min="-360" max="375" step="15"></label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="sRise" value="${Math.round(s.rise ?? 2800)}" min="100" max="20000" step="10"></label>
       <label>X (mm)<input type="number" id="sX" value="${Math.round(s.x)}" step="10"></label>
       <label>Y (mm)<input type="number" id="sY" value="${Math.round(s.y)}" step="10"></label>
@@ -15256,7 +15250,7 @@
       set('sW', (s, v) => s.w = Math.max(600, Math.min(2000, Math.round(v / 50) * 50)));
       set('sLen', (s, v) => s.len = Math.max(1000, Math.min(9000, Math.round(v / 50) * 50)));
       set('sRise', (s, v) => s.rise = Math.max(100, Math.min(20000, Math.round(v / 10) * 10)));
-      set('sDir', (s, v) => s.dir = v);
+      set('sDir', (s, v) => s.dir = normF(v));
       set('sX', (s, v) => s.x = Math.round(v / 10) * 10);
       set('sY', (s, v) => s.y = Math.round(v / 10) * 10);
       const fz = $('#aFlipZ');                                // 左右 / 前后翻转（旋转只能转 4 个方向，镜像做不到）
@@ -15315,7 +15309,7 @@
       set('sW', (s, v) => s.w = Math.max(600, Math.min(4000, Math.round(v / 50) * 50)));
       set('sLen', (s, v) => s.len = Math.max(800, Math.min(12000, Math.round(v / 50) * 50)));
       set('sRise', (s, v) => s.rise = Math.max(50, Math.min(6000, Math.round(v / 10) * 10)));
-      set('sDir', (s, v) => s.dir = v);
+      set('sDir', (s, v) => s.dir = normF(v));
       set('sX', (s, v) => s.x = Math.round(v / 10) * 10);
       set('sY', (s, v) => s.y = Math.round(v / 10) * 10);
       const rl = $('#sRail');
@@ -15331,8 +15325,8 @@
       set('sW', (s, v) => s.w = Math.max(300, Math.min(1200, Math.round(v / 50) * 50)));
       set('sH', (s, v) => s.h = Math.max(800, Math.min(6000, Math.round(v / 50) * 50)));
       set('sDir', (s, v) => {
-        s.dir = v;
-        const st = ladderWallStick(s.x, s.y, v, s.len ?? 600);          // 贴墙梯改方向后自动重新贴合墙面，避免矩形转出墙 / 插进墙里
+        s.dir = normF(v);
+        const st = ladderWallStick(s.x, s.y, s.dir, s.len ?? 600);      // 贴墙梯改方向后自动重新贴合墙面，避免矩形转出墙 / 插进墙里
         if (st) { s.x = st.x; s.y = st.y; }
       });
       set('sX', (s, v) => s.x = Math.round(v / 10) * 10);
@@ -15350,7 +15344,7 @@
       set('sSkirtH', (s, v) => s.skirtH = Math.max(200, Math.min(2000, Math.round(v / 50) * 50)));   // 梯身两侧下护板高度（200~2000，默认 900）
       set('sPlatSkirtH', (s, v) => s.platSkirtH = Math.max(200, Math.min(2000, Math.round(v / 50) * 50)));   // 平台三面下护板及端部衔接板高度（200~2000，默认 900）
       set('sFenceH', (s, v) => s.fenceH = Math.max(400, Math.min(1200, Math.round(v / 50) * 50)));   // 自动扶梯梯段与平台围栏高度（400~1200，默认 1200）
-      set('sDir', (s, v) => s.dir = v);
+      set('sDir', (s, v) => s.dir = normF(v));
       const sl = $('#sLand');                                 // 末端平台开关（默认带，与单跑楼梯一致）
       if (sl) sl.onchange = e => mutate(() => {
         const s = g(); if (!s) return;
@@ -26001,7 +25995,7 @@
         const sd = g.flip ? -1 : 1;                               // 开向：翻转后朝另一侧
         const ang = Math.max(0, Math.min(90, g.ang ?? 30)) * Math.PI / 180;
         const GH = Math.max(1.2, Math.min(3, (g.h ?? 1800) / 1000));
-        const postMat = g.color ? uMat(mat(g.color, { roughness: .85 }), g.id) : mat('#6f5a45', { roughness: .85 }), leafMat = g.color ? uMat(mat(g.color, { roughness: .75 }), g.id) : mat('#8a7257', { roughness: .75 });   // 克隆打标记：选色拖动实时换色（门柱 + 门扇）
+        const postMat = uMat(mat(g.color || '#6f5a45', { roughness: .85 }), g.id), leafMat = uMat(mat(g.color || '#8a7257', { roughness: .75 }), g.id);   // 始终克隆打标记：院门默认无 color，若按 g.color 条件打标记会导致首次选色时 3D 不换色
         const PS = .16, PH = GH + .15;
         [A, B].forEach(P => {
           const post = new THREE.Mesh(new THREE.BoxGeometry(PS, PH, PS), postMat);
