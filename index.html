@@ -9304,6 +9304,14 @@
     });
     setPresetLabel([...PRESET_VEHICLES], 'w', '长度 (mm)', 'Length (mm)');
     setPresetLabel([...PRESET_VEHICLES], 'd', '宽度 (mm)', 'Width (mm)');
+    /* 车辆绘制属性窗口只保留长度 / 宽度 / 高度 / 底标高 / 旋转角；天窗尺寸、玻璃不透明度等造型数值统一在右侧面板编辑 */
+    const PRESET_VEHICLE_BASIC = new Set(['w', 'd', 'h', 'z', 'rot']);
+    PRESET_VEHICLES.forEach(t => {
+      const p = PARK_EXT[t] || {}, def = p.def || {};
+      const details = new Set([...(p.nums || []).map(n => n[0]), ...Object.keys(def).filter(k => typeof def[k] === 'number' && Number.isFinite(def[k]))]);
+      PRESET_VEHICLE_BASIC.forEach(k => details.delete(k));
+      if (details.size) (PRESET_HIDE[t] ||= []).push(...details);
+    });
     setPresetLabel(['facAccessStall', 'facEvStall', 'facEntrySign', 'park'], 'd', '长度 (mm)', 'Length (mm)');
     setPresetLabel(['facGroundArrow'], 'w', '长度 (mm)', 'Length (mm)');
     setPresetLabel(['facGroundArrow'], 'd', '宽度 (mm)', 'Width (mm)');
