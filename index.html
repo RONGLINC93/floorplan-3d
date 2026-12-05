@@ -9086,7 +9086,7 @@
         fixedW: 6000, autoH: true, wl: ['宽度', 'Width'], wmin: 6000, wmax: 6000, hl: ['计算高度', 'Calculated height'], hmin: 4000, hmax: 16000, dl: ['长度', 'Length'], dmin: 3000, dmax: 9000,
         nums: [['n', '车位数', 'Stalls', 4, 10, 1]],
         chks: [['on', '循环运行（属性面板开关）', 'Loop running (property panel toggle)']], def: { n: 10, on: false, st: { 0: true, 2: true, 5: true, 7: true } },
-        tip: ['垂直循环车库：宽度固定 6000mm、长度可改；钢塔 + 闭合链条循环载车板；底层载车板贴地，四周为玻璃隔断、左侧为玻璃自动门，正面出入口敞开并悬挂「限高 2.0m」牌。底部一块板从左侧移到中间，停一下进车，再右移上行；顶部一块板从右侧移到中间，停一下，再左移下行。横移时中间两列停车等待，横移完成才竖向走一格。1 号板在底部中间出入口，可停 4~10 辆；车位层距与入口限高一致（2.0m），塔高由车位数自动算出，属性面板不再显示可编辑高度，避免车顶压到上层载车板。门前数字键盘输入车位号按「取车」，按「停车」自动呼叫最近的空车位，按「结束」复位屏幕并关闭正前方玻璃门，空位或取车板到位后自动开门，设备自动把对应载车板沿轨道转到底部出入口；场景里的真车可驶入底层载车板，下车即完成停放，取车后车辆回到入口可直接开走，不再使用占位假车；循环运行仅由属性面板开关控制（绿灯空闲、黄灯运行），漫游瞄准键盘按 E 同样生效，2D 俯视同步标出已占车位与数量。', 'Rotary parking: width is fixed at 6000 mm (length is editable). Steel tower with pallets on a closed chain loop. The bottom pallet sits flush with the ground, enclosed by glass partitions with a glass sliding door on the left; the front entry is left open, marked with a 2.0 m height-limit sign. At the bottom a pallet shifts from left to center, pauses for entry, then moves right and up; at the top it shifts from right to center, pauses, then moves left and down. The middle columns wait during each horizontal transfer and only shift vertically afterwards. Pallet 1 sits at the bottom-center entry; 4-10 cars. Vertical pitch matches the 2.0 m entry height limit and tower height is derived from the stall count (no editable height field), so roofs never hit the pallet above. Enter a slot on the front keypad and press retrieve, press Park to call the nearest empty slot, press End to reset; drive a real car onto the ground-floor pallet and exit to park, then retrieve it and drive away — no placeholder cars are used. The pallet moves along the track to the entry. The loop is toggled only in the property panel (green idle, amber running). The 2D plan shows occupied pallets and the count.']
+        tip: ['垂直循环车库：宽度固定 6000mm、长度可改；钢塔 + 闭合链条循环载车板；底层载车板贴地，四周为玻璃隔断、左侧为玻璃自动门，正面出入口敞开并悬挂「限高 2.0m」牌。底部一块板从左侧移到中间，停一下进车，再右移上行；顶部一块板从右侧移到中间，停一下，再左移下行。横移时中间两列停车等待，横移完成才竖向走一格。1 号板在底部中间出入口，可停 4~10 辆；车位层距与入口限高一致（2.0m），塔高由车位数自动算出，属性面板不再显示可编辑高度，避免车顶压到上层载车板。门前数字键盘输入车位号按「取车」，按「停车」自动就近呼叫空车位，按「结束」复位屏幕并关闭正前方玻璃门，转板前自动关门、载车板到位后再开门，设备自动比较正转 / 倒转两条路径，把对应载车板沿近路转到底部出入口；场景里的真车可驶入底层载车板，下车即完成停放，取车后车辆回到入口可直接开走，不再使用占位假车；循环运行仅由属性面板开关控制（绿灯空闲、黄灯运行），漫游瞄准键盘按 E 同样生效，2D 俯视同步标出已占车位与数量。', 'Rotary parking: width is fixed at 6000 mm (length is editable). Steel tower with pallets on a closed chain loop. The bottom pallet sits flush with the ground, enclosed by glass partitions with a glass sliding door on the left; the front entry is left open, marked with a 2.0 m height-limit sign. At the bottom a pallet shifts from left to center, pauses for entry, then moves right and up; at the top it shifts from right to center, pauses, then moves left and down. The middle columns wait during each horizontal transfer and only shift vertically afterwards. Pallet 1 sits at the bottom-center entry; 4-10 cars. Vertical pitch matches the 2.0 m entry height limit and tower height is derived from the stall count (no editable height field), so roofs never hit the pallet above. Enter a slot on the front keypad and press retrieve, press Park to call the nearest empty slot, press End to reset; drive a real car onto the ground-floor pallet and exit to park, then retrieve it and drive away — no placeholder cars are used. The front door closes before rotation and reopens when the pallet arrives; forward and reverse paths are both simulated and the shorter one brings the pallet to the entry. The loop is toggled only in the property panel (green idle, amber running). The 2D plan shows occupied pallets and the count.']
       },
       /* ===== 环卫配套 12 件：面板元数据，全部带 on 开关（3D 点击 / 漫游 E） ===== */
       sanSortBin: {
@@ -24451,22 +24451,43 @@
     function rotaryInitWaypoints(n, ix) {                         // 1 底中；2..TR 右列；L0..Lend 左列
       return [0, ...Array.from({ length: ix.right }, (_, i) => 2 + i), ...Array.from({ length: ix.left }, (_, i) => ix.L0 + i)];
     }
-    function rotarySetWp(v, wp) {                                  // 载车板路径点变化后同步缓存：mutate → View3D.sync() 会整场景重建，重建时按缓存恢复板位
+    function rotarySetWp(v, wp) {                                  // 载车板路径点变化后同步缓存并写回方案：mutate → View3D.sync() 会整场景重建，重建时按方案 wp 恢复板位；写回后自动保存，刷新 / 重开不丢
       v.wp = wp.slice(); rotaryWpCache.set(String(v.id), v.wp.slice());
+      const e = (state.extras || []).find(x => String(x.id) === String(v.id));   // 板位持久化到方案数据，刷新后各板停在原位置
+      if (e) { e.wp = v.wp.slice(); markDirty(); scheduleAutoSave(); }
     }
-    function rotaryStageTargets(v, stage) {                        // 横移时中间两列不动，只有顶 / 底换位板移动；竖移时两列各走一格
+    function rotaryStageTargets(v, stage, dir) {                    // dir=-1 倒叙：相位递减 + 竖移反向；与正向共用同一套轨道路径点
       const ix = v.ix, wp = v.wp.slice();
-      if (stage === 0) {                                            // 底左 ⇄ 底中、顶右 ⇄ 顶中；两端都占时交换，避免两块板叠到同一路径点
+      if (dir < 0) {
+        if (stage === 0) {                                          // 倒叙：底中 → 底左、顶中 → 顶右
+          const c = wp.indexOf(0), b = wp.indexOf(ix.BL);
+          if (c >= 0) { wp[c] = ix.BL; if (b >= 0) wp[b] = 0; }
+          const h = wp.indexOf(ix.TC), t = wp.indexOf(ix.TR);
+          if (h >= 0) { wp[h] = ix.TR; if (t >= 0) wp[t] = ix.TC; }
+        } else if (stage === 2) {                                   // 倒叙：底右 → 底中、顶左 → 顶中
+          const r = wp.indexOf(1), b = wp.indexOf(0);
+          if (r >= 0) { wp[r] = 0; if (b >= 0) wp[b] = 1; }
+          const l = wp.indexOf(ix.TL), t = wp.indexOf(ix.TC);
+          if (l >= 0) { wp[l] = ix.TC; if (t >= 0) wp[t] = ix.TL; }
+        } else if (stage === 3) {                                   // 倒叙：右列下行一格、左列上行一格
+          for (let i = 0; i < wp.length; i++) {
+            if (wp[i] > 1 && wp[i] <= ix.TR) wp[i]--;
+            else if (wp[i] > ix.TL && wp[i] <= ix.BL) wp[i]--;
+          }
+        }
+        return wp;
+      }
+      if (stage === 0) {                                            // 正转：底左 ⇄ 底中、顶右 ⇄ 顶中；两端都占时交换，避免两块板叠到同一路径点
         const b = wp.indexOf(ix.BL), c = wp.indexOf(0);
         if (b >= 0) { wp[b] = 0; if (c >= 0) wp[c] = ix.BL; }
         const t = wp.indexOf(ix.TR), h = wp.indexOf(ix.TC);
         if (t >= 0) { wp[t] = ix.TC; if (h >= 0) wp[h] = ix.TR; }
-      } else if (stage === 2) {                                     // 底中 ⇄ 底右、顶中 ⇄ 顶左
+      } else if (stage === 2) {                                     // 正转：底中 ⇄ 底右、顶中 ⇄ 顶左
         const b = wp.indexOf(0), r = wp.indexOf(1);
         if (b >= 0) { wp[b] = 1; if (r >= 0) wp[r] = 0; }
         const t = wp.indexOf(ix.TC), l = wp.indexOf(ix.TL);
         if (t >= 0) { wp[t] = ix.TL; if (l >= 0) wp[l] = ix.TC; }
-      } else if (stage === 3) {                                     // 右列上行一格、左列下行一格
+      } else if (stage === 3) {                                     // 正转：右列上行一格、左列下行一格
         for (let i = 0; i < wp.length; i++) {
           if (wp[i] >= 1 && wp[i] < ix.TR) wp[i]++;
           else if (wp[i] >= ix.TL && wp[i] < ix.BL) wp[i]++;
@@ -24474,11 +24495,21 @@
       }
       return wp;
     }
-    function rotaryStageStart(v, stage) {
+    function rotaryStageStart(v, stage, dir) {
       v.stage = stage; v.t = 0; v.dur = ROT_STAGE_DUR[stage];
-      v.fromWp = v.wp.slice(); v.toWp = rotaryStageTargets(v, stage);
+      v.fromWp = v.wp.slice(); v.toWp = rotaryStageTargets(v, stage, dir);
       v.fromPos = v.fromWp.map(w => rotaryWaypointPos(v.rX, v.baseY, v.topY, w, v.pitch, v.ix));
       v.toPos = v.toWp.map(w => rotaryWaypointPos(v.rX, v.baseY, v.topY, w, v.pitch, v.ix));
+    }
+    function rotaryPathToEntry(v, idx, dir) {                      // 按指定方向模拟到入口的阶段序列；不可达返回 null（正 / 反各模拟一次即可就近呼叫）
+      const stages = [];
+      let wp = v.wp.slice(), stage = v.stage, guard = 0;
+      while (wp[idx] !== 0 && guard++ < 64) {                      // 一整圈最多 37 个阶段（10 车位），留足余量才能算准正 / 反两条路径
+        const toWp = rotaryStageTargets({ wp, ix: v.ix }, stage, dir);
+        stages.push({ stage, fromWp: wp.slice(), toWp });
+        wp = toWp; stage = (stage + (dir > 0 ? 1 : 3)) % 4;
+      }
+      return wp[idx] === 0 ? stages : null;
     }
     function rotaryStageFrames(v, fromWp, toWp) {                  // 把一组路径点换成插值用的坐标
       const at = w => rotaryWaypointPos(v.rX, v.baseY, v.topY, w, v.pitch, v.ix);
@@ -24568,16 +24599,10 @@
         if (c.obb) { c.obb.x = grp.position.x; c.obb.z = grp.position.z; c.obb.a = a; }
       });
     }
-    function releaseRotaryCar(garage, slot) {                     // 取车完成：解除绑定，把真车留在底层板上供继续驾驶
+    function releaseRotaryCar(garage, slot) {                     // 取车完成：只释放车位占用，车继续绑定载车板随轨道走，直到上车 / 驶离才真正解绑
       const carId = garage.carAt?.[String(slot)];
-      delete garage.carAt?.[String(slot)];
-      if (garage.st) delete garage.st[String(slot)];                  // 占用状态也在这里释放，转板动画期间仍显示为占用，不会被误判为空位
       if (!carId) { markDirty(); if (typeof renderExtras2 === 'function') renderExtras2(); return; }
-      const v = rotaryVisuals.get(String(garage.id)), pos = rotarySlotWorld(v, +slot), rot = rotaryCarRot(garage);
-      const car = (state.extras || []).find(x => String(x.id) === String(carId));
-      if (car) mutateLive3D(() => { car.x = Math.round(pos.x * 1000 + OX); car.y = Math.round(pos.z * 1000 + OY); car.rot = rot; });
-      const grp = rotaryCarGroup(carId);
-      if (grp && pos) { grp.position.set(pos.x, pos.y + .04, pos.z); grp.rotation.y = -rot * Math.PI / 180; grp.updateMatrixWorld(true); if (car) syncRotaryCarCollider(car, grp, rot); }
+      if (garage.st) delete garage.st[String(slot)];                  // 车位不再算占用，但 carAt 保留：重新取车时车仍贴着板，不会脱离悬空
       markDirty(); if (typeof renderExtras2 === 'function') renderExtras2();
     }
     function syncRotaryParkedCars() {                             // 已停放的真车随载车板逐帧走轨道，碰撞体同步跟随
@@ -24625,7 +24650,8 @@
       }
       return top;
     }
-    function rotaryMoveToEntry(id, slot, on, done) {              // 共用：按轨道阶段把目标载车板转到底部入口
+    function rotaryMoveToEntry(id, slot, on, done) {              // 共用：按轨道阶段把目标载车板转到底部入口（正 / 反双向模拟，自动走近路）
+      setRotaryFrontDoor(id, false);                              // 转板前先关正面门，旋转期间人 / 车不得进入轨道区域
       const v = rotaryVisuals.get(String(id)); if (!v) { done?.(false); return false; }
       const idx = +slot;
       if (!Number.isInteger(idx) || idx < 0 || idx >= v.pallets.length) { done?.(false); return false; }
@@ -24636,19 +24662,15 @@
         old.v.pallets.forEach((q, j) => { const b = old.toPos[j]; q.holder.position.set(b[0], b[1], 0); });
         rotaryOps.splice(busy, 1);
       }
-      const stages = [];
-      let wp = v.wp.slice(), stage = v.stage, guard = 0;   // 必须从当前阶段继续：跳过 stage0 会让右列顶端没让位，stage3 时两块板叠到同一路径点
-      while (wp[idx] !== 0 && guard++ < 24) {
-        const toWp = rotaryStageTargets({ wp, ix: v.ix }, stage);
-        stages.push({ stage, fromWp: wp.slice(), toWp });
-        wp = toWp; stage = (stage + 1) % 4;
-      }
+      const fwd = rotaryPathToEntry(v, idx, 1), rev = rotaryPathToEntry(v, idx, -1);   // 必须从当前阶段 / 板位模拟；正反转各算一次，阶段少的就是近路
+      if (!fwd && !rev) { done?.(false); return false; }
+      const stages = rev && (!fwd || rev.length < fwd.length) ? rev : (fwd || []);
       if (stages.length) {
         const first = stages[0], frames = rotaryStageFrames(v, first.fromWp, first.toWp);
         rotaryOps.push({ id, slot: idx, v, stages, si: 0, t: 0,
           fromWp: first.fromWp, toWp: first.toWp, ...frames, dur: ROT_STAGE_DUR[first.stage], onDone: done });
       } else {
-        rotarySetWp(v, wp); rotaryStageStart(v, 0);
+        rotarySetWp(v, v.wp); rotaryStageStart(v, 0);
         done?.(true);
       }
       return true;
@@ -24670,8 +24692,8 @@
         let best = -1, bestSteps = Infinity;
         for (let i = 0; i < v.pallets.length; i++) {
           if (e.st?.[String(i)] === true || e.carAt?.[String(i)] != null) continue;  // 取车中的车位仍算占用，不能呼叫
-          let wp = v.wp.slice(), stage = v.stage, steps = 0, guard = 0;
-          while (wp[i] !== 0 && guard++ < 24) { wp = rotaryStageTargets({ wp, ix: v.ix }, stage); stage = (stage + 1) % 4; steps++; }
+          const f = rotaryPathToEntry(v, i, 1), r = rotaryPathToEntry(v, i, -1);
+          const steps = Math.min(f ? f.length : Infinity, r ? r.length : Infinity);   // 正转 / 倒转两条路径取近的
           if (steps < bestSteps) { bestSteps = steps; best = i; }   // 同距离取编号小的，尽量减少等待
         }
         if (best < 0) {
@@ -26711,7 +26733,8 @@
           });
           const rotor = new THREE.Group(); rotor.position.y = cy; grp.add(rotor);
           const savedWp = rotaryWpCache.get(String(e.id));
-          const waypoints = Array.isArray(savedWp) && savedWp.length === n && savedWp.every(w => Number.isInteger(w)) ? savedWp.slice() : rotaryInitWaypoints(n, ix);
+          const wpOK = a => Array.isArray(a) && a.length === n && a.every(w => Number.isInteger(w) && w >= 0 && w <= ix.BL) && new Set(a).size === n;
+          const waypoints = wpOK(e.wp) ? e.wp.slice() : wpOK(savedWp) ? savedWp.slice() : rotaryInitWaypoints(n, ix);   // 方案里存的板位优先，刷新后各车位停到原位置
           const pos0 = waypoints.map(w => rotaryWaypointPos(rX, baseY, topY, w, pitch, ix));
           const rv = { id: e.id, rotor, pallets: [], lamp: null, angle: 0, rX, ix, baseY, topY, pitch, wp: waypoints, fromWp: waypoints.slice(), toWp: waypoints.slice(), fromPos: pos0, toPos: pos0.map(p => p.slice()), stage: 0, t: 0, dur: .9, cw: Math.max(1.2, pw - .3), dep: Math.max(1.8, pd - .3) };
           const plateM = mat('#b9c0c6', { metalness: .3, roughness: .6 }), railM = mat('#5c6871', { metalness: .4, roughness: .55 });
@@ -34109,6 +34132,8 @@
         if (rotaryBusy.has(v)) return;
         const e = (state.extras || []).find(x => String(x.id) === String(v.id));
         if (e?.on !== true) return;
+        const fd = rotarySideDoors.find(x => x.kind === 'frontLift' && String(x.id) === String(v.id));
+        if (fd && fd.target !== 0) setRotaryFrontDoor(v.id, false);   // 连续循环运行时正面门保持关闭
         v.t += dt;
         if (v.t >= v.dur) { rotarySetWp(v, v.toWp); rotaryStageStart(v, (v.stage + 1) % 4); }
         rotaryAngleApply(v, Math.min(1, v.t / v.dur));
