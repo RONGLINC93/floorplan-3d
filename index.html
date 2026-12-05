@@ -4783,7 +4783,7 @@
               title="升降横移车库：点击放置；3D 为钢架 + 多层载车板，正面敞开进车（用朝向对准车道），层数 / 列数可设，点一格载车板可存 / 取车（漫游按 E），2D 画层 × 列网格、车形与进车方向"
               data-en-title="Stack parking: steel frame with multi-level pallets, open front for driving in; set levels and stalls, click a pallet to park or take a car"
               data-en="Stack parking"><i data-lucide="layers"></i>升降横移车库</button>
-            <button class="btn chip" data-dt="facRotaryPark" title="垂直循环车库：点击放置；塔式链条循环停车，4~30 个载车板，宽 6000mm / 长 8000mm 固定，高度由车位数自动计算、不提供手填；底层板贴地、四周玻璃隔断、左侧玻璃自动门、正面敞开并设 2.0m 限高牌；底部左移进中间停一下进车，再右移上行，顶部右移进中间停一下，再左移下行；中间两列在横移时停住等待，门前数字键盘输入车位号取车、一键呼叫空车位、按结束复位，正前方玻璃门随之开合（结束关门、到位开门）；真车可驶入底层载车板停放，取车后直接开走，存 / 取车请用门前数字键盘，循环运行由属性面板开关控制"
+            <button class="btn chip" data-dt="facRotaryPark" title="垂直循环车库：点击放置；塔式链条循环停车，4~30 个载车板，宽 6000mm / 长 8000mm 固定，高度由车位数自动计算、不提供手填；底层板贴基座顶面、四周玻璃隔断、左侧玻璃自动门、正面敞开并设 2.0m 限高牌（板间净高 2.5m）；底部左移进中间停一下进车，再右移上行，顶部右移进中间停一下，再左移下行；中间两列在横移时停住等待，门前数字键盘输入车位号取车、一键呼叫空车位、按结束复位，正前方玻璃门随之开合（结束关门、到位开门）；真车可驶入底层载车板停放，取车后直接开走，存 / 取车请用门前数字键盘，循环运行由属性面板开关控制"
               data-en-title="Rotary parking: tower with 4-30 pallets, width 6000 mm and length 8000 mm fixed — bottom shifts left to center and pauses for entry, then right and up; top shifts right to center, pauses, then left and down; enter a slot on the keypad to retrieve, call the nearest empty slot, press End to reset; drive a real car onto the ground-floor pallet to park and drive it away after retrieval; use the front keypad to call or retrieve a slot, loop is toggled in the property panel"
               data-en="Rotary parking"><i data-lucide="building-2"></i>垂直循环车库</button>
           </div>
@@ -9083,10 +9083,10 @@
         tip: ['升降横移立体车库：钢结构 + 多层载车板，层数 / 列数可设；正面敞开进车（朝向 0° 时朝画面下方，用「朝向」把进车口转到车道一侧），点一格载车板可存 / 取车（上层板降到地面换车再升回），漫游按 E 同样生效；加层数时记得同步加大总高（每层约 1.8m）。', 'Stack parking: steel frame with multi-level pallets; the front (entry) side is open — rotate it towards the aisle. Click a pallet to park / take a car (upper pallets lower to the ground and back). Raise the total height when adding levels (about 1.8 m per level).']
       },
       facRotaryPark: {
-        fixedW: 6000, fixedD: 8000, autoH: true, wl: ['宽度', 'Width'], wmin: 6000, wmax: 6000, hl: ['计算高度', 'Calculated height'], hmin: 4000, hmax: 40000, dl: ['长度', 'Length'], dmin: 8000, dmax: 8000,
+        fixedW: 6000, fixedD: 8000, autoH: true, wl: ['宽度', 'Width'], wmin: 6000, wmax: 6000, hl: ['计算高度', 'Calculated height'], hmin: 4000, hmax: 50000, dl: ['长度', 'Length'], dmin: 8000, dmax: 8000,
         nums: [['n', '车位数', 'Stalls', 4, 30, 1]],
         chks: [['on', '循环运行（属性面板开关）', 'Loop running (property panel toggle)']], def: { n: 10, on: false, st: { 0: true, 2: true, 5: true, 7: true } },
-        tip: ['垂直循环车库：宽 6000mm / 长 8000mm 固定，载车板随库深加长；钢塔 + 闭合链条循环载车板；底层载车板贴地，四周为玻璃隔断、左侧为玻璃自动门，正面出入口敞开并悬挂「限高 2.0m」牌。底部一块板从左侧移到中间，停一下进车，再右移上行；顶部一块板从右侧移到中间，停一下，再左移下行。横移时中间两列停车等待，横移完成才竖向走一格。1 号板在底部中间出入口，可停 4~30 辆；车位层距与入口限高一致（2.0m），塔高由车位数自动算出，属性面板不再显示可编辑高度，避免车顶压到上层载车板。门前数字键盘输入车位号按「取车」，按「停车」自动就近呼叫空车位，按「结束」复位屏幕并关闭正前方玻璃门，转板前自动关门、载车板到位后再开门，设备自动比较正转 / 倒转两条路径，把对应载车板沿近路转到底部出入口；场景里的真车可驶入底层载车板，下车即完成停放，取车后车辆回到入口可直接开走，不再使用占位假车；循环运行仅由属性面板开关控制（绿灯空闲、黄灯运行），漫游瞄准键盘按 E 同样生效，2D 俯视同步标出已占车位与数量；正面广告牌左侧为广告说明、右侧 LED 实时显示所有车位状态；拱形彩钢顶棚补上纵向瓦缝、横向拱肋、屋脊压条、檐沟和落水管，塔架补柱脚锚栓、节点板与螺栓、背面斜撑、检修爬梯和屋脊通风器，载车板补防滑条、滚轮、底梁、四角反光片、侧护栏和前端停车位式挡轮条，入口补光电感应、侧门感应、急停按钮、排水格栅、警示地贴与防撞柱。', 'Rotary parking: width is fixed at 6000 mm and length at 8000 mm, with pallets spanning the full depth. Steel tower with pallets on a closed chain loop. The bottom pallet sits flush with the ground, enclosed by glass partitions with a glass sliding door on the left; the front entry is left open, marked with a 2.0 m height-limit sign. At the bottom a pallet shifts from left to center, pauses for entry, then moves right and up; at the top it shifts from right to center, pauses, then moves left and down. The middle columns wait during each horizontal transfer and only shift vertically afterwards. Pallet 1 sits at the bottom-center entry; 4-30 cars. Vertical pitch matches the 2.0 m entry height limit and tower height is derived from the stall count (no editable height field), so roofs never hit the pallet above. Enter a slot on the front keypad and press retrieve, press Park to call the nearest empty slot, press End to reset; drive a real car onto the ground-floor pallet and exit to park, then retrieve it and drive away — no placeholder cars are used. The front door closes before rotation and reopens when the pallet arrives; forward and reverse paths are both simulated and the shorter one brings the pallet to the entry. The loop is toggled only in the property panel (green idle, amber running). The 2D plan shows occupied pallets and the count; the front billboard has ad copy on the left and a live LED panel with all slot statuses on the right; the arched steel canopy has panel seams, arch ribs, a ridge cap, gutters and downpipes, while the tower has base plates, gussets, bolts, rear bracing, a service ladder and ridge vents, pallets have anti-slip strips, rollers, under-deck beams, corner reflectors, side guards and a front parking-style wheel stop, and the entry has photo-eye sensors, a side-door sensor, an emergency stop, a drainage grate, a warning mat and bollards.']
+        tip: ['垂直循环车库：宽 6000mm / 长 8000mm 固定，载车板随库深加长；钢塔 + 闭合链条循环载车板；底层载车板贴基座顶面，四周为玻璃隔断、左侧为玻璃自动门，正面出入口敞开并悬挂「限高 2.0m」牌。底部一块板从左侧移到中间，停一下进车，再右移上行；顶部一块板从右侧移到中间，停一下，再左移下行。横移时中间两列停车等待，横移完成才竖向走一格。1 号板在底部中间出入口，可停 4~30 辆；载车板之间净高 2500mm（层距 2580mm，含 80mm 板厚），入口限高 2000mm，为车辆顶部预留 500mm 空间，塔高由车位数自动算出，属性面板不再显示可编辑高度，避免车顶压到上层载车板。门前数字键盘输入车位号按「取车」，按「停车」自动就近呼叫空车位，按「结束」复位屏幕并关闭正前方玻璃门，转板前自动关门、载车板到位后再开门，设备自动比较正转 / 倒转两条路径，把对应载车板沿近路转到底部出入口；场景里的真车可驶入底层载车板，下车即完成停放，取车后车辆回到入口可直接开走，不再使用占位假车；循环运行仅由属性面板开关控制（绿灯空闲、黄灯运行），漫游瞄准键盘按 E 同样生效，2D 俯视同步标出已占车位与数量；正面广告牌左侧为广告说明、右侧 LED 实时显示所有车位状态；拱形彩钢顶棚补上纵向瓦缝、横向拱肋、屋脊压条、檐沟和落水管，塔架补柱脚锚栓、节点板与螺栓、背面斜撑、检修爬梯和屋脊通风器，载车板补防滑条、滚轮、底梁、四角反光片、侧护栏和前端停车位式挡轮条，入口补光电感应、侧门感应、急停按钮、排水格栅、警示地贴与防撞柱；地面再补 P / 箭头导向、柱脚反光条、伸缩缝和嵌入式导向灯，载车板编号带背光与箭头，屋面与设备侧补百叶排风、检修平台、檐口筒灯、侧面线槽和背面工具箱。', 'Rotary parking: width is fixed at 6000 mm and length at 8000 mm, with pallets spanning the full depth. Steel tower with pallets on a closed chain loop. The bottom pallet sits on the base slab, enclosed by glass partitions with a glass sliding door on the left; the front entry is left open, marked with a 2.0 m height-limit sign. At the bottom a pallet shifts from left to center, pauses for entry, then moves right and up; at the top it shifts from right to center, pauses, then moves left and down. The middle columns wait during each horizontal transfer and only shift vertically afterwards. Pallet 1 sits at the bottom-center entry; 4-30 cars. Clear height between pallets is 2.5 m (2.58 m pitch including the 80 mm deck); the 2.0 m entry limit leaves 500 mm headroom; tower height is derived from the stall count (no editable height field), so roofs never hit the pallet above. Enter a slot on the front keypad and press retrieve, press Park to call the nearest empty slot, press End to reset; drive a real car onto the ground-floor pallet and exit to park, then retrieve it and drive away — no placeholder cars are used. The front door closes before rotation and reopens when the pallet arrives; forward and reverse paths are both simulated and the shorter one brings the pallet to the entry. The loop is toggled only in the property panel (green idle, amber running). The 2D plan shows occupied pallets and the count; the front billboard has ad copy on the left and a live LED panel with all slot statuses on the right; the arched steel canopy has panel seams, arch ribs, a ridge cap, gutters and downpipes, while the tower has base plates, gussets, bolts, rear bracing, a service ladder and ridge vents, pallets have anti-slip strips, rollers, under-deck beams, corner reflectors, side guards and a front parking-style wheel stop, and the entry has photo-eye sensors, a side-door sensor, an emergency stop, a drainage grate, a warning mat and bollards; the entrance adds a P / arrow floor graphic, column-foot stripes, expansion joints and recessed guide lights, pallet numbers are backlit with an arrow, and the roof / service side adds louvered vents, an access platform, eave downlights, a side cable tray and a rear tool box.']
       },
       /* ===== 环卫配套 12 件：面板元数据，全部带 on 开关（3D 点击 / 漫游 E） ===== */
       sanSortBin: {
@@ -9338,13 +9338,17 @@
     setPresetLabel(['facCrosswalk'], 'n', '条纹数', 'Stripe count');
     setPresetLabel(['facStackPark'], 'col', '列数', 'Columns');
     setPresetLabel(['facRotaryPark'], 'n', '车位数', 'Stalls');
-    window.ROT_LIMIT_H = 2.0;                                     // 垂直循环车库限高（m），车位层距与该限高一致
+    window.ROT_LIMIT_H = 2.0;                                     // 入口限高牌（m）：允许进入的车辆高度，低于板间净高以预留头顶空间
+    window.ROT_CLEAR_H = 2.5;                                     // 相邻载车板之间净高（m）：比限高多 500mm 头顶余量
+    window.ROT_PALLET_T = .08;                                    // 载车板厚度（m）：板中心距要在净高外再加这一层板厚
+    window.ROT_PITCH = window.ROT_CLEAR_H + window.ROT_PALLET_T;  // 板中心距 2580mm = 净高 2500mm + 板厚 80mm
+    window.ROT_BASE_Y = .16;                                      // 底层载车板中心离地（m）：板底贴 120mm 基座顶面，板面高出基座 80mm，不再被地面盖住
     window.ROT_MAX_STALLS = 30;                                   // 垂直循环车库车位数上限：塔高随层数自动增长
     window.rotaryStallCount = n => Math.max(4, Math.min(window.ROT_MAX_STALLS, Math.round(n || 10)));
     window.rotaryRightLevels = n => Math.max(1, Math.ceil(window.rotaryStallCount(n) / 2));
-    window.parkRotaryHeight = n => {                              // 高度只由车位数决定：底层贴地 + 右侧满列层距 + 车高 + 顶部净空
+    window.parkRotaryHeight = n => {                              // 高度只由车位数决定：底层板面 + 右侧满列层距 + 车高 + 顶部净空
       const right = window.rotaryRightLevels(n);
-      return Math.ceil((.06 + right * window.ROT_LIMIT_H + 1.34 + .6) * 10) / 10;
+      return Math.ceil((window.ROT_BASE_Y + window.ROT_PALLET_T / 2 + right * window.ROT_PITCH + 1.34 + .6) * 10) / 10;
     };
     setPresetLabel(['facFuelUnload'], 'w', '直径 (mm)', 'Diameter (mm)');
     setPresetLabel(['facFuelUnload'], 'h', '井深 (mm)', 'Cover depth (mm)');
@@ -10035,10 +10039,16 @@
             o += seg(x - half / 2, y, x + half / 2, y, occ ? '#3f5a70' : '#9aa4ac', occ ? 4.2 : 1.6);
             if (occ) o += box(x + half / 2 - 70, y, Math.min(110, half * .28), Math.min(110, rowH * .45), '#e8b44a', .95);
           });
+          const q = P(0, y).split(','), led = e.ready?.[String(i)] === true ? '#f0d050' : occ ? '#e5484d' : '#3cc46e';
+          o += `<circle cx="${q[0]}" cy="${q[1]}" r="${Math.max(26, Math.min(rowH * .13, 58)).toFixed(1)}" fill="${led}" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+          o += txt(gap / 2 + half / 2, y, String(i + 1), '#4c6474', Math.min(rowH * .42, half * .22));
         }
         o += seg(0, D / 2 + 340, 0, D / 2 + 40, '#8a9299', 1.5);          // 正面进出车方向
         o += seg(0, D / 2 + 40, -110, D / 2 + 190, '#8a9299', 1.5);
         o += seg(0, D / 2 + 40, 110, D / 2 + 190, '#8a9299', 1.5);
+        o += txt(-W * .30, D / 2 + 500, '入', '#1565a8', Math.min(W * .11, 360));
+        o += txt(0, D / 2 + 500, 'P', '#1565a8', Math.min(W * .12, 420));
+        o += txt(W * .30, D / 2 + 500, '出', '#2f7d55', Math.min(W * .11, 360));
         o += box(-W / 2 + cw + 40, D / 2 - cd / 2 - 40, 180, 180, e.on ? '#e8b44a' : '#3cc46e', .95);
         return o + txt(0, -D / 2 - 200, `P×${n} · ${used}/${n}`, '#3f5a70', Math.min(W * .13, 460));
       }
@@ -21493,16 +21503,18 @@
           doorTip.style.left = e.clientX + 'px'; doorTip.style.top = e.clientY + 'px';
         } else if (h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.fanSwitch || h?.gateArm || h?.park) {   // 路灯 / 风扇按钮 / 信号灯 / 车道灯 / 道闸 / 停车场设备：高亮 + 动作提示
           const ex = (state.extras || []).find(x => String(x.id) === String(h.id || h.gateArm || h.park?.id));
-          const gl = ex && archUp.children.find(o => o.userData.pick3d && String(o.userData.pick3d.id) === String(ex.id) && (o.userData.pick3d.kind === ex.type || o.userData.pick3d.kind === 'extra'));
+          const keyBtn = h.park?.kind === 'rotaryKey' && h.mesh ? h.mesh : null;   // 车库按键：只框当前命中的按钮
+          const gl = keyBtn || (ex && archUp.children.find(o => o.userData.pick3d && String(o.userData.pick3d.id) === String(ex.id) && (o.userData.pick3d.kind === ex.type || o.userData.pick3d.kind === 'extra')));
           if (!gl) { clearDoorHover(); return; }
           if (doorHover !== gl) {                                        // 高亮层挂到场景：灯杆是 Group 无 geometry 参数，用世界包围盒（排除光晕精灵，避免框比灯大）
             doorHover = gl;
             if (opt.hi !== false) {                                     // 「交互高亮」关闭时只出气泡、不挂高亮框
               const bb = new THREE.Box3();
-              if (ex.type === 'deskfan') gl.traverse(c => { if (String(c.userData.fanSwitch) === String(ex.id)) bb.expandByObject(c); });   // 风扇：只高亮机壳顶部的开关按钮，不框整机
+              if (keyBtn) bb.expandByObject(keyBtn);
+              else if (ex.type === 'deskfan') gl.traverse(c => { if (String(c.userData.fanSwitch) === String(ex.id)) bb.expandByObject(c); });   // 风扇：只高亮机壳顶部的开关按钮，不框整机
               else gl.children.forEach(c => { if (!c.isSprite) bb.expandByObject(c); });
               if (bb.isEmpty()) { clearDoorHover(); return; }
-              const s = bb.getSize(new THREE.Vector3()), hiK = ex.type === 'deskfan' ? 2.2 : 1.08;
+              const s = bb.getSize(new THREE.Vector3()), hiK = keyBtn ? 1.2 : ex.type === 'deskfan' ? 2.2 : 1.08;
               doorHi.removeFromParent(); doorHi.visible = true;
               doorHi.scale.set(Math.max(.05, s.x) * hiK, Math.max(.05, s.y) * hiK, Math.max(.05, s.z) * hiK);
               bb.getCenter(doorHi.position); scene.add(doorHi);
@@ -24435,8 +24447,9 @@
       toast(tr(`${lvs}F ${+cs + 1} 号车位${on ? '已存车' : '已取车'}`, `Level ${lvs} stall ${+cs + 1} ${on ? 'occupied' : 'cleared'}`));
     }
     const ROT_TAU = Math.PI * 2;
-    const ROT_BASE_Y = .06;                                       // 底层板面中心离地 60mm，板底贴地
-    const ROT_PITCH = window.ROT_LIMIT_H || 2.0;                   // 车位与车位的层距 = 限高 2.0m，保证限高车辆能进每层车位
+    const ROT_BASE_Y = window.ROT_BASE_Y ?? .16;                  // 与属性面板共用同一基准：板底贴基座顶面，板面不再陷进地面
+    const ROT_PALLET_T = window.ROT_PALLET_T ?? .08;              // 载车板厚度，中心距与净高都按它换算
+    const ROT_PITCH = window.ROT_PITCH ?? ((window.ROT_CLEAR_H || 2.5) + ROT_PALLET_T);   // 层距 2580mm = 净高 2500mm + 板厚 80mm；限高牌另用 ROT_LIMIT_H
     const ROT_STAGE_DUR = [.9, 1.0, .9, 1.35];                     // 底/顶横移、停等、两列竖移
     function rotaryIndices(n) {                                   // 路径点编号随右侧板数变化：0 底中 / 1 底右 / 2..TR 右列 / TC 顶中 / TL 顶左 / L0..Lend 左列 / BL 底左
       const count = window.rotaryStallCount(n), right = window.rotaryRightLevels(count), left = count - 1 - right;
@@ -24715,7 +24728,7 @@
           const pos = rotarySlotWorld(v, i); if (!pos) continue;
           const a = ((+g.rot || 0) % 360) * Math.PI / 180, dx = x - pos.x, dz = z - pos.z;
           const lx = dx * Math.cos(a) + dz * Math.sin(a), lz = -dx * Math.sin(a) + dz * Math.cos(a);
-          if (Math.abs(lx) <= v.cw * .55 && Math.abs(lz) <= v.dep * .7) top = Math.max(top, pos.y + .06);
+          if (Math.abs(lx) <= v.cw * .55 && Math.abs(lz) <= v.dep * .7) top = Math.max(top, pos.y + ROT_PALLET_T / 2);   // 驾驶面与停放车辆的板面高度一致
         }
       }
       return top;
@@ -24723,9 +24736,10 @@
     function rotaryMoveToEntry(id, slot, on, done) {              // 共用：按轨道阶段把目标载车板转到底部入口（正 / 反双向模拟，自动走近路）
       const eg = (state.extras || []).find(x => String(x.id) === String(id)); if (eg) clearRotaryReady(eg);
       setRotaryFrontDoor(id, false);                              // 转板前先关正面门，旋转期间人 / 车不得进入轨道区域
-      const v = rotaryVisuals.get(String(id)); if (!v) { done?.(false); return false; }
+      const finish = ok => { if (ok) garageSound('done'); done?.(ok); };
+      const v = rotaryVisuals.get(String(id)); if (!v) { finish(false); return false; }
       const idx = +slot;
-      if (!Number.isInteger(idx) || idx < 0 || idx >= v.pallets.length) { done?.(false); return false; }
+      if (!Number.isInteger(idx) || idx < 0 || idx >= v.pallets.length) { finish(false); return false; }
       const busy = rotaryOps.findIndex(o => String(o.id) === String(id));
       if (busy >= 0) {                                            // 上次动画未结束：先落到当前阶段终点，避免 wp 与板位错位
         const old = rotaryOps[busy];
@@ -24734,21 +24748,23 @@
         rotaryOps.splice(busy, 1);
       }
       const fwd = rotaryPathToEntry(v, idx, 1), rev = rotaryPathToEntry(v, idx, -1);   // 必须从当前阶段 / 板位模拟；正反转各算一次，阶段少的就是近路
-      if (!fwd && !rev) { done?.(false); return false; }
+      if (!fwd && !rev) { finish(false); return false; }
       const stages = rev && (!fwd || rev.length < fwd.length) ? rev : (fwd || []);
       if (stages.length) {
         const first = stages[0], frames = rotaryStageFrames(v, first.fromWp, first.toWp);
         rotaryOps.push({ id, slot: idx, v, stages, si: 0, t: 0,
-          fromWp: first.fromWp, toWp: first.toWp, ...frames, dur: ROT_STAGE_DUR[first.stage], onDone: done });
+          fromWp: first.fromWp, toWp: first.toWp, ...frames, dur: ROT_STAGE_DUR[first.stage], onDone: finish });
+        garageSound('rotateStart');
       } else {
         rotarySetWp(v, v.wp); rotaryStageStart(v, 0);
-        done?.(true);
+        finish(true);
       }
       return true;
     }
     function setRotaryFrontDoor(id, open) {                        // 正面玻璃门：键盘流程控制目标开关，跨 3D 重建保留
-      const k = String(id), s = rotaryFrontDoorState.get(k) || { target: 0 };
+      const k = String(id), s = rotaryFrontDoorState.get(k) || { target: 0 }, was = s.target || 0;
       s.target = open ? 1 : 0; rotaryFrontDoorState.set(k, s);
+      if (s.target !== was) garageSound(s.target ? 'doorOpen' : 'doorClose');
       const d = rotarySideDoors.find(x => x.kind === 'frontLift' && String(x.id) === k);
       if (d) d.target = s.target;
     }
@@ -24757,9 +24773,11 @@
       const v = rotaryVisuals.get(String(id)); if (!v || !v.panel) return;
       const pnl = v.panel;
       if (key === 'clear' || key === 'end') {
+        garageSound('key');
         pnl.input = ''; pnl.msg = ''; drawRotaryPanel(id);
         if (key === 'end') { setRotaryFrontDoor(id, false); toast(tr('垂直循环车库：操作结束，屏幕已复位', 'Rotary parking: session ended, screen reset')); }
       } else if (key === 'park') {
+        garageSound('key');
         let best = -1, bestSteps = Infinity;
         for (let i = 0; i < v.pallets.length; i++) {
           if (e.st?.[String(i)] === true || e.carAt?.[String(i)] != null) continue;  // 取车中的车位仍算占用，不能呼叫
@@ -24768,6 +24786,7 @@
           if (steps < bestSteps) { bestSteps = steps; best = i; }   // 同距离取编号小的，尽量减少等待
         }
         if (best < 0) {
+          garageSound('error');
           drawRotaryPanel(id, tr('暂无空车位', 'No empty slot'));
           toast(tr('垂直循环车库：暂无空车位', 'Rotary parking: no empty slot'));
         } else {
@@ -24775,26 +24794,28 @@
           pnl.input = String(slotNo); e.on = false;
           drawRotaryPanel(id, tr(`呼叫 ${slotNo} 号空位…`, `Calling empty slot ${slotNo}…`));
           const ok = rotaryMoveToEntry(id, best, false, () => { setRotaryFrontDoor(id, true); drawRotaryPanel(id, tr(`完成 · ${slotNo} 号空位到入口`, `Done · empty slot ${slotNo} at entry`)); });
-          if (!ok) drawRotaryPanel(id, tr('设备未就绪', 'Device not ready'));
+          if (!ok) { garageSound('error'); drawRotaryPanel(id, tr('设备未就绪', 'Device not ready')); }
           applyParkVisual(e.id); markDirty();
           toast(tr(`垂直循环车库：正在呼叫 ${slotNo} 号空车位到底层入口`, `Rotary parking: calling empty slot ${slotNo} to the entry`));
         }
       } else if (key === 'enter') {
+        garageSound('key');
         const slotNo = +pnl.input;
         if (!Number.isInteger(slotNo) || slotNo < 1 || slotNo > v.pallets.length) {
+          garageSound('error');
           drawRotaryPanel(id, tr('请输入有效车位号', 'Enter a valid slot'));
         } else {
           const idx = slotNo - 1, had = e.st?.[String(idx)] === true;
           e.on = false;                                            // 取车暂停连续循环，占用状态保持到车辆回到入口
           drawRotaryPanel(id, tr('正在转板…', 'Rotating…'));
           const ok = rotaryMoveToEntry(id, idx, false, () => {
-            if (had) markRotaryReady(e, idx, true);
+            if (had && markRotaryReady(e, idx, true)) garageSound('ready');
             setRotaryFrontDoor(id, true);
             drawRotaryPanel(id, had
               ? tr(`完成 · ${slotNo} 号已取车`, `Done · no.${slotNo} retrieved`)
               : tr(`完成 · ${slotNo} 号已到入口`, `Done · no.${slotNo} at entry`));
           });
-          if (!ok) drawRotaryPanel(id, tr('设备未就绪', 'Device not ready'));
+          if (!ok) { garageSound('error'); drawRotaryPanel(id, tr('设备未就绪', 'Device not ready')); }
           applyParkVisual(e.id); markDirty();
           if (typeof renderExtras2 === 'function') renderExtras2();
           toast(tr(`垂直循环车库：${slotNo} 号载车板正在转到底层入口`, `Rotary parking: pallet ${slotNo} moving to the entry`));
@@ -24805,6 +24826,7 @@
         if (num >= 1 && num <= v.pallets.length && String(num) === next) pnl.input = next;
         else { pnl.input = key; pnl.msg = +key > v.pallets.length ? tr('超出车位范围', 'Slot out of range') : ''; }
         drawRotaryPanel(id);
+        garageSound(pnl.msg ? 'error' : 'key');
       }
       if (sel) window.select?.({ kind: 'extra', id: e.id });
     }
@@ -26849,10 +26871,21 @@
           }
           P(new THREE.BoxGeometry(.26, .07, arcLen + .18), darkM, 0, arcY + arcR + .03, 0);                 // 屋脊压顶
           [-.09, .09].forEach(x2 => P(new THREE.BoxGeometry(.025, .025, arcLen + .18), roofRibM, x2, arcY + arcR + .075, 0));
-          for (let k = -1; k <= 1; k++) {                            // 屋脊通风器：深色底座 + 三道百叶
+          for (let k = -1; k <= 1; k++) {                            // 屋脊通风器：深色底座 + 三道百叶 + 两侧排风百叶
             const vz = k * arcLen * .26;
             P(new THREE.BoxGeometry(.36, .14, .58), darkM, 0, arcY + arcR + .14, vz);
             for (let s = 0; s < 3; s++) P(new THREE.BoxGeometry(.30, .025, .07), roofSeamM, 0, arcY + arcR + .225, vz - .17 + s * .17);
+            [-1, 1].forEach(sx => {
+              P(new THREE.BoxGeometry(.018, .10, .48), darkM, sx * .19, arcY + arcR + .14, vz);
+              for (let s = 0; s < 3; s++) P(new THREE.BoxGeometry(.012, .022, .42), roofSeamM, sx * .202, arcY + arcR + .10 + s * .04, vz);
+            });
+          }
+          {                                                          // 屋面检修平台：坐在屋脊压顶上，四周细护栏方便维护
+            const platZ = arcLen * .13, platY = arcY + arcR + .07;
+            P(new THREE.BoxGeometry(1.10, .06, .90), roofSeamM, 0, platY, platZ);
+            [-1, 1].forEach(sx => [-1, 1].forEach(sz => P(new THREE.BoxGeometry(.05, .70, .05), roofRibM, sx * .50, platY + .38, platZ + sz * .40)));
+            [-1, 1].forEach(sx => P(new THREE.BoxGeometry(.05, .05, .80), roofRibM, sx * .50, platY + .72, platZ));
+            [-1, 1].forEach(sz => P(new THREE.BoxGeometry(1.0, .05, .05), roofRibM, 0, platY + .72, platZ + sz * .40));
           }
           [-1, 1].forEach(sx => {                                  // 两侧檐口：封檐板 + U 形檐沟 + 端部落水管接回角柱
             P(new THREE.BoxGeometry(.14, .12, arcLen + .12), darkM, sx * (arcR + .02), arcY - .06, 0);
@@ -26873,6 +26906,13 @@
             const bar = new THREE.Mesh(new THREE.BoxGeometry(.09, .02, D * .72), lampBarM);
             bar.position.set(sx * W * .32, h - .10, 0); grp.add(bar);
           });
+          const eaveLampM = oneMat(new THREE.MeshBasicMaterial({ color: 0xfff2cf, toneMapped: false }));   // 檐口筒灯：灯座挂在檐沟下，灯面朝下
+          [-1, 1].forEach(sx => [-1, 0, 1].forEach(k => {
+            const lx = sx * (arcR + .02), lz = k * D * .26;
+            P(new THREE.BoxGeometry(.12, .06, .12), darkM, lx, arcY - .10, lz);
+            const disc = new THREE.Mesh(new THREE.CircleGeometry(.045, 12), eaveLampM);
+            disc.rotation.x = Math.PI / 2; disc.position.set(lx, arcY - .14, lz); grp.add(disc);
+          }));
           const beaconM = oneMat(new THREE.MeshBasicMaterial({ color: 0xffb300 }));   // 顶部两侧警示灯：深色底座 + 琥珀灯罩
           [-1, 1].forEach(sx => {
             const bx = sx * (W / 2 - .28), bz = D / 2 - .22;
@@ -26909,7 +26949,7 @@
           for (let i = 0; i < n; i++) {
             const holder = new THREE.Group(); rotor.add(holder);
             const p = { holder, cars: [], i };
-            const plate = new THREE.Mesh(new THREE.BoxGeometry(pw, .08, pd), plateM);
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(pw, ROT_PALLET_T, pd), plateM);
             plate.castShadow = plate.receiveShadow = true; holder.add(plate);
             for (let s = -1; s <= 1; s++) {                          // 防滑条：沿载车板宽度方向三道，平台不再是一整块平板
               const strip = new THREE.Mesh(new THREE.BoxGeometry(pw - .2, .012, .055), plateStripeM);
@@ -26936,7 +26976,12 @@
             }));
             const noFrame = new THREE.Mesh(new THREE.BoxGeometry(.44, .28, .02), darkM);   // 编号牌金属边框
             noFrame.position.set(0, .07, pd / 2 + .012); holder.add(noFrame);
-            const noTex = txtTex('rotaryNo' + e.id + '_' + i, 220, 140, String(i + 1), '#e9eef2', '#26313a', 96);
+            const noTex = parkTex('rotaryNoV2_' + e.id + '_' + i, 220, 140, (g2, cw2, ch2) => {
+              g2.fillStyle = '#26313a'; g2.fillRect(0, 0, cw2, ch2);
+              g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillStyle = '#7fe3ff';
+              g2.font = `bold ${Math.round(ch2 * .62)}px "Microsoft YaHei", sans-serif`; g2.fillText(String(i + 1), cw2 * .58, ch2 / 2);
+              g2.font = `bold ${Math.round(ch2 * .26)}px "Microsoft YaHei", sans-serif`; g2.fillText('▲', cw2 * .18, ch2 / 2);
+            });
             const no = new THREE.Mesh(new THREE.PlaneGeometry(.36, .22), oneMat(new THREE.MeshBasicMaterial({ map: noTex, transparent: true, toneMapped: false })));
             no.position.set(0, .07, pd / 2 + .03); holder.add(no);  // 编号贴在前沿，随板移动，不再参与点击
             [-1, 1].forEach(edge => { const rail = new THREE.Mesh(new THREE.BoxGeometry(.05, .22, pd), railM); rail.position.set(edge * (pw / 2 - .04), .13, 0); holder.add(rail); });
@@ -26996,6 +27041,14 @@
           });
           glassFence('x', -(D / 2 - .12), -(W - .2) / 2, (W - .2) / 2);
           fenceBarrier(-(W - .2) / 2, -(D / 2 - .12), (W - .2) / 2, -(D / 2 - .12));
+          {                                                          // 背面检修工具箱：挂在背侧框架上，不挡正面入口与左侧门
+            const tx = W / 2 - 1.05, tz = -(D / 2 - .12) + .18;
+            P(new THREE.BoxGeometry(.60, .70, .28), steel, tx, .42, tz);
+            P(new THREE.BoxGeometry(.54, .04, .30), darkM, tx, .78, tz);
+            P(new THREE.BoxGeometry(.48, .56, .014), darkM, tx, .42, tz + .15);
+            P(new THREE.BoxGeometry(.04, .10, .025), steel, tx + .18, .42, tz + .17);
+            [-.20, 0, .20].forEach(dy => P(new THREE.BoxGeometry(.38, .02, .02), steel, tx, .42 + dy, tz + .17));
+          }
           const limitY = 2.35, limitH2 = .36, signH2 = 2.05;                 // 广告牌底边紧贴限高牌顶边，仅留 20mm 缝
           const signW = W * .86, signY = limitY + limitH2 / 2 + .02 + signH2 / 2, signT = .14;
           const signCv = document.createElement('canvas'); signCv.width = 1200; signCv.height = Math.round(1200 * signH2 / signW);
@@ -27086,6 +27139,14 @@
               const lens = new THREE.Mesh(new THREE.SphereGeometry(.028, 10, 8), sideEyeM);
               lens.position.set(doorX + .11, .92, z); grp.add(lens);
             });
+            const trayX = fenceX - .06, trayZ = 0;                              // 右侧隔断内侧线槽：沿侧框走线，接到底部接线盒
+            P(new THREE.BoxGeometry(.08, .05, D * .72), darkM, trayX, 1.62, trayZ);
+            P(new THREE.BoxGeometry(.10, .02, D * .72), roofSeamM, trayX, 1.66, trayZ);
+            [-2, -1, 0, 1, 2].forEach(k => P(new THREE.BoxGeometry(.16, .08, .04), steel, trayX - .02, 1.57, k * D * .14));
+            const jbX = fenceX - .14, jbZ = -(D / 2 - .75);
+            P(new THREE.BoxGeometry(.24, .30, .12), steel, jbX, 1.34, jbZ);
+            P(new THREE.BoxGeometry(.012, .22, .10), darkM, jbX - .13, 1.34, jbZ);
+            P(new THREE.BoxGeometry(.03, .05, .02), steel, jbX - .15, 1.34, jbZ + .035);
             const setLeafCol = (col, lz) => {
               const q = wp(doorX, lz), hl = fenceT / 2, hw = leafW / 2;
               const hx2 = Math.abs(ca) * hl + Math.abs(sa) * hw, hz2 = Math.abs(sa) * hl + Math.abs(ca) * hw;
@@ -27153,19 +27214,29 @@
           }
           {                                                          // 入口地面：接驳板 + 警示地贴 + 两侧导向线 + 防撞柱，纯装饰不加碰撞
             P(new THREE.BoxGeometry(entryHalf * 2 + 1.1, .12, 2.4), stone, 0, .06, D / 2 + 1.05);   // 入口接驳板：与主基座齐平，承载地贴 / 格栅 / 防撞柱
+            [D / 2 + .18, D / 2 + 2.21].forEach(z => P(new THREE.BoxGeometry(entryHalf * 2 + .9, .014, .018), darkM, 0, .13, z));  // 伸缩缝：压在接驳板表面，避开地贴与格栅
             const markTex = parkTex('rotaryEntryMark' + e.id + LANG, 1024, 256, (g, cw, ch) => {
               g.fillStyle = '#e8b44a'; g.fillRect(0, 0, cw, ch);
               g.fillStyle = '#20262b';
               for (let x = -ch; x < cw + ch; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 32, 0); g.lineTo(x + 32 + ch, ch); g.lineTo(x + ch, ch); g.closePath(); g.fill(); }
               g.fillStyle = '#e8b44a'; g.fillRect(cw * .27, 0, cw * .46, ch);
-              g.fillStyle = '#20262b'; g.font = `bold ${Math.round(ch * .42)}px "Microsoft YaHei", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(tr('入口 ENTRY', 'ENTRY'), cw / 2, ch / 2);
+              g.fillStyle = '#20262b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+              g.font = `bold ${Math.round(ch * .48)}px "Microsoft YaHei", sans-serif`; g.fillText('P', cw * .12, ch / 2);
+              g.font = `bold ${Math.round(ch * .30)}px "Microsoft YaHei", sans-serif`; g.fillText(tr('入口 ENTRY', 'ENTRY'), cw / 2, ch / 2);
+              g.font = `bold ${Math.round(ch * .50)}px "Microsoft YaHei", sans-serif`; g.fillText('↑', cw * .88, ch / 2);
             });
             const mark = new THREE.Mesh(new THREE.PlaneGeometry(entryHalf * 2, .62), oneMat(new THREE.MeshBasicMaterial({ map: markTex, transparent: true, toneMapped: false })));
             mark.rotation.x = -Math.PI / 2; mark.position.set(0, .135, D / 2 + .58); grp.add(mark);
             P(new THREE.BoxGeometry(2.1, .012, 1.25), roofSeamM, 0, .128, D / 2 + 1.55);        // 入口排水格栅：底板 + 横向栅条
             for (let k = -4; k <= 4; k++) P(new THREE.BoxGeometry(.06, .014, 1.1), darkM, k * .22, .136, D / 2 + 1.55);
+            const guideGlow = oneMat(new THREE.MeshBasicMaterial({ color: 0xbfe6ff, toneMapped: false }));
             [-1, 1].forEach(sx => {
               P(new THREE.BoxGeometry(.06, .012, 1.9), safetyM, sx * rX, .132, D / 2 + 1.05);
+              [D / 2 + 1.00, D / 2 + 1.74].forEach(z => {                       // 嵌入式导向灯：贴地安装，集中在车道边线不打乱视线
+                P(new THREE.CylinderGeometry(.055, .055, .014, 10), darkM, sx * (rX - .28), .132, z);
+                const gl = new THREE.Mesh(new THREE.CircleGeometry(.038, 10), guideGlow);
+                gl.rotation.x = -Math.PI / 2; gl.position.set(sx * (rX - .28), .141, z); grp.add(gl);
+              });
               const bx = sx * (rX + .42), bz = D / 2 + .92;
               P(new THREE.CylinderGeometry(.075, .09, .82, 10), yellow, bx, .41, bz);
               [.22, .5, .78].forEach(t => P(new THREE.CylinderGeometry(.078, .078, .08, 10), darkM, bx, .82 * t, bz));
@@ -27180,6 +27251,15 @@
               const warn = new THREE.Mesh(new THREE.PlaneGeometry(.30, .40), oneMat(new THREE.MeshBasicMaterial({ map: warnTex, transparent: true, toneMapped: false })));
               warn.position.set(sx * (W / 2 - .018), 1.72, D / 2 - .028); grp.add(warn);
             });
+            const footWarnTex = parkTex('rotaryFootWarnV2_' + e.id + LANG, 300, 200, (g2, cw2, ch2) => {
+              g2.fillStyle = '#e8b44a'; g2.fillRect(0, 0, cw2, ch2);
+              g2.fillStyle = '#20262b';
+              for (let x2 = -ch2; x2 < cw2 + ch2; x2 += 64) { g2.beginPath(); g2.moveTo(x2, 0); g2.lineTo(x2 + 32, 0); g2.lineTo(x2 + 32 + ch2, ch2); g2.lineTo(x2 + ch2, ch2); g2.closePath(); g2.fill(); }
+            });
+            [-1, 1].forEach(sx => [-1, 1].forEach(sz => {                      // 柱脚反光条：四面角柱贴到柱身，位置低于门牌不遮挡
+              const fw = new THREE.Mesh(new THREE.PlaneGeometry(.28, .20), oneMat(new THREE.MeshBasicMaterial({ map: footWarnTex, transparent: true, toneMapped: false })));
+              fw.position.set(sx * (W / 2 - .1), .30, sz * (D / 2 - .03)); fw.rotation.y = sz > 0 ? 0 : Math.PI; grp.add(fw);
+            }));
           }
           addRotaryPart(0, -D / 2 + .2, entryHalf * 2, .4);         // 背面仍封闭，车只能从正面中间驶入
           return;
@@ -33486,24 +33566,92 @@
     /* ======================= 射击彩蛋 ======================= */
     // 漫游模式点击射击：软弹珠打在墙面/家具上留下小凹痕（渐隐），带弹道与音效，纯视觉效果不改方案
     const fxList = [];
-    let audioCtx = null;
+    let audioCtx = null, audioWarned = false, garageHum = null, garageHumWanted = false;
+    function ensureAudio() {               // 浏览器首次交互后可恢复；不支持时只提示一次，不影响场景功能
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') { const p = audioCtx.resume(); if (p?.catch) p.catch(() => {}); }
+        return audioCtx;
+      } catch (err) {
+        if (!audioWarned) { console.warn('音效播放不可用（浏览器禁用 AudioContext？）', err); audioWarned = true; }
+        return null;
+      }
+    }
+    function audioTone(freq, dur, opt = {}) {
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime + (opt.delay || 0), atk = Math.min(opt.attack ?? .008, dur * .5);
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = opt.type || 'sine'; o.frequency.setValueAtTime(freq, t);
+      if (opt.to) o.frequency.exponentialRampToValueAtTime(Math.max(20, opt.to), t + dur);
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(.0002, opt.vol ?? .05), t + atk);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + .02);
+    }
+    function audioNoise(dur, opt = {}) {
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime + (opt.delay || 0), len = Math.max(1, ctx.sampleRate * dur | 0);
+      const src = ctx.createBufferSource(), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      src.buffer = buf;
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass';
+      f.frequency.setValueAtTime(opt.from ?? 900, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, opt.to ?? 400), t + dur);
+      const g = ctx.createGain(), atk = Math.min(opt.attack ?? .01, dur * .5);
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(.0002, opt.vol ?? .03), t + atk);
+      g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      src.connect(f).connect(g).connect(ctx.destination); src.start(t); src.stop(t + dur + .02);
+    }
+    function garageSound(kind) {            // 垂直循环车库：按键 / 门 / 转板 / 完成 / 待取 / 错误，全部合成，音量压低
+      if (!ensureAudio()) return;
+      if (kind === 'key') audioTone(880, .045, { type: 'square', vol: .032 });
+      else if (kind === 'error') { audioTone(210, .11, { type: 'sawtooth', vol: .042, to: 150 }); audioTone(160, .13, { type: 'sawtooth', vol: .035, delay: .09, to: 110 }); }
+      else if (kind === 'doorOpen') { audioNoise(.36, { vol: .022, from: 500, to: 1500 }); audioTone(90, .3, { vol: .028, to: 150 }); }
+      else if (kind === 'doorClose') { audioNoise(.28, { vol: .02, from: 1400, to: 420 }); audioTone(150, .26, { vol: .026, to: 80 }); }
+      else if (kind === 'rotateStart') { audioTone(58, .28, { type: 'sawtooth', vol: .034, to: 105 }); audioNoise(.32, { vol: .018, from: 300, to: 700 }); }
+      else if (kind === 'rotateStep') { audioNoise(.07, { vol: .026, from: 1300, to: 520 }); audioTone(220, .06, { type: 'square', vol: .018 }); }
+      else if (kind === 'done') { audioTone(660, .1, { vol: .045 }); audioTone(990, .16, { vol: .045, delay: .1 }); }
+      else if (kind === 'ready') { audioTone(1046, .08, { vol: .04 }); audioTone(1318, .14, { vol: .038, delay: .09 }); }
+    }
+    function setGarageHum(on) {             // 连续循环 / 转板期间的低频电机底噪，停止后淡出并释放振荡器
+      if (on === garageHumWanted) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      garageHumWanted = on;
+      const t = ctx.currentTime;
+      if (on) {
+        if (!garageHum) {
+          const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+          o1.type = 'sawtooth'; o1.frequency.value = 54; o2.type = 'sine'; o2.frequency.value = 108;
+          f.type = 'lowpass'; f.frequency.value = 220;
+          g.gain.setValueAtTime(.0001, t);
+          o1.connect(f); o2.connect(f); f.connect(g).connect(ctx.destination); o1.start(); o2.start();
+          garageHum = { o1, o2, g };
+        }
+        garageHum.g.gain.cancelScheduledValues(t);
+        garageHum.g.gain.setValueAtTime(Math.max(.0001, garageHum.g.gain.value), t);
+        garageHum.g.gain.exponentialRampToValueAtTime(.016, t + .25);
+      } else if (garageHum) {
+        const h = garageHum; garageHum = null;
+        h.g.gain.cancelScheduledValues(t);
+        h.g.gain.setValueAtTime(Math.max(.0001, h.g.gain.value), t);
+        h.g.gain.exponentialRampToValueAtTime(.0001, t + .2);
+        setTimeout(() => { try { h.o1.stop(); h.o2.stop(); } catch (err) {} }, 260);
+      }
+    }
     function shootFx(obj, life) {          // 加入特效队列，life 秒后渐隐移除（最多同时 26 个）
       fxList.push({ o: obj, t0: life, life }); scene.add(obj);
       if (fxList.length > 26) { const x = fxList.shift(); scene.remove(x.o); x.o.geometry?.dispose(); x.o.material?.dispose(); }
     }
     function shootSound() {                // WebAudio 合成短促「啪」声，无需音频文件
-      try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const t = audioCtx.currentTime, n = audioCtx.createBufferSource();
-        const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * .12 | 0, audioCtx.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6);
-        n.buffer = buf;
-        const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 950;
-        const g = audioCtx.createGain(); g.gain.setValueAtTime(.45, t); g.gain.exponentialRampToValueAtTime(.001, t + .12);
-        n.connect(f).connect(g).connect(audioCtx.destination); n.start(t);
-      } catch (err) { console.warn('音效播放不可用（浏览器禁用 AudioContext？）', err); }
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime, n = ctx.createBufferSource();
+      const buf = ctx.createBuffer(1, ctx.sampleRate * .12 | 0, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6);
+      n.buffer = buf;
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 950;
+      const g = ctx.createGain(); g.gain.setValueAtTime(.45, t); g.gain.exponentialRampToValueAtTime(.001, t + .12);
+      n.connect(f).connect(g).connect(ctx.destination); n.start(t);
     }
     function shoot(e) {
       const r = renderer.domElement.getBoundingClientRect();
@@ -34209,15 +34357,17 @@
         } else { doorHiRef.removeFromParent(); doorHiRef.visible = false; walkTip.classList.remove('open'); }
       } else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.fanSwitch || h?.gateArm || h?.park) && h.dist < (h?.fanSwitch ? 2.5 : 3.5) && doorHiRef) {   // 瞄准路灯 / 风扇按钮 / 信号灯 / 车道灯 / 道闸 / 停车场设备：高亮 + 动作提示（风扇按钮 2.5m，其余 3.5m，与点按 / E 判定一致）
         const ex = (state.extras || []).find(x => String(x.id) === String(h.id || h.gateArm || h.park?.id));
-        const gl = ex && archUp.children.find(o => o.userData.pick3d && String(o.userData.pick3d.id) === String(ex.id) && (o.userData.pick3d.kind === ex.type || o.userData.pick3d.kind === 'extra'));
+        const keyBtn = h.park?.kind === 'rotaryKey' && h.mesh ? h.mesh : null;   // 漫游瞄准车库按键：只框当前命中的按钮
+        const gl = keyBtn || (ex && archUp.children.find(o => o.userData.pick3d && String(o.userData.pick3d.id) === String(ex.id) && (o.userData.pick3d.kind === ex.type || o.userData.pick3d.kind === 'extra')));
         let shown = false;
         if (gl) {
           const bb = _tipBB.makeEmpty();                             // 排除光晕精灵，高亮框只框住杆 / 悬臂 / 灯头（复用临时包围盒）
-          if (ex.type === 'deskfan') gl.traverse(c => { if (String(c.userData.fanSwitch) === String(ex.id)) bb.expandByObject(c); });   // 风扇：准星只高亮开关按钮
+          if (keyBtn) bb.expandByObject(keyBtn);
+          else if (ex.type === 'deskfan') gl.traverse(c => { if (String(c.userData.fanSwitch) === String(ex.id)) bb.expandByObject(c); });   // 风扇：准星只高亮开关按钮
           else gl.children.forEach(c => { if (!c.isSprite) bb.expandByObject(c); });
           if (!bb.isEmpty()) {
             if (hiOn) {
-              const s = bb.getSize(_tipV), hiK = ex.type === 'deskfan' ? 2.2 : 1.08;
+              const s = bb.getSize(_tipV), hiK = keyBtn ? 1.2 : ex.type === 'deskfan' ? 2.2 : 1.08;
               doorHiRef.removeFromParent(); doorHiRef.visible = true;
               doorHiRef.scale.set(Math.max(.05, s.x) * hiK, Math.max(.05, s.y) * hiK, Math.max(.05, s.z) * hiK);
               bb.getCenter(doorHiRef.position); scene.add(doorHiRef);
@@ -34373,12 +34523,19 @@
           if (o.si < o.stages.length) {
             const st = o.stages[o.si], frames = rotaryStageFrames(o.v, st.fromWp, st.toWp);
             o.fromWp = st.fromWp; o.toWp = st.toWp; Object.assign(o, frames); o.t = 0; o.dur = ROT_STAGE_DUR[st.stage];
+            garageSound('rotateStep');
           } else {
             rotaryStageStart(o.v, 0); rotaryOps.splice(i, 1);
             o.onDone?.(true);
           }
         }
       }
+      let rotaryMotorOn = rotaryOps.length > 0;                                          // 转板或连续循环期间保持低频电机底噪，停止后淡出
+      if (!rotaryMotorOn) for (const k of rotaryVisuals.keys()) {
+        const e = (state.extras || []).find(x => String(x.id) === String(k));
+        if (e?.on === true) { rotaryMotorOn = true; break; }
+      }
+      setGarageHum(rotaryMotorOn);
       const rotaryBusy = new Set(rotaryOps.map(o => o.v));
       rotaryVisuals.forEach(v => {                                                       // 间歇循环：横移时两列停住，横移完成才竖向走一格
         if (rotaryBusy.has(v)) return;
@@ -34406,7 +34563,9 @@
         const near = dist < 2.2;                                  // 两侧靠近都能开：从外侧也能走进车库，不再只在内侧识别
         const nearHold = d.cur > .05 && dist < 1.3;               // 已开时门口附近保持，走远才关
         const busy = rotaryOps.some(o => String(o.id) === String(d.id)) || ex.on === true;
+        const wasTarget = d.target;
         d.target = (!busy && near) || nearHold ? 1 : 0;           // 转板 / 循环期间锁门，避免误入轨道
+        if (d.target !== wasTarget) garageSound(d.target ? 'doorOpen' : 'doorClose');
         d.cur += (d.target - d.cur) * Math.min(1, dt * 5);
         d.leaves.forEach(lf => {                                                        // 两叶沿本地 z 反向滑动，碰撞体逐帧跟随
           lf.g.position.z = lf.closedZ + lf.dir * d.leafW * d.cur;
