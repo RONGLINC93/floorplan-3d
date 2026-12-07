@@ -4780,8 +4780,8 @@
               data-en-title="Fire hydrant: red body with nozzles and cap; edit diameter / height"
               data-en="Fire hydrant"><i data-lucide="flame"></i>消防栓</button>
             <button class="btn chip" data-dt="facStackPark"
-              title="升降横移车库：点击放置；固定两层钢架 + 上下载车板，总宽按每列 2500mm 自动算、塔高自动算（板间净高 2000mm），正面敞开进车；地面层留空位，上层存 / 取车时先横移到目标列再升降；每格带编号与红 / 绿状态灯，点载车板存 / 取车（漫游按 E），2D 同步层 × 列状态与进车方向"
-              data-en-title="Stack parking: fixed two-level steel frame with upper and lower pallets, width calculated at 2500 mm per column and height calculated automatically (2000 mm clear); open front for driving in; one permanent ground-level empty slot slides to the target column before an upper pallet lowers; numbered pallets with red / green status lamps, click a pallet to park or take a car"
+              title="升降横移车库：标准两层 PSH，N 列共 2N−1 车位；下层 N−1 板只横移、车辆直接进出，上层 N 板只升降；门前操作箱输入上层列号，按停车 / 取车后先逐格横移让位再下降；停车须驶正、下车离开并手动确认升板，取车须整车完全驶离后空板才升回；运行中禁止新流程，人员或入口车辆阻挡会暂停；点板 / 漫游 E 仅查看状态"
+              data-en-title="Standard two-level PSH: N columns provide 2N−1 stalls; ground pallets only shift and upper pallets only lift. Use the front control box to park or retrieve. Parking requires alignment, exit, clear personnel and manual lift confirmation; retrieval requires the whole vehicle to leave before the empty pallet rises. Pallet clicks show status only."
               data-en="Stack parking"><i data-lucide="layers"></i>升降横移车库</button>
             <button class="btn chip" data-dt="facRotaryPark" title="垂直循环车库：点击放置；塔式链条循环停车，4~30 个载车板，宽 6000mm / 长 8000mm 固定，高度由车位数自动计算、不提供手填；底层板贴基座顶面、四周玻璃隔断、左侧玻璃自动门、正面敞开并设 2.0m 限高牌（板间净高 2.5m）；底部左移进中间停一下进车，再右移上行，顶部右移进中间停一下，再左移下行；中间两列在横移时停住等待，门前数字键盘输入车位号取车、一键呼叫空车位、按结束复位，正前方玻璃门随之开合（结束关门、到位开门）；真车可驶入底层载车板停放，取车后直接开走，存 / 取车请用门前数字键盘，循环运行由属性面板开关控制"
               data-en-title="Rotary parking: tower with 4-30 pallets, width 6000 mm and length 8000 mm fixed — bottom shifts left to center and pauses for entry, then right and up; top shifts right to center, pauses, then left and down; enter a slot on the keypad to retrieve, call the nearest empty slot, press End to reset; drive a real car onto the ground-floor pallet to park and drive it away after retrieval; use the front keypad to call or retrieve a slot, loop is toggled in the property panel"
@@ -5787,9 +5787,9 @@
           ex.col = Math.max(1, Math.min(6, Math.round(+ex.col || 3)));
           ex.w = Math.round(autoParkWidth(ex) * 1000);
           if (!ex.st || typeof ex.st !== 'object') ex.st = {};
-          Object.keys(ex.st).forEach(k => { if (+String(k).split('_')[0] > 2) delete ex.st[k]; });
+          Object.keys(ex.st).forEach(k => { const [lv, col] = String(k).split('_').map(Number); if (![1, 2].includes(lv) || !Number.isInteger(col) || col < 0 || col >= ex.col) delete ex.st[k]; });
           if (!ex.carAt || typeof ex.carAt !== 'object') ex.carAt = {};                    // 占用必须绑定真车，旧方案的占位假车状态不保留
-          Object.keys(ex.carAt).forEach(k => { if (!s.extras.some(x => String(x.id) === String(ex.carAt[k]))) delete ex.carAt[k]; });
+          Object.keys(ex.carAt).forEach(k => { const [lv, col] = String(k).split('_').map(Number); if (![1, 2].includes(lv) || !Number.isInteger(col) || col < 0 || col >= ex.col || !s.extras.some(x => String(x.id) === String(ex.carAt[k]))) delete ex.carAt[k]; });
           Object.keys(ex.st).forEach(k => { if (ex.carAt[k] == null) delete ex.st[k]; });
           ex.h = Math.round(window.parkStackHeight() * 1000);
         }
@@ -9095,7 +9095,7 @@
       facStackPark: {
         autoW: true, autoH: true, wl: ['计算宽度', 'Calculated width'], wmin: 2500, wmax: 15000, hl: ['计算高度', 'Calculated height'], hmin: 2400, hmax: 12000, dl: ['长度', 'Length'], dmin: 3000, dmax: 8000,
         nums: [['col', '列数', 'Stalls', 1, 6, 1]], def: { lv: 2, col: 3 },
-        tip: ['升降横移立体车库：固定两层钢架 + 上下载车板，列数可设，总宽按每列 2500mm 自动算、塔高也自动计算（两层间净高 2000mm，顶层预留车高与净空），宽度与高度都不用手填；正面敞开进车（朝向 0° 时朝画面下方，用「朝向」把进车口转到车道一侧），点一格载车板把它叫到底层入口，真车驶上板后下车即完成停放；取车时点已占车位叫板下降，上车驶离后载车板自动升回，不再使用占位假车。上层叫板时地面层固定留一个空位，空位逐格横移到目标列后目标板才下降，空位保留在新列，漫游按 E 同样生效。每块板带车位编号、防滑条、前端挡轮条和红 / 绿状态灯，钢架补柱脚锚栓、节点板、背面斜撑、检修爬梯、驱动电机与限高牌，入口补导向线、防撞柱和急停按钮；2D 俯视同步显示层 × 列编号与占用状态。', 'Stack parking: fixed two-level steel frame with upper and lower pallets; the front (entry) side is open — rotate it towards the aisle. Column count is adjustable; total width is calculated at 2500 mm per column and height is calculated automatically (2000 mm clear between the two levels plus top clearance), so neither field needs manual entry. Click a pallet to call it to the ground entry; drive a real car onto it and exit to park, or click an occupied pallet and drive off to retrieve — the pallet then returns up, with no placeholder cars. For upper levels the permanent ground-level empty slot shifts across to the target column before the pallet descends, and the empty slot stays there. Pallets carry slot numbers, anti-slip strips, a front wheel stop and red / green status lamps; the frame adds base plates, gussets, rear braces, a ladder, drive motors and a height-limit sign; the entry adds guide lines, bollards and an emergency stop. The 2D view shows the same level × column grid with numbers and occupancy.']
+        tip: ['升降横移立体车库：标准两层 PSH：N 列 = 上层 N 板 + 下层 N−1 板（共 2N−1 车位），列数可设，总宽按每列 2500mm 自动算、塔高也自动计算（两层间净高 2000mm，顶层预留车高与净空），宽度与高度都不用手填；正面敞开进车（朝向 0° 时朝画面下方，用「朝向」把进车口转到车道一侧），门前操作箱输入上层列号后按「停车 / 取车」，设备先把地面机械空位逐格横移到目标列，再下降目标上层板；下层车位不叫板，车辆直接进出。停车必须整车驶正、下车并离开设备区，再按「确认升板」；取车必须上车把整车完全驶离，空板才会自动升回。一次只允许一个完整流程，人员未离开、车未停正或入口被挡时禁止升板；点载车板 / 漫游 E 只查看状态，不再直接叫板。每块板带车位编号、防滑条、前端挡轮条和红 / 绿状态灯，钢架补柱脚锚栓、节点板、背面斜撑、检修爬梯、驱动电机与限高牌，入口补导向线、防撞柱和急停按钮；2D 俯视同步显示层 × 列编号与占用状态。', 'Stack parking: standard two-level PSH with N upper pallets and N−1 ground pallets (2N−1 stalls); the front (entry) side is open — rotate it towards the aisle. Column count is adjustable; total width is calculated at 2500 mm per column and height is calculated automatically (2000 mm clear between the two levels plus top clearance), so neither field needs manual entry. Use the front control box to select an upper stall and park or retrieve; ground stalls are drive-in / drive-out without calling a pallet. The mechanical empty slot shifts to the target column before the upper pallet lowers. Parking requires the car to be aligned, the driver to exit and personnel to keep clear before Confirm lifting; retrieval requires the entire vehicle to leave before the empty pallet rises. Only one complete cycle may run, pallet clicks and E show status only, and personnel, misaligned cars or a blocked entry inhibit lifting. Pallets carry slot numbers, anti-slip strips, a front wheel stop and red / green status lamps; the frame adds base plates, gussets, rear braces, a ladder, drive motors and a height-limit sign; the entry adds guide lines, bollards and an emergency stop. The 2D view shows the same level × column grid with numbers and occupancy.']
       },
       facRotaryPark: {
         fixedW: 6000, fixedD: 8000, autoH: true, wl: ['宽度', 'Width'], wmin: 6000, wmax: 6000, hl: ['计算高度', 'Calculated height'], hmin: 4000, hmax: 50000, dl: ['长度', 'Length'], dmin: 8000, dmax: 8000,
@@ -9861,6 +9861,10 @@
             e[k] = Math.max(mn, Math.min(mx, v));
             if (p.autoW && k === 'col') {                                           // 列数变化：同步计算总宽并刷新只读显示
               e.w = Math.round(autoParkWidth(e) * 1000);
+              if (e.type === 'facStackPark') {                                      // 2N−1 车位身份随列数收缩，去掉已不存在列的占用，车辆本身保留为未绑定真车
+                Object.keys(e.carAt || {}).forEach(key => { const [lv, col] = key.split('_').map(Number); if (![1, 2].includes(lv) || col < 0 || col >= e.col) { delete e.carAt[key]; delete e.st?.[key]; } });
+                Object.keys(e.st || {}).forEach(key => { const [lv, col] = key.split('_').map(Number); if (![1, 2].includes(lv) || col < 0 || col >= e.col || e.carAt?.[key] == null) delete e.st[key]; });
+              }
               const wdisp = $('#exW'); if (wdisp) wdisp.value = e.w;
             }
             if (p.autoH && (k === 'n' || k === 'lv')) {                             // 层数 / 车位数变化：同步计算高度并刷新只读显示
@@ -10078,7 +10082,7 @@
         {
           const ex2 = -W / 2 + (gl.empty + .5) * cw, ey2 = D / 2 - rh / 2, efs = Math.max(80, Math.min(cw * .2, rh * .22, 220));
           o += box(ex2, ey2, cw - 70, rh - 70, '#6b7780', .1);               // 当前地面空位
-          o += txt(ex2, ey2, tr('空位', 'Empty'), '#6f7d88', efs);
+          o += txt(ex2, ey2, tr('机械空位', 'Clear'), '#6f7d88', efs);
         }
         for (let i = 1; i <= lv; i++) for (let j = 0; j < cl; j++) {
           if (i === 1 && j === gl.blank) continue;                          // 空板身份不画载车板
@@ -10089,7 +10093,9 @@
           o += txt(cx2 - cw * .32, cy2 - rh * .30, `${i}F-${j + 1}`, has ? '#b02a2a' : '#1f7a3d', fs);
           o += box(cx2 + cw * .34, cy2 - rh * .30, Math.max(55, cw * .08), Math.max(55, cw * .08), has ? '#e5484d' : '#3cc46e', .9);
         }
-        return o + txt(0, -D / 2 - 200, `P×${lv}`, '#3f5a70', Math.min(W * .13, 460));
+        o += box(W / 2 + 240, D / 2 + 160, 320, 300, '#334650', .92);       // 门前操作箱
+        o += txt(W / 2 + 240, D / 2 + 160, tr('操作箱', 'Control'), '#e9eef2', 110);
+        return o + txt(0, -D / 2 - 200, tr(`P · ${2 * cl - 1} 车位`, `P · ${2 * cl - 1} stalls`), '#3f5a70', Math.min(W * .13, 460));
       }
       if (e.type === 'facRotaryPark') {                       // 垂直循环车库：塔体 + 载车板分层 + 已占车位同步
         const n = window.rotaryStallCount(e.n), st = e.st || {};
@@ -20787,8 +20793,8 @@
     }
     const doors = [], gateArms = [], keys = {};   // gateArms：道闸机闸杆动画态（id/open/cur/a0/a1/pivot），loop 里插值 rotation.z
     const parkAnims = [], parkLamps = new Map();  // 停车场配套：parkAnims 升降柱 / 伸缩门的动画态（open/cur/apply），parkLamps 车位灯 / 充电桩灯（id → mesh）
-    const stackCells = new Map(), stackOps = [], stackCalls = new Map();  // 立体车库：stackCells 每格载车板（id_层_列 → {g,baseY,drop,cw,dep,target}），stackOps 升降动画，stackCalls 当前被叫到入口的格
-    let stackRetrieving = null;                           // 取车中：车已上车但尚未驶离，此期间不重新绑定、不升回载车板
+    const stackCells = new Map(), stackOps = [], stackRuns = new Map(), stackVisuals = new Map();  // 升降横移：载车板、机械动画、完整存取车流程与门前操作箱
+    let stackRetrieving = null;                           // 取车 / 地面直接驶离：车辆完全离开设备区前禁止重新绑定或升板
     const rotaryVisuals = new Map(), rotaryOps = [], rotaryWpCache = new Map(), rotarySideDoors = [], rotaryFrontDoorState = new Map(); // 垂直循环车库：rotaryWpCache 跨重建保留板位；rotarySideDoors 左侧感应门 + 正面键盘控制门；rotaryFrontDoorState 跨重建保留正面门开关
     const sanVisuals = new Map();                 // 环卫配套 12 件：id → { lamps, doors, water, binAnims, cpAnims, portAnims }，按 on / binOpen / cpOpen / ports 状态统一刷新
     const wtVisuals = new Map(), wtRuns = [];     // 垃圾转运站：id → { lamps, lids, mists, runs }；wtRuns 压缩机推杆等运行动画（loop 里每帧驱动）
@@ -21572,7 +21578,7 @@
           doorTip.style.left = e.clientX + 'px'; doorTip.style.top = e.clientY + 'px';
         } else if (h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.fanSwitch || h?.gateArm || h?.park) {   // 路灯 / 风扇按钮 / 信号灯 / 车道灯 / 道闸 / 停车场设备：高亮 + 动作提示
           const ex = (state.extras || []).find(x => String(x.id) === String(h.id || h.gateArm || h.park?.id));
-          const keyBtn = h.park?.kind === 'rotaryKey' && h.mesh ? h.mesh : null;   // 车库按键：只框当前命中的按钮
+          const keyBtn = (h.park?.kind === 'rotaryKey' || h.park?.kind === 'stackKey') && h.mesh ? h.mesh : null;   // 车库按键：只框当前命中的按钮
           const gl = keyBtn || (ex && archUp.children.find(o => o.userData.pick3d && String(o.userData.pick3d.id) === String(ex.id) && (o.userData.pick3d.kind === ex.type || o.userData.pick3d.kind === 'extra')));
           if (!gl) { clearDoorHover(); return; }
           if (doorHover !== gl) {                                        // 高亮层挂到场景：灯杆是 Group 无 geometry 参数，用世界包围盒（排除光晕精灵，避免框比灯大）
@@ -21599,8 +21605,9 @@
           } else if (h.park) {
             const k = h.park.kind;
             doorTip.textContent = k === 'stack'
-              ? (ex.st?.[h.park.cell] ? tr(`点击取车 · ${h.park.lv}F ${h.park.col} 号车位`, `Click to take the car · L${h.park.lv} no.${h.park.col}`) : tr(`点击存车 · ${h.park.lv}F ${h.park.col} 号车位`, `Click to park · L${h.park.lv} no.${h.park.col}`))
-              : k === 'rotaryKey' ? rotaryKeyTip(ex, h.park.key, 'design')
+              ? stackInfoText(ex, h.park.cell, 'design')
+              : k === 'stackKey' ? stackKeyTip(ex, h.park.key, 'design')
+                : k === 'rotaryKey' ? rotaryKeyTip(ex, h.park.key, 'design')
                   : k === 'bollard' ? (ex.up ? tr('点击落下升降柱 · 放行', 'Click to lower bollard · go') : tr('点击升起升降柱 · 禁行', 'Click to raise bollard · stop'))
                 : k === 'gate' ? (ex.open ? tr('点击展开伸缩门 · 关闭', 'Click to unfold gate · close') : tr('点击收拢伸缩门 · 放行', 'Click to fold gate · open'))
                   : k === 'sensor' ? (ex.occ ? tr('点击切为空位 · 绿灯', 'Click to set free · green') : tr('点击切为有车 · 红灯', 'Click to set occupied · red'))
@@ -24476,94 +24483,258 @@
       if (sel) window.select?.({ kind: 'extra', id: e.id });
       toast(tip);
     }
-    /* —— 升降横移车库交互：地面层留一个空位，上层存 / 取车先横移让出空列再升降；车位只绑定场景里的真车 —— */
-    function stackApply(op, k) {                                   // k 0~1：地面板逐格横移 → 目标板下降 / 升回；真车由绑定关系跟随
+    /* —— 标准两层 PSH：N 列 = 上层 N 板 + 下层 N−1 板；下层直接进出，上层只能由门前操作箱走完整存取流程 —— */
+    function stackApply(op, k) {                                   // 同一机械动画内严格先逐格横移、再下降；升回时只做竖向运动
       const c = op.c, phase = (a, b) => b > a ? Math.max(0, Math.min(1, (k - a) / (b - a))) : 0;
       const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
       if (op.moves?.length) {
-        const seg = op.slideEnd / op.moves.length;
+        const seg = op.slideEnd / op.moves.length, emptyG = c.emptyG;
         op.moves.forEach((m, idx) => {
           const t = ease(phase(seg * idx, seg * (idx + 1)));
           m.cell.g.position.x = m.x0 + (m.x1 - m.x0) * t;
+          if (emptyG && k >= seg * idx) emptyG.position.x = m.x1 + (m.x0 - m.x1) * t;
         });
       }
       if (c.drop < .12) { c.g.position.y = c.baseY; return; }
       if (op.raiseOnly) c.g.position.y = c.baseY - c.drop * (1 - ease(Math.min(1, k)));
       else {
         const down = ease(phase(op.slideEnd, op.downEnd));
-        const up = op.keepDown ? 0 : ease(phase(op.holdEnd, op.upEnd));
-        c.g.position.y = c.baseY - c.drop * Math.max(0, down - up);
+        c.g.position.y = c.baseY - c.drop * down;
       }
       c.g.position.z = 0;
     }
-    function stackSlotWorld(e, cell) {                             // 逻辑车位当前世界坐标（含地面横移与上层升降）
+    function stackSlotWorld(e, cell) {
       const c = stackCells.get(String(e.id) + '_' + String(cell)); if (!c) return null;
       c.g.updateWorldMatrix(true, false);
       return c.g.getWorldPosition(new THREE.Vector3());
     }
-    const stackCarRot = g => ((+g.rot || 0) + 90 + 720) % 360;      // 车头朝库外（正面 +z），与进车方向一致
+    const stackCarRot = g => ((+g.rot || 0) - 90 + 720) % 360;
+    const stackCellLabel = cell => { const [lv, col] = String(cell).split('_'); return `${lv}F-${+col + 1}`; };
     function stackParkCarGroup(carId) {
       return archUp.children.find(o => o.userData.pick3d?.kind === 'extra' && String(o.userData.pick3d.id) === String(carId));
     }
-    function stackRaiseCell(e, cell) {                             // 真车绑定 / 取走后把叫下来的板升回原位
-      const gid = String(e.id), key = String(cell), c = stackCells.get(gid + '_' + key);
-      if (!c || c.drop < .12) { stackCalls.delete(gid); return false; }
-      for (let q = stackOps.length - 1; q >= 0; q--) {              // 同车库未完成动画先落位，避免半途叠加
-        const old = stackOps[q];
-        if (String(old.id) === gid) { stackApply(old, 1); stackOps.splice(q, 1); }
-      }
-      const op = { id: e.id, key, c, t: 0, dur: .7, moves: [], slideEnd: 0, downEnd: 0, holdEnd: 0, upEnd: 1, raiseOnly: true,
-        onDone: () => { if (stackCalls.get(gid) === key) stackCalls.delete(gid); } };
-      stackApply(op, 0); stackOps.push(op);
-      return true;
+    function stackLocal(e, x, z) {
+      const a = ((+e.rot || 0) % 360) * Math.PI / 180, dx = x - wx(e.x || 0), dz = z - wz(e.y || 0);
+      return { x: dx * Math.cos(a) + dz * Math.sin(a), z: -dx * Math.sin(a) + dz * Math.cos(a) };
     }
-    function stackLowerCell(e, cell) {                             // 叫板：地面空位逐格横移到目标列 → 目标板下降并停在入口
-      const gid = String(e.id), key = String(cell), c = stackCells.get(gid + '_' + key);
-      if (!c) return false;
-      const prev = stackCalls.get(gid);
-      if (prev && prev !== key) {                                   // 先送回上一块叫下来的板
-        const pe = (state.extras || []).find(x => String(x.id) === gid);
-        if (pe) stackRaiseCell(pe, prev);
+    function stackCarDims(car) {
+      const def = FACILITY_DEFS[car?.type] || {};
+      return { L: Math.max(2.5, M(car?.w || def.w || 4600)), Wd: Math.max(1.2, M(car?.d || def.d || 1800)) };
+    }
+    function stackCarFullyClear(e, cell, carId) {                  // 不是中心离板就算驶离：整个车身与入口安全余量都离开设备区才算
+      const car = (state.extras || []).find(x => String(x.id) === String(carId)); if (!car) return false;
+      const grp = driveCar && String(driveCar.id) === String(carId) ? driveCar.grp : stackParkCarGroup(carId); if (!grp) return false;
+      const { L, Wd } = stackCarDims(car), p = stackLocal(e, grp.position.x, grp.position.z);
+      const W = M(e.w || 2500), D = M(e.d || 5600);
+      return Math.abs(p.x) > W / 2 + Wd / 2 + .25 || p.z > D / 2 + L / 2 + .65 || p.z < -D / 2 - L / 2 - .25;
+    }
+    function stackCarPositionOk(e, cell, carId) {                  // 升板前复核整车在板内且方向停正；下车时的吸附不能替代这里的数据校验
+      const car = (state.extras || []).find(x => String(x.id) === String(carId)), c = stackCells.get(String(e.id) + '_' + String(cell));
+      const grp = stackParkCarGroup(carId), pos = stackSlotWorld(e, cell); if (!car || !c || !grp || !pos) return false;
+      const { L, Wd } = stackCarDims(car); if (L > c.dep - .04 || Wd > c.cw - .04) return false;
+      const p = stackLocal(e, grp.position.x, grp.position.z), ctr = stackLocal(e, pos.x, pos.z), lx = p.x - ctr.x, lz = p.z - ctr.z;
+      const tx = Math.max(.03, (c.cw - Wd) / 2 - .025), tz = Math.max(.03, (c.dep - L) / 2 - .025);
+      const heading = driveCar && String(driveCar.id) === String(carId) ? driveCar.ang * 180 / Math.PI : (+car.rot || 0);
+      const diff = Math.abs(((heading - stackCarRot(e) + 540) % 360) - 180);
+      return Math.abs(lx) <= tx && Math.abs(lz) <= tz && diff <= 15 && Math.abs(pos.y - M(e.z || 0) - window.STACK_BASE_Y) < .12;
+    }
+    function stackSafetyReason(e, run, confirmDriver = false) {     // 人、未绑定车辆、入口障碍均是硬互锁；本流程目标车只允许静置在板上
+      if (!e) return tr('设备未就绪', 'Device not ready');
+      const targetId = run && e.carAt?.[run.cell];
+      if (driveCar && targetId != null && String(driveCar.id) === String(targetId) && confirmDriver) return tr('驾驶员仍在车内，不能升板', 'Driver is still in the car');
+      const W = M(e.w || 2500), D = M(e.d || 5600);
+      const vehicleBlocks = (car, grp) => {
+        const { L, Wd } = stackCarDims(car), p = stackLocal(e, grp.position.x, grp.position.z);
+        return Math.abs(p.x) < W / 2 + Wd / 2 + .1 && p.z > -D / 2 - L / 2 - .1 && p.z < D / 2 + L / 2 + .45;
+      };
+      for (const car of state.extras || []) {
+        if (!isCar(car.type) || (targetId != null && String(car.id) === String(targetId))) continue;
+        const driven = driveCar && String(driveCar.id) === String(car.id);
+        if (!driven && garageParkedByCar(car.id)) continue;          // 正常停放在本设备上、下层的车辆随板运行，不算入口障碍
+        const grp = driven ? driveCar.grp : stackParkCarGroup(car.id);
+        if (grp && vehicleBlocks(car, grp)) return tr('入口或设备区被车辆占用', 'A vehicle is blocking the entry or equipment');
       }
-      for (let q = stackOps.length - 1; q >= 0; q--) {
-        const old = stackOps[q];
-        if (String(old.id) === gid) { stackApply(old, 1); stackOps.splice(q, 1); }
+      if (opt.mode === 'walk' && !driveCar) {
+        const p = stackLocal(e, camera.position.x, camera.position.z);
+        if (Math.abs(p.x) < W / 2 + .25 && p.z > -D / 2 - .25 && p.z < D / 2 + .65) return tr('人员尚未离开设备区，不能运行', 'Keep personnel clear of the equipment');
       }
-      if (c.drop < .12) { stackCalls.delete(gid); c.g.position.y = c.baseY; return true; }
-      const gl = stackGroundLayout(e, Math.max(1, Math.round(e.col || 1)), e.st || {});
-      const targetCol = +String(cell).split('_')[1], byPhys = {};
+      return '';
+    }
+    function drawStackPanel(id, msg) {
+      const v = stackVisuals.get(String(id)), pnl = v?.panel; if (!pnl?.g) return;
+      if (msg != null) pnl.msg = msg;
+      const e = (state.extras || []).find(x => String(x.id) === String(id)), run = stackRuns.get(String(id));
+      const g = pnl.g, w = pnl.cv.width, h = pnl.cv.height, n = Math.max(1, Math.round(e?.col || 1));
+      g.fillStyle = '#10202a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d3442'; g.fillRect(0, 0, w, h * .17);
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e9eef2'; g.font = `bold ${Math.round(h * .09)}px "Microsoft YaHei", sans-serif`;
+      g.fillText(tr('升降横移 · 上层存取', 'PSH · upper level'), w / 2, h * .085);
+      const num = +pnl.input, shown = run ? stackCellLabel(run.cell) : pnl.input ? `2F-${num}` : '--';
+      g.fillStyle = run ? '#f0d050' : pnl.input ? '#8fe3ff' : '#5d7683'; g.font = `bold ${Math.round(h * .29)}px "Microsoft YaHei", sans-serif`;
+      g.fillText(shown, w / 2, h * .38);
+      const phaseText = {
+        lowering: tr('横移让位 → 载车板下降', 'Shifting → lowering'), waitPark: tr('请驶入空板并停正', 'Drive onto the pallet and align'),
+        waitExit: tr('车辆停稳，请下车离开', 'Parked — exit and keep clear'), awaitConfirm: tr('人员离开后按「确认升板」', 'Keep clear, then confirm lifting'),
+        waitRetrieve: tr('请上车并完全驶离', 'Enter and drive fully clear'), retrieveDriving: tr('取车中，请完全驶离入口', 'Drive fully clear of the entry'),
+        waitRaise: tr('等待入口清空后自动升板', 'Waiting for a clear entry to lift'), raising: tr('正在升板，请勿靠近', 'Lifting — keep clear')
+      };
+      let status = phaseText[run?.phase] || tr(`上层 1–${n} · 共 ${2 * n - 1} 车位`, `Upper 1–${n} · ${2 * n - 1} stalls`);
+      g.fillStyle = run ? '#f0d050' : '#b9c9d3'; g.font = `${Math.round(h * .078)}px "Microsoft YaHei", sans-serif`;
+      if (!run && Number.isInteger(num) && num >= 1 && num <= n) {
+        const has = e?.st?.['2_' + (num - 1)] === true || e?.carAt?.['2_' + (num - 1)] != null;
+        status = `2F-${num} · ${has ? tr('有车，可取车', 'occupied · retrieve') : tr('空闲，可停车', 'empty · park')}`;
+        g.fillStyle = has ? '#ff9d91' : '#7fe09a';
+      }
+      g.fillText(status, w / 2, h * .64);
+      g.fillStyle = '#8fa8b8'; g.font = `${Math.round(h * .061)}px "Microsoft YaHei", sans-serif`;
+      g.fillText(pnl.msg || tr('下层直接进出 · 点板仅查状态', 'Ground level: direct access · pallet click is info only'), w / 2, h * .80);
+      g.fillStyle = '#6f8998'; g.font = `${Math.round(h * .052)}px "Microsoft YaHei", sans-serif`;
+      g.fillText(tr('一次仅执行一个完整存取车流程', 'One complete parking cycle at a time'), w / 2, h * .92);
+      pnl.tex.needsUpdate = true;
+    }
+    function stackKeyTip(ex, key, mode) {
+      const act = mode === 'key' ? 'E ' : mode === 'tap' ? tr('点按', 'Tap ') : tr('点击', 'Click ');
+      if (key === 'clear') return act + tr('清除输入', 'clear input');
+      if (key === 'end') return act + tr('结束 / 空板复位', 'end / return empty pallet');
+      if (key === 'park') return act + tr('停车：呼叫所选或首个上层空位', 'park: call selected or first empty upper stall');
+      if (key === 'enter') return act + tr('取车：输入上层车位号', 'retrieve: enter an upper stall');
+      if (key === 'confirm') return act + tr('确认人员离开后升板', 'confirm clear and lift');
+      return act + tr(`选择上层 ${key} 号`, `select upper stall ${key}`);
+    }
+    function stackInfoText(e, cell, mode) {
+      const has = e.st?.[cell] === true || e.carAt?.[cell] != null, lv = +String(cell).split('_')[0], label = stackCellLabel(cell);
+      const act = mode === 'key' ? 'E ' : mode === 'tap' ? tr('点按', 'Tap ') : tr('点击', 'Click ');
+      if (lv === 1) return act + tr(`查看 ${label} · 地面车位${has ? '有车' : '空闲'}，直接进出`, `${label}: ground stall ${has ? 'occupied' : 'empty'}, direct access`);
+      return act + tr(`查看 ${label} · ${has ? '有车' : '空闲'}；存取车请用门前操作箱`, `${label}: ${has ? 'occupied' : 'empty'}; use the front control box`);
+    }
+    function stackFail(e, msg) { garageSound('error'); drawStackPanel(e.id, msg); toast(tr(`升降横移车库：${msg}`, `PSH: ${msg}`)); return false; }
+    function stackStartLower(e, cell, mode) {
+      const gid = String(e.id), c = stackCells.get(gid + '_' + cell);
+      if (!c || c.drop < .12) return stackFail(e, tr('该车位不需要机械叫板', 'This stall needs no mechanical cycle'));
+      if (stackRuns.has(gid) || stackOps.some(o => String(o.id) === gid)) return stackFail(e, tr('上一存取车流程尚未结束', 'The previous parking cycle is still active'));
+      const run = { id: e.id, cell, c, mode, phase: 'lowering', raiseWhy: '' }, blocked = stackSafetyReason(e, run);
+      if (blocked) return stackFail(e, blocked);
+      const gl = stackGroundLayout(e, Math.max(1, Math.round(e.col || 1)), e.st || {}), targetCol = +cell.split('_')[1], byPhys = {};
       Object.entries(gl.cols).forEach(([lid, col]) => byPhys[col] = +lid);
-      const cols = { ...gl.cols }, moves = [];
-      let empty = gl.empty;
-      while (empty !== targetCol) {                                // 把空位逐格推到目标列，被推的地面板整体横移一格
-        const dir = empty < targetCol ? 1 : -1, from = empty + dir, lid = byPhys[from];
-        const mc = lid == null ? null : stackCells.get(gid + '_1_' + lid);
-        if (!mc) break;
+      const cols = { ...gl.cols }, moves = []; let empty = gl.empty;
+      while (empty !== targetCol) {
+        const dir = empty < targetCol ? 1 : -1, from = empty + dir, lid = byPhys[from], mc = lid == null ? null : stackCells.get(gid + '_1_' + lid);
+        if (!mc) return stackFail(e, tr('地面让位路径不完整', 'Ground shifting path is unavailable'));
         const step = mc.cw + .3;
         moves.push({ cell: mc, x0: mc.g.position.x, x1: mc.g.position.x - dir * step, to: empty });
         delete byPhys[from]; byPhys[empty] = lid; cols[lid] = empty; empty = from;
       }
-      if (empty !== gl.empty || JSON.stringify(cols) !== JSON.stringify(gl.cols)) {
-        e.gcols = cols; e.gempty = empty; markDirty(); scheduleAutoSave();
-      }
-      moves.forEach(m => m.cell.col = m.to);
-      const slideEnd = moves.length ? .42 : 0;
-      const op = { id: e.id, key, c, t: 0, dur: slideEnd + .34, moves, slideEnd,
-        downEnd: slideEnd + .3, holdEnd: 1, upEnd: 1, keepDown: true };
-      stackApply(op, 0); stackOps.push(op); stackCalls.set(gid, key);
+      e.gcols = cols; e.gempty = empty; moves.forEach(m => m.cell.col = m.to);
+      markDirty(); scheduleAutoSave(); if (typeof renderNotes === 'function') renderNotes();
+      stackRuns.set(gid, run);
+      const slideEnd = moves.length ? .48 : 0, op = { id: e.id, cell, c, run, motion: 'lower', t: 0, dur: slideEnd + .4, moves, slideEnd, downEnd: slideEnd + .34,
+        onDone: () => {
+          if (stackRuns.get(gid) !== run) return;
+          run.phase = mode === 'park' ? 'waitPark' : 'waitRetrieve';
+          const msg = mode === 'park' ? tr('空板已到入口，请驶入停正', 'Empty pallet ready — drive on and align') : tr('车辆已到入口，请上车并完全驶离', 'Vehicle ready — enter and drive fully clear');
+          drawStackPanel(gid, msg); toast(tr(`升降横移车库：${msg}`, `PSH: ${msg}`)); garageSound('ready');
+        } };
+      stackApply(op, 0); stackOps.push(op); garageSound('rotateStart'); applyParkVisual(e.id); drawStackPanel(gid, tr('设备运行中，请勿进入', 'Running — keep clear'));
       return true;
     }
-    function stackToggle(id, cell, sel) {                          // 点一格载车板：叫到入口，真车驶入 / 驶离才改变占用
-      const e = (state.extras || []).find(x => String(x.id) === String(id)); if (!e) return;
-      if (!e.st || typeof e.st !== 'object') e.st = {};
-      const key = String(cell), has = e.st[key] === true || e.carAt?.[key] != null;
-      const [lvs, cs] = key.split('_');
-      stackLowerCell(e, key);
-      markDirty();
-      if (typeof renderExtras2 === 'function') renderExtras2();    // 2D 车位状态同步
+    function stackRaiseCell(e, cell, why = 'confirm', silent = false) {
+      const gid = String(e.id), run = stackRuns.get(gid), c = stackCells.get(gid + '_' + cell);
+      if (!run || run.c !== c || run.cell !== cell || !c || c.drop < .12) return false;
+      if (run.phase === 'raising' || run.phase === 'lowering' || stackOps.some(o => String(o.id) === gid)) return false;
+      const targetId = e.carAt?.[cell];
+      if (why === 'confirm') {
+        if (run.mode !== 'park' || run.phase !== 'awaitConfirm') return stackFail(e, tr('请先停车、下车并离开设备区', 'Park, exit and keep clear first'));
+        if (!targetId) return stackFail(e, tr('未检测到已停正车辆，不能升板', 'No correctly parked vehicle detected'));
+        if (!stackCarPositionOk(e, cell, targetId)) return stackFail(e, tr('车辆未停正或未完全进入载车板', 'The vehicle is not aligned or fully on the pallet'));
+      } else if (targetId) return stackFail(e, tr('载车板上仍有车，不能按空板复位', 'The pallet is still occupied'));
+      const blocked = stackSafetyReason(e, run, why === 'confirm');
+      if (blocked) {
+        run.raiseWhy = why; if (why !== 'confirm') run.phase = 'waitRaise';
+        if (silent) { drawStackPanel(gid, blocked); return false; }
+        return stackFail(e, blocked);
+      }
+      run.phase = 'raising'; run.raiseWhy = why;
+      const op = { id: e.id, cell, c, run, motion: 'raise', t: 0, dur: .9, moves: [], raiseOnly: true,
+        onDone: () => {
+          if (stackRuns.get(gid) !== run) return;
+          stackRuns.delete(gid); applyParkVisual(gid);
+          const msg = why === 'retrieve' ? tr('取车完成，空板已升回', 'Retrieval complete — empty pallet returned') : why === 'cancel' ? tr('空板已复位', 'Empty pallet returned') : tr('停车完成，载车板已升回', 'Parking complete — pallet raised');
+          drawStackPanel(gid, msg); if (typeof renderNotes === 'function') renderNotes(); toast(tr(`升降横移车库：${msg}`, `PSH: ${msg}`)); garageSound('done');
+        } };
+      stackApply(op, 0); stackOps.push(op); garageSound('rotateStart'); drawStackPanel(gid, tr('安全确认完成，正在升板', 'Safety clear — lifting'));
+      return true;
+    }
+    function stackKey(id, key, sel) {
+      const e = (state.extras || []).find(x => String(x.id) === String(id) && x.type === 'facStackPark'); if (!e) return;
+      const v = stackVisuals.get(String(id)), pnl = v?.panel; if (!pnl) return;
+      const gid = String(id), run = stackRuns.get(gid), n = Math.max(1, Math.round(e.col || 1));
+      if (/^\d$/.test(key)) {
+        if (run) stackFail(e, tr('流程进行中，不能改选车位', 'A cycle is active; selection is locked'));
+        else {
+          const num = +key; pnl.input = num >= 1 && num <= n ? key : '';
+          pnl.msg = pnl.input ? '' : tr(`上层车位仅 1–${n}`, `Upper stalls are 1–${n}`);
+          garageSound(pnl.input ? 'key' : 'error'); drawStackPanel(gid);
+        }
+      } else if (key === 'clear') { pnl.input = ''; pnl.msg = ''; garageSound('key'); drawStackPanel(gid); }
+      else if (key === 'confirm') {
+        garageSound('key');
+        if (!run) stackFail(e, tr('当前没有等待确认的停车流程', 'No parking cycle is awaiting confirmation'));
+        else stackRaiseCell(e, run.cell, 'confirm');
+      } else if (key === 'end') {
+        garageSound('key');
+        if (!run) { pnl.input = ''; pnl.msg = tr('操作结束', 'Session ended'); drawStackPanel(gid); }
+        else if (run.mode === 'park' && run.phase === 'waitPark' && !e.carAt?.[run.cell]) stackRaiseCell(e, run.cell, 'cancel');
+        else stackFail(e, tr('当前流程必须完成安全存取，不能直接复位', 'Finish the active safety cycle before resetting'));
+      } else if (key === 'park') {
+        garageSound('key');
+        if (run) stackFail(e, tr('上一存取车流程尚未结束', 'The previous parking cycle is still active'));
+        else {
+          let num = +pnl.input;
+          if (pnl.input && (!Number.isInteger(num) || num < 1 || num > n)) return stackFail(e, tr('请输入有效上层车位号', 'Enter a valid upper stall'));
+          if (pnl.input && (e.st?.['2_' + (num - 1)] === true || e.carAt?.['2_' + (num - 1)] != null)) return stackFail(e, tr('所选上层车位已有车辆', 'The selected upper stall is occupied'));
+          if (!pnl.input) {
+            num = 0;
+            for (let j = 0; j < n; j++) if (e.st?.['2_' + j] !== true && e.carAt?.['2_' + j] == null) { num = j + 1; break; }
+          }
+          if (!num) return stackFail(e, tr('上层暂无空车位', 'No empty upper stall'));
+          pnl.input = String(num); if (stackStartLower(e, '2_' + (num - 1), 'park')) toast(tr(`升降横移车库：正在为 2F-${num} 横移让位并下降空板`, `PSH: shifting and lowering empty pallet 2F-${num}`));
+        }
+      } else if (key === 'enter') {
+        garageSound('key');
+        if (run) stackFail(e, tr('上一存取车流程尚未结束', 'The previous parking cycle is still active'));
+        else {
+          const num = +pnl.input;
+          if (!pnl.input || !Number.isInteger(num) || num < 1 || num > n) stackFail(e, tr('请先输入有效上层车位号', 'Enter a valid upper stall first'));
+          else if (e.st?.['2_' + (num - 1)] !== true && e.carAt?.['2_' + (num - 1)] == null) stackFail(e, tr('所选上层车位没有车辆', 'The selected upper stall is empty'));
+          else if (stackStartLower(e, '2_' + (num - 1), 'retrieve')) toast(tr(`升降横移车库：正在让位并将 2F-${num} 带车下降`, `PSH: shifting and lowering vehicle 2F-${num}`));
+        }
+      }
       if (sel) window.select?.({ kind: 'extra', id: e.id });
-      toast(tr(`${lvs}F ${+cs + 1} 号载车板已到入口 · ${has ? '上车驶离完成取车' : '驶入后下车完成停车'}`,
-        `Pallet ${lvs}F-${+cs + 1} at entry · ${has ? 'drive off to retrieve' : 'park and exit to store'}`));
+    }
+    function stackToggle(id, cell, sel) {                          // 点板 / 漫游 E 只查看状态，不再绕过操作箱直接叫板
+      const e = (state.extras || []).find(x => String(x.id) === String(id)); if (!e) return;
+      if (sel) window.select?.({ kind: 'extra', id: e.id });
+      toast(stackInfoText(e, String(cell), 'design'));
+    }
+    function stackStep(dt) {
+      const now = performance.now();
+      for (let i = stackOps.length - 1; i >= 0; i--) {
+        const o = stackOps[i], run = stackRuns.get(String(o.id)), e = (state.extras || []).find(x => String(x.id) === String(o.id));
+        if (run && e) {
+          const blocked = stackSafetyReason(e, run, false);        // 运动中有人 / 车闯入立即暂停，清空后从原相位继续
+          if (blocked) {
+            if (!run.warnAt || now - run.warnAt > 900) { run.warnAt = now; drawStackPanel(o.id, blocked); }
+            continue;
+          }
+        }
+        o.t += dt; const k = Math.min(1, o.t / o.dur); stackApply(o, k);
+        if (k >= 1) { stackApply(o, 1); stackOps.splice(i, 1); o.onDone?.(); }
+      }
+      stackRuns.forEach(run => {                                   // 取车后若入口临时被挡，保持等待，安全后自动升空板
+        if (run.phase !== 'waitRaise' || stackOps.some(o => String(o.id) === String(run.id))) return;
+        if (run.lastRaiseTry && now - run.lastRaiseTry < 450) return;
+        run.lastRaiseTry = now; const e = (state.extras || []).find(x => String(x.id) === String(run.id));
+        if (e) stackRaiseCell(e, run.cell, run.raiseWhy || 'retrieve', true);
+      });
     }
     const ROT_TAU = Math.PI * 2;
     const ROT_BASE_Y = window.ROT_BASE_Y ?? .16;                  // 与属性面板共用同一基准：板底贴基座顶面，板面不再陷进地面
@@ -24856,35 +25027,42 @@
       }
       return top;
     }
-    function stackBindCar(garage, cell, carId) {                   // 真车停稳在载车板上即登记占用，不用假车占位
+    function stackBindCar(garage, cell, carId) {                   // 停稳只登记车辆，不自动升板；上层必须等下车、人员离开与操作箱确认
       garage.st = garage.st || {}; garage.carAt = garage.carAt || {};
       const k = String(cell);
       if (garage.st[k] === true && String(garage.carAt[k]) === String(carId)) return false;
       mutateLive3D(() => { garage.st[k] = true; garage.carAt[k] = carId; });
-      applyParkVisual(garage.id); markDirty(); if (typeof renderExtras2 === 'function') renderExtras2();
+      const run = stackRuns.get(String(garage.id));
+      if (run && run.mode === 'park' && run.cell === k) { run.phase = 'waitExit'; drawStackPanel(garage.id, tr('车辆已停稳，请下车并离开设备区', 'Vehicle stopped — exit and keep clear')); }
+      applyParkVisual(garage.id); markDirty(); if (typeof renderNotes === 'function') renderNotes();
       return true;
     }
     function stackUnbindCar(garage, cell) {
       const k = String(cell); if (!garage?.carAt?.[k]) return false;
       mutateLive3D(() => { delete garage.st?.[k]; delete garage.carAt[k]; });
-      applyParkVisual(garage.id); markDirty(); if (typeof renderExtras2 === 'function') renderExtras2();
+      const run = stackRuns.get(String(garage.id));
+      if (run && run.mode === 'park' && run.cell === k && run.phase !== 'raising') { run.phase = 'waitPark'; drawStackPanel(garage.id, tr('车辆已驶离，空板仍在入口等待', 'Vehicle left — empty pallet remains at entry')); }
+      applyParkVisual(garage.id); markDirty(); if (typeof renderNotes === 'function') renderNotes();
       return true;
     }
-    function stackParkTargetFor(cx, cz, headingDeg, L, Wd) {       // 下车点是否落在某个已降到入口的空板上
+    function stackParkTargetFor(cx, cz, headingDeg, L, Wd) {       // 只识别已完成的停车叫板；地面空板可直接停，车辆必须能完整落入板内
       for (const g of state.extras || []) {
         if (g.type !== 'facStackPark') continue;
+        const gid = String(g.id), run = stackRuns.get(gid), moving = stackOps.some(o => String(o.id) === gid); if (moving) continue;
         const a = ((+g.rot || 0) % 360) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), z0 = M(g.z || 0);
         for (const [key, c] of stackCells) {
-          if (!key.startsWith(String(g.id) + '_')) continue;
-          const cell = key.slice(String(g.id).length + 1);
+          if (!key.startsWith(gid + '_')) continue;
+          const cell = key.slice(gid.length + 1), upper = c.drop >= .12;
           if (g.st?.[cell] === true || g.carAt?.[cell] != null) continue;
+          if (upper && (!run || run.mode !== 'park' || run.cell !== cell || run.phase !== 'waitPark')) continue;
           const pos = stackSlotWorld(g, cell); if (!pos) continue;
-          if (Math.abs(pos.y - z0 - window.STACK_BASE_Y) > .25) continue;    // 只认已经降到入口的板
-          const dx = cx - pos.x, dz = cz - pos.z;
-          const lx = dx * ca + dz * sa, lz = -dx * sa + dz * ca;
-          if (Math.abs(lx) > c.cw * .55 + Wd * .15 || Math.abs(lz) > c.dep * .55) continue;
+          if (Math.abs(pos.y - z0 - window.STACK_BASE_Y) > .12) continue;
+          if (L > c.dep - .04 || Wd > c.cw - .04) continue;
+          const dx = cx - pos.x, dz = cz - pos.z, lx = dx * ca + dz * sa, lz = -dx * sa + dz * ca;
+          const tx = Math.max(.08, (c.cw - Wd) / 2 + .18), tz = Math.max(.10, (c.dep - L) / 2 + .22);
+          if (Math.abs(lx) > tx || Math.abs(lz) > tz) continue;
           const diff = Math.abs(((headingDeg - stackCarRot(g) + 540) % 360) - 180);
-          if (diff <= 55) return { type: 'stack', garage: g, cell, pos };
+          if (diff <= 20) return { type: 'stack', garage: g, cell, pos };
         }
       }
       return null;
@@ -25028,13 +25206,15 @@
       if (rv?.lamp?.material?.color?.setHex) rv.lamp.material.color.setHex(e.on ? 0xe8b44a : 0x3cc46e);
       if (rv?.sign) drawRotarySign(id);                           // 广告牌右侧 LED 同步全部车位状态
       if (e.type === 'facStackPark') {                            // 升降横移车库：每格状态灯由真车绑定关系决定
-        const gid = String(id);
+        const gid = String(id), sv = stackVisuals.get(gid);
+        if (sv?.lamp?.material?.color?.setHex) sv.lamp.material.color.setHex(stackRuns.has(gid) ? 0xe8b44a : 0x3cc46e);
         for (const [key, c] of stackCells) {
           if (!key.startsWith(gid + '_')) continue;
           const cell = key.slice(gid.length + 1), has = e.carAt?.[cell] != null || e.st?.[cell] === true;
           c.target = has;
           if (c.lampMat?.color?.setHex) c.lampMat.color.setHex(has ? 0xe5484d : 0x3cc46e);
         }
+        drawStackPanel(gid);
       }
       const a = parkAnims.find(x => String(x.id) === String(id) && x.kind !== 'wt');   // 转运站动画由 wtVisuals.lids 统一按 on 刷，避免这里误置为 e.open
       if (a) a.open = e.type === 'facRisingBollard' ? e.up === true : e.type === 'facFireExt' ? e.on === true : (e.type === 'fuelTank' || e.type === 'facFuelUnload') ? e.lidOpen === true : e.open === true;
@@ -25072,7 +25252,8 @@
     }
     function togglePark(p, sel) {                                  // 点击升降柱 / 伸缩门 / 车位灯 / 充电桩 / 立体车库载车板：切状态 + 刷新 3D 动画 / 2D 符号
       if (!p) return;
-      if (p.kind === 'stack') { stackToggle(p.id, p.cell, sel); return; }   // 立体车库：按「格」存 / 取车，逻辑独立
+      if (p.kind === 'stack') { stackToggle(p.id, p.cell, sel); return; }   // 载车板只查看状态
+      if (p.kind === 'stackKey') { stackKey(p.id, p.key, sel); return; }     // 标准 PSH 存取车只走门前操作箱
       if (p.kind === 'rotaryKey') { rotaryKey(p.id, p.key, sel); return; }  // 门前数字键盘：输入 / 取车 / 呼叫空位 / 复位，不切循环开关
       const e = (state.extras || []).find(x => String(x.id) === String(p.id)); if (!e) return;
       let washBegan = false;                                          // 自动洗车机：本次点击是否新启动了流程
@@ -26413,7 +26594,7 @@
       window.clearDoorHover?.();                                   // 门被重建后悬停高亮引用已失效，立即清除
       hiClear();                                                   // 对象列表悬停框同样随场景重建清掉，updateHi 下一帧按 ui.objHover 重画
       selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selKey = null; selMeshes = [];
-      clearGroup(archFloor); clearGroup(archUp); lampG.clear(); doors.length = 0; gateArms.length = 0; parkAnims.length = 0; parkLamps.clear(); stackCells.clear(); stackOps.length = 0; rotaryVisuals.forEach(v => v.panel?.tex?.dispose()); rotaryVisuals.clear(); rotaryOps.length = 0; rotarySideDoors.length = 0; sanVisuals.clear(); wtVisuals.clear(); wtRuns.length = 0; washVisuals.clear(); pumpScreens.forEach(s => s.tex?.dispose()); pumpScreens.clear(); colliders = []; barriers = []; sills = []; revolveSpins = []; revolveHit = []; escSteps = []; lampGlowMats.length = 0; fanSpins = []; liftRides.clear(); liftDisp.clear();   // washRuns 保留：洗车流程跨重建续播，其余碰撞 / 动画登记必须随重建清空，否则其它楼层的碰撞会串到当前层挡人
+      clearGroup(archFloor); clearGroup(archUp); lampG.clear(); doors.length = 0; gateArms.length = 0; parkAnims.length = 0; parkLamps.clear(); stackCells.clear(); stackOps.length = 0; stackRuns.clear(); stackRetrieving = null; stackVisuals.forEach(v => v.panel?.tex?.dispose()); stackVisuals.clear(); rotaryVisuals.forEach(v => v.panel?.tex?.dispose()); rotaryVisuals.clear(); rotaryOps.length = 0; rotarySideDoors.length = 0; sanVisuals.clear(); wtVisuals.clear(); wtRuns.length = 0; washVisuals.clear(); pumpScreens.forEach(s => s.tex?.dispose()); pumpScreens.clear(); colliders = []; barriers = []; sills = []; revolveSpins = []; revolveHit = []; escSteps = []; lampGlowMats.length = 0; fanSpins = []; liftRides.clear(); liftDisp.clear();   // washRuns 保留：洗车流程跨重建续播，其余碰撞 / 动画登记必须随重建清空，否则其它楼层的碰撞会串到当前层挡人
       survRigs.forEach(r => r.rt && r.rt.dispose()); survRigs = []; survScreens = []; survScreenMeshes = []; survTexs.forEach(t => t.dispose()); survTexs = [];   // 安防监控：释放上一轮离屏渲染目标 / 屏幕纹理
       const top = opt.cut;
       allRooms().forEach(r => {
@@ -27002,11 +27183,13 @@
             const cx2 = -W / 2 + (j + .5) * cw;
             [-1, 1].forEach(side => P(new THREE.BoxGeometry(.035, .012, D * .34), yellow, cx2 + side * cw * .32, .012, D * .33));
           }
-          {                                                        // 当前空位：深色地台 + 前缘标识，让横移让位看得出来
+          const emptyG = new THREE.Group();                           // 当前空位：整组随横移动画移动，避免只改数据而视觉留在旧列
+          {
             const ex2 = -W / 2 + (gl.empty + .5) * cw;
-            P(new THREE.BoxGeometry(cw - .2, .01, D - .4), mat('#5f6b75', { roughness: .9 }), ex2, .005, 0);
-            const emp = mk(txtTex('stackEmpty' + e.id + Math.round(cl), 400, 240, tr('空位', 'Empty'), '#2f3941', '#9fb4c0', 90), cw * .6, .85, .014);
-            emp.position.set(ex2, .014, D / 2 - .6);
+            emptyG.position.x = ex2; grp.add(emptyG);
+            emptyG.add(P(new THREE.BoxGeometry(cw - .2, .01, D - .4), mat('#5f6b75', { roughness: .9 }), 0, .005, 0));
+            const emp = mk(txtTex('stackEmpty' + e.id + Math.round(cl), 400, 240, tr('机械空位', 'Clear'), '#2f3941', '#9fb4c0', 74), cw * .6, .85, .014);
+            emp.position.set(0, .014, D / 2 - .6); emptyG.add(emp);
           }
           [-1, 1].forEach(sx => {                                   // 入口防撞柱：在库外两侧，不挡车位
             const bx = sx * (W / 2 - .4), bz = D / 2 + .35;
@@ -27018,6 +27201,31 @@
           const estop = P(new THREE.CylinderGeometry(.055, .055, .05, 12), mat('#cf3126'), -(W / 2 - .1), 1.05, D / 2 + .05); estop.rotation.x = Math.PI / 2;
           [-.6, .6].forEach(sx => P(new THREE.BoxGeometry(.05, .3, .05), steel, sx, h + .03, D / 2 - .08));   // 限高牌抬到顶梁上方，短柱接回梁面
           face(txtTex('stackLimit' + e.id + Math.round(h * 100), 1000, 320, '限高 2.0m', '#e8b44a', '#222', 150), 1.7, .54, 0, h + .32, D / 2 - .06, 0);
+          const ctrlX = W / 2 + .58, ctrlZ = D / 2 + .18;           // 门前右侧操作箱在设备安全区外，人员操作时不会挡住入口
+          const ctrl = new THREE.Group(); ctrl.position.set(ctrlX, 1.22, ctrlZ); grp.add(ctrl);
+          P(new THREE.BoxGeometry(.08, .48, .08), steel, ctrlX, .24, ctrlZ);
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(.98, 1.84, .14), darkM); cab.castShadow = true; ctrl.add(cab);
+          const scrFrame = new THREE.Mesh(new THREE.BoxGeometry(.90, .46, .02), steel); scrFrame.position.set(0, .50, .085); ctrl.add(scrFrame);
+          const panelCv = document.createElement('canvas'); panelCv.width = 512; panelCv.height = 256;
+          const panelTex = new THREE.CanvasTexture(panelCv); panelTex.colorSpace = THREE.SRGBColorSpace; panelTex.anisotropy = 4;
+          const scr = new THREE.Mesh(new THREE.PlaneGeometry(.84, .40), oneMat(new THREE.MeshBasicMaterial({ map: panelTex, toneMapped: false })));
+          scr.position.set(0, .50, .102); ctrl.add(scr);
+          const lamp = new THREE.Mesh(new THREE.SphereGeometry(.06, 12, 8), oneMat(new THREE.MeshBasicMaterial({ color: 0x3cc46e })));
+          lamp.position.set(-.34, .82, .10); ctrl.add(lamp);
+          stackVisuals.set(String(e.id), { panel: { cv: panelCv, g: panelCv.getContext('2d'), tex: panelTex, input: '', msg: '' }, lamp });
+          const keyBlue = mat('#334650', { roughness: .55 }), keyGreen = mat('#2f7d55', { roughness: .5 }), keyRed = mat('#9b4a42', { roughness: .5 });
+          [['1', -.30, .13], ['2', 0, .13], ['3', .30, .13], ['4', -.30, -.07], ['5', 0, -.07], ['6', .30, -.07],
+           ['clear', -.30, -.27], ['park', 0, -.27], ['enter', .30, -.27], ['confirm', 0, -.52], ['end', 0, -.73]].forEach(([k, kx, ky]) => {
+            const wide = k === 'confirm' || k === 'end', tag = { kind: 'stackKey', id: e.id, key: k };
+            const btn = new THREE.Mesh(new THREE.BoxGeometry(wide ? .84 : .27, wide ? .17 : .16, .035), k === 'park' || k === 'confirm' ? keyGreen : k === 'clear' ? keyRed : keyBlue);
+            btn.position.set(kx, ky, .095); btn.userData.park = tag; ctrl.add(btn);
+            const label = k === 'clear' ? tr('清除', 'Clr') : k === 'park' ? tr('停车', 'Park') : k === 'enter' ? tr('取车', 'Take') : k === 'confirm' ? tr('确认升板', 'Confirm lift') : k === 'end' ? tr('结束 / 空板复位', 'End / return') : k;
+            const faceTex = txtTex('stackKeyV1_' + e.id + '_' + k, wide ? 600 : 240, 160, label, null, '#e9eef2', /^\d$/.test(k) ? 108 : wide ? 68 : 78);
+            const lab = new THREE.Mesh(new THREE.PlaneGeometry(wide ? .80 : .26, wide ? .16 : .15), oneMat(new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, toneMapped: false })));
+            lab.position.set(kx, ky, .116); lab.userData.park = tag; ctrl.add(lab);
+            const hit = new THREE.Mesh(new THREE.BoxGeometry(wide ? .90 : .31, wide ? .21 : .21, .05), oneMat(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })));
+            hit.position.set(kx, ky, .13); hit.userData.park = tag; ctrl.add(hit);
+          });
           for (let i = 1; i <= lv; i++) for (let j = 0; j < cl; j++) {
             if (i === 1 && j === gl.blank) continue;              // 地面层固定留一个空位，供上层板下降
             const phys = i === 1 ? (gl.cols[j] ?? j) : j;
@@ -27036,12 +27244,13 @@
             no.position.set(0, palletT / 2 + .18, (D - .34) / 2 + .012); no.userData.park = tag; cg.add(no);
             const lampMat = oneMat(new THREE.MeshBasicMaterial({ color: has ? 0xe5484d : 0x3cc46e }));
             putC(new THREE.SphereGeometry(.045, 10, 8), lampMat, (cw - .16) / 2 - .14, palletT / 2 + .18, (D - .34) / 2 + .03);
-            const cell = { g: cg, baseY: by, drop: Math.max(0, by - window.STACK_BASE_Y), cw: cw - .3, dep: D - .7, target: has, lampMat, col: phys };
+            const cell = { g: cg, baseY: by, drop: Math.max(0, by - window.STACK_BASE_Y), cw: cw - .3, dep: D - .7, target: has, lampMat, col: phys, emptyG };
             stackCells.set(e.id + '_' + i + '_' + j, cell);
           }
           block(0, -(D / 2 - .08), W, .16, h);
           block(-(W / 2 - .08), 0, .16, D, h);
           block(W / 2 - .08, 0, .16, D, h);
+          drawStackPanel(e.id); applyParkVisual(e.id);
           return;
         }
         if (T3 === 'facRotaryPark') {                              // 垂直循环车库：钢塔 + 中央升降井 + 左右双列循环载车板（按照片细化）
@@ -32133,15 +32342,15 @@
         const savedSurvRigs = survRigs, savedSurvScreens = survScreens, savedSurvMeshes = survScreenMeshes, savedSurvTexs = survTexs;
         const savedH = H, savedCut = opt.cut, savedBFH = window.__buildFloorH, savedMode = opt.mode;
         const savedDoors = doors.length, savedGates = gateArms.length, savedGlow = lampGlowMats.length, savedParkAnims = parkAnims.length;
-        const savedStackOps = stackOps.length, savedRotaryOps = rotaryOps.length, savedSideDoors = rotarySideDoors.length, savedWtRuns = wtRuns.length;
-        const savedMaps = [parkLamps, stackCells, rotaryVisuals, rotaryWpCache, sanVisuals, wtVisuals, washVisuals].map(m => new Map(m));
+        const savedStackOps = stackOps.slice(), savedRotaryOps = rotaryOps.length, savedSideDoors = rotarySideDoors.length, savedWtRuns = wtRuns.length, savedStackRuns = new Map(stackRuns);
+        const savedMaps = [parkLamps, stackCells, stackVisuals, rotaryVisuals, rotaryWpCache, sanVisuals, wtVisuals, washVisuals].map(m => new Map(m));
         const ghostFloor = new THREE.Group(), ghostArchUp = new THREE.Group(), ghostLamp = new THREE.Group();
         try {
           archFloor = ghostFloor; archUp = ghostArchUp; lampG = ghostLamp;
           colliders = []; barriers = []; sills = []; revolveSpins = []; revolveHit = []; escSteps = []; fanSpins = [];
           survRigs = []; survScreens = []; survScreenMeshes = []; survTexs = [];
           doors.length = 0; gateArms.length = 0; lampGlowMats.length = 0; parkAnims.length = 0; stackOps.length = 0; rotaryOps.length = 0; rotarySideDoors.length = 0; wtRuns.length = 0;
-          [parkLamps, stackCells, rotaryVisuals, rotaryWpCache, sanVisuals, wtVisuals, washVisuals].forEach(m => m.clear());
+          [parkLamps, stackCells, stackVisuals, rotaryVisuals, rotaryWpCache, sanVisuals, wtVisuals, washVisuals].forEach(m => m.clear());
           H = Math.max(.6, (r.floor.h || 2800) / 1000); opt.cut = H; window.__buildFloorH = r.floor.h || 2800; opt.mode = 'orbit';
           buildArch();
           [ghostFloor, ghostArchUp, ghostLamp].forEach(g => g.traverse(o => {
@@ -32156,8 +32365,10 @@
           colliders = savedColliders; barriers = savedBarriers; sills = savedSills; revolveSpins = savedSpins; revolveHit = savedHit; escSteps = savedEsc; fanSpins = savedFanSpins;
           survRigs = savedSurvRigs; survScreens = savedSurvScreens; survScreenMeshes = savedSurvMeshes; survTexs = savedSurvTexs;
           H = savedH; opt.cut = savedCut; window.__buildFloorH = savedBFH; opt.mode = savedMode;
-          doors.length = savedDoors; gateArms.length = savedGates; lampGlowMats.length = savedGlow; parkAnims.length = savedParkAnims; stackOps.length = savedStackOps; rotaryOps.length = savedRotaryOps; rotarySideDoors.length = savedSideDoors; wtRuns.length = savedWtRuns;
-          [parkLamps, stackCells, rotaryVisuals, rotaryWpCache, sanVisuals, wtVisuals, washVisuals].forEach((m, i) => { m.clear(); savedMaps[i].forEach((v, k) => m.set(k, v)); });
+          doors.length = savedDoors; gateArms.length = savedGates; lampGlowMats.length = savedGlow; parkAnims.length = savedParkAnims; rotaryOps.length = savedRotaryOps; rotarySideDoors.length = savedSideDoors; wtRuns.length = savedWtRuns;
+          stackOps.length = 0; stackOps.push(...savedStackOps);
+          [parkLamps, stackCells, stackVisuals, rotaryVisuals, rotaryWpCache, sanVisuals, wtVisuals, washVisuals].forEach((m, i) => { m.clear(); savedMaps[i].forEach((v, k) => m.set(k, v)); });
+          stackRuns.clear(); savedStackRuns.forEach((v, k) => stackRuns.set(k, v));
         }
         target.position.y = dy;
         target.userData.ghostOf = r.floor.id;
@@ -33449,10 +33660,21 @@
           delete parked.garage.st[String(parked.slot)]; delete parked.garage.carAt[String(parked.slot)]; if (parked.garage.ready) delete parked.garage.ready[String(parked.slot)];
           applyParkVisual(parked.garage.id); markDirty(); if (typeof renderExtras2 === 'function') renderExtras2();
         } else {
-          const pos = stackSlotWorld(parked.garage, parked.cell), z0 = M(parked.garage.z || 0);
-          if (!pos || Math.abs(pos.y - z0 - window.STACK_BASE_Y) > .25) { toast(tr('请先点载车板把车叫到入口', 'Lower the pallet to the entry first')); return false; }
-          stackUnbindCar(parked.garage, parked.cell);
-          stackRetrieving = { garage: parked.garage, cell: parked.cell };
+          const g = parked.garage, cell = String(parked.cell), c = stackCells.get(String(g.id) + '_' + cell), pos = stackSlotWorld(g, cell), z0 = M(g.z || 0), upper = c?.drop >= .12;
+          if (!pos || Math.abs(pos.y - z0 - window.STACK_BASE_Y) > .12) { toast(tr('请先在门前操作箱取车，把载车板降到入口', 'Use the front control box to lower the pallet first')); return false; }
+          if (!upper) {
+            stackUnbindCar(g, cell);                              // 地面车位直接进出，不叫板、不进入机械取车流程
+            stackRetrieving = { garage: g, cell, direct: true };
+          } else {
+            const run = stackRuns.get(String(g.id));
+            if (!run || run.cell !== cell || (run.mode === 'retrieve' ? run.phase !== 'waitRetrieve' : !['waitExit', 'awaitConfirm'].includes(run.phase))) {
+              toast(tr('请先在门前操作箱执行取车流程', 'Start a retrieval cycle at the front control box first')); return false;
+            }
+            if (run.mode === 'retrieve') {
+              run.phase = 'retrieveDriving'; stackRetrieving = { garage: g, cell, direct: false };   // 保持绑定，整车完全离开后才释放车位
+              drawStackPanel(g.id, tr('请将整车完全驶离入口', 'Drive the whole vehicle fully clear'));
+            } else { run.phase = 'waitExit'; drawStackPanel(g.id, tr('可调整车辆；停正下车后仍需确认升板', 'Adjust if needed, then exit and confirm lifting')); }
+          }
         }
       }
       const grp = archUp.children.find(o => o.userData.pick3d?.kind === 'extra' && String(o.userData.pick3d.id) === String(e.id)); if (!grp) return false;
@@ -33593,13 +33815,29 @@
       const target = bound || rotaryParkTargetFor(d.cx, d.cz, d.ang * 180 / Math.PI, d.L, d.Wd) || stackParkTargetFor(d.cx, d.cz, d.ang * 180 / Math.PI, d.L, d.Wd);
       if (target) {
         if (target.type === 'stack') {
-          const pos = target.pos || stackSlotWorld(target.garage, target.cell), rot = stackCarRot(target.garage);
-          if (!bound) stackBindCar(target.garage, target.cell, d.id);
-          if (e && pos) mutateLive3D(() => { e.x = Math.round(pos.x * 1000 + OX); e.y = Math.round(pos.z * 1000 + OY); e.rot = rot; });
-          if (e && pos) { d.grp.position.set(pos.x, pos.y + window.STACK_PALLET_T / 2, pos.z); d.grp.rotation.y = -rot * Math.PI / 180; d.grp.updateMatrixWorld(true); syncParkedCarCollider(e, d.grp, rot); }
-          applyParkVisual(target.garage.id); markDirty(); if (typeof renderExtras2 === 'function') renderExtras2();
-          const [lv, col] = String(target.cell).split('_');
-          if (!silent) toast(tr(`已停入 ${lv}F-${+col + 1} 载车板`, `Parked on pallet ${lv}F-${+col + 1}`));
+          const g = target.garage, cell = String(target.cell), pos = target.pos || stackSlotWorld(g, cell), rot = stackCarRot(g), run = stackRuns.get(String(g.id));
+          const retrieving = run?.mode === 'retrieve' && run.cell === cell, clearAny = stackCarFullyClear(g, cell, d.id), leftPark = run?.mode === 'park' && run.cell === cell && clearAny;
+          if (!bound) stackBindCar(g, cell, d.id);
+          if (!clearAny) {                                          // 仍在板上才吸附到标准停车姿态；已完全驶离绝不能被拉回板上
+            if (e && pos) mutateLive3D(() => { e.x = Math.round(pos.x * 1000 + OX); e.y = Math.round(pos.z * 1000 + OY); e.rot = rot; });
+            if (e && pos) { d.grp.position.set(pos.x, pos.y + window.STACK_PALLET_T / 2, pos.z); d.grp.rotation.y = -rot * Math.PI / 180; d.grp.updateMatrixWorld(true); syncParkedCarCollider(e, d.grp, rot); }
+          }
+          if (retrieving) {
+            if (clearAny) {
+              stackUnbindCar(g, cell); run.phase = 'waitRaise'; run.raiseWhy = 'retrieve'; stackRaiseCell(g, cell, 'retrieve', true);
+            } else { run.phase = 'waitRetrieve'; drawStackPanel(g.id, tr('车辆仍在载车板上，请重新上车并完全驶离', 'Vehicle is still on the pallet — re-enter and drive fully clear')); }
+          } else if (leftPark) {
+            stackUnbindCar(g, cell); run.phase = 'waitPark'; drawStackPanel(g.id, tr('车辆已离开，空板继续等待停车', 'Vehicle left — empty pallet is still waiting'));
+          } else if (run?.mode === 'park' && run.cell === cell) {
+            run.phase = 'awaitConfirm'; drawStackPanel(g.id, tr('请离开设备区，然后按「确认升板」', 'Keep clear, then press Confirm lifting'));
+          }
+          applyParkVisual(g.id); markDirty(); if (typeof renderNotes === 'function') renderNotes();
+          const label = stackCellLabel(cell);
+          if (!silent) toast(retrieving
+            ? tr(clearAny ? `${label} 车辆已驶离，等待空板安全升回` : `${label} 车辆仍在板上，请重新上车驶离`, clearAny ? `${label} clear — waiting to return the pallet` : `${label} is still on the pallet`)
+            : leftPark ? tr('车辆已离开，上层空板仍在入口等待', 'Vehicle left; the upper empty pallet remains at entry')
+              : run?.mode === 'park' && run.cell === cell ? tr(`已停入 ${label} · 人员离开后请到操作箱确认升板`, `Parked on ${label} · keep clear and confirm lifting at the control box`)
+                : tr(`已停入 ${label} 地面车位`, `Parked in ground stall ${label}`));
         } else {
           const v = rotaryVisuals.get(String(target.garage.id)), pos = rotarySlotWorld(v, target.slot), rot = rotaryCarRot(target.garage);
           if (!bound) rotaryBindCar(target.garage, target.slot, d.id);
@@ -33636,22 +33874,28 @@
       }
       d.cx = nx; d.cz = nz;
       d.grp.position.set(nx, driveGroundAtM(nx, nz), nz); d.grp.rotation.y = -d.ang; d.grp.updateMatrixWorld(true);   // 车轮贴路面 / 底层载车板：道路厚度抬升车身与驾驶位相机
-      if (!d.bike) {                                              // 驶入底层载车板停稳即自动识别车辆；驶离则自动解除占用，不需要先下车
-        if (d.stackRetrieve) {                                    // 取车中：车还没驶离，保持板在位且不再自动绑定
-          const r = d.stackRetrieve, pos = stackSlotWorld(r.garage, r.cell);
-          if (!pos || Math.hypot(nx - pos.x, nz - pos.z) > 2.8) {
-            stackRaiseCell(r.garage, r.cell); d.stackRetrieve = null; d.rotaryDwell = 0;
+      if (!d.bike) {                                              // 停车停稳只登记；取车 / 地面驶离必须等整个车身离开设备区
+        if (d.stackRetrieve) {
+          const r = d.stackRetrieve;
+          if (stackCarFullyClear(r.garage, r.cell, d.id)) {
+            if (!r.direct) {
+              if (r.garage.carAt?.[r.cell] != null) stackUnbindCar(r.garage, r.cell);
+              const run = stackRuns.get(String(r.garage.id));
+              if (run && run.cell === r.cell) { run.phase = 'waitRaise'; run.raiseWhy = 'retrieve'; stackRaiseCell(r.garage, r.cell, 'retrieve', true); }
+            }
+            d.stackRetrieve = null; d.rotaryDwell = 0;
           }
         } else {
           const bound = garageParkedByCar(d.id);
           if (bound) {
-            const pos = bound.type === 'rotary'
-              ? rotarySlotWorld(rotaryVisuals.get(String(bound.garage.id)), bound.slot)
-              : stackSlotWorld(bound.garage, bound.cell);
-            if (pos && Math.hypot(nx - pos.x, nz - pos.z) > 2.8) {
-              if (bound.type === 'rotary') rotaryUnbindCar(bound.garage, bound.slot);
-              else { stackUnbindCar(bound.garage, bound.cell); stackRaiseCell(bound.garage, bound.cell); }
-              d.rotaryDwell = 0;
+            if (bound.type === 'rotary') {
+              const pos = rotarySlotWorld(rotaryVisuals.get(String(bound.garage.id)), bound.slot);
+              if (pos && Math.hypot(nx - pos.x, nz - pos.z) > 2.8) { rotaryUnbindCar(bound.garage, bound.slot); d.rotaryDwell = 0; }
+            } else {
+              const run = stackRuns.get(String(bound.garage.id)), c = stackCells.get(String(bound.garage.id) + '_' + bound.cell);
+              if (stackCarFullyClear(bound.garage, bound.cell, d.id) && (c?.drop < .12 || (run && run.mode === 'park' && run.cell === bound.cell))) {
+                stackUnbindCar(bound.garage, bound.cell); d.rotaryDwell = 0;   // 上层存车调整时驶离只解除登记，空板仍等本次流程，不自动升
+              }
             }
           } else if (Math.abs(d.speed) < .12) {
             d.rotaryDwell = (d.rotaryDwell || 0) + dt;
@@ -33663,7 +33907,9 @@
                   d.rotaryDwell = 0;
                   const [lv, col] = String(t.cell || '').split('_');
                   const label = t.type === 'stack' ? `${lv}F-${+col + 1}` : t.slot + 1;
-                  toast(tr(`已识别车辆 · ${label} 载车板`, `Vehicle detected · pallet ${label}`));
+                  toast(t.type === 'stack' && String(t.cell).startsWith('2_')
+                    ? tr(`已识别 ${label} · 请下车离开，再到操作箱确认升板`, `${label} detected · exit, keep clear and confirm lifting`)
+                    : tr(`已识别车辆 · ${label} 载车板`, `Vehicle detected · pallet ${label}`));
                 }
               }
             }
@@ -34653,7 +34899,7 @@
         } else { doorHiRef.removeFromParent(); doorHiRef.visible = false; walkTip.classList.remove('open'); }
       } else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.fanSwitch || h?.gateArm || h?.park) && h.dist < (h?.fanSwitch ? 2.5 : 3.5) && doorHiRef) {   // 瞄准路灯 / 风扇按钮 / 信号灯 / 车道灯 / 道闸 / 停车场设备：高亮 + 动作提示（风扇按钮 2.5m，其余 3.5m，与点按 / E 判定一致）
         const ex = (state.extras || []).find(x => String(x.id) === String(h.id || h.gateArm || h.park?.id));
-        const keyBtn = h.park?.kind === 'rotaryKey' && h.mesh ? h.mesh : null;   // 漫游瞄准车库按键：只框当前命中的按钮
+        const keyBtn = (h.park?.kind === 'rotaryKey' || h.park?.kind === 'stackKey') && h.mesh ? h.mesh : null;   // 漫游瞄准车库按键：只框当前命中的按钮
         const gl = keyBtn || (ex && archUp.children.find(o => o.userData.pick3d && String(o.userData.pick3d.id) === String(ex.id) && (o.userData.pick3d.kind === ex.type || o.userData.pick3d.kind === 'extra')));
         let shown = false;
         if (gl) {
@@ -34678,10 +34924,9 @@
           else if (h.park) {
             const k = h.park.kind, tap = touchWalk;
             walkTip.textContent = k === 'stack'
-              ? (ex.st?.[h.park.cell]
-                ? (tap ? tr(`点按取车 · ${h.park.lv}F ${h.park.col} 号`, `Tap to take · L${h.park.lv} no.${h.park.col}`) : tr(`E 取车 · ${h.park.lv}F ${h.park.col} 号`, `Press E to take · L${h.park.lv} no.${h.park.col}`))
-                : (tap ? tr(`点按存车 · ${h.park.lv}F ${h.park.col} 号`, `Tap to park · L${h.park.lv} no.${h.park.col}`) : tr(`E 存车 · ${h.park.lv}F ${h.park.col} 号`, `Press E to park · L${h.park.lv} no.${h.park.col}`)))
-              : k === 'rotaryKey' ? rotaryKeyTip(ex, h.park.key, tap ? 'tap' : 'key')
+              ? stackInfoText(ex, h.park.cell, tap ? 'tap' : 'key')
+              : k === 'stackKey' ? stackKeyTip(ex, h.park.key, tap ? 'tap' : 'key')
+                : k === 'rotaryKey' ? rotaryKeyTip(ex, h.park.key, tap ? 'tap' : 'key')
                   : k === 'bollard' ? (ex.up ? (tap ? tr('点按落下升降柱 · 放行', 'Tap to lower bollard · go') : tr('E 落下升降柱 · 放行', 'Press E to lower bollard · go')) : (tap ? tr('点按升起升降柱 · 禁行', 'Tap to raise bollard · stop') : tr('E 升起升降柱 · 禁行', 'Press E to raise bollard · stop')))
                 : k === 'gate' ? (ex.open ? (tap ? tr('点按展开伸缩门', 'Tap to unfold gate') : tr('E 展开伸缩门', 'Press E to unfold gate')) : (tap ? tr('点按收拢伸缩门', 'Tap to fold gate') : tr('E 收拢伸缩门', 'Press E to fold gate')))
                   : k === 'sensor' ? (ex.occ ? (tap ? tr('点按切为空位 · 绿灯', 'Tap to set free · green') : tr('E 切为空位 · 绿灯', 'Press E to set free · green')) : (tap ? tr('点按切为有车 · 红灯', 'Tap to set occupied · red') : tr('E 切为有车 · 红灯', 'Press E to set occupied · red')))
@@ -34807,7 +35052,7 @@
       pumpScreens.forEach((s, id) => { const e = (state.extras || []).find(x => String(x.id) === id); if (!e) return; const grade = String(e.fuel || '92').replace(/#/g, '') + '#'; if (grade !== s.grade) { s.grade = grade; s.dirty = true; } const price = fuelPriceFor(grade, e.x, e.y, e.linkBoard); if (price !== s.price) { s.price = price; s.dirty = true; } let m = pumpMeters.get(id); if (e.busy === true) { if (!m) { m = { amount: 0 }; pumpMeters.set(id, m); } m.amount += dt; s.dirty = true; } if (s.dirty) { drawPumpMeter(id); s.dirty = false; } });   // 加油机：油号 / 单价实时联动油价牌，加油中表按 60 L/min 走字，关闭保持读数
       wtRuns.forEach(r => { if (r.g) r.g.position.x = r.on ? r.x0 + Math.abs(Math.sin(now * .0035)) * r.range : r.x0; });   // 垃圾转运站：压缩机运行中推杆往复，停止时复位
       carWashStep(now, dt);                                     // 自动洗车机：按洗车时间轴驱动龙门 / 滚刷 / 水雾 / 车辆
-      for (let i = stackOps.length - 1; i >= 0; i--) { const o = stackOps[i]; o.t += dt; const k = Math.min(1, o.t / o.dur); stackApply(o, k); if (k >= 1) { stackApply(o, 1); o.onDone?.(); stackOps.splice(i, 1); } }   // 立体车库：叫板下降 / 真车停好后升回
+      stackStep(dt);                                                       // 标准 PSH：机械运动 + 等待停车 / 下车确认 / 完全驶离 / 安全升回
       for (let i = rotaryOps.length - 1; i >= 0; i--) {                                    // 垂直循环车库：按轨道阶段把目标板转到底部出入口
         const o = rotaryOps[i]; o.t += dt;
         const raw = Math.min(1, o.t / o.dur), k = raw < .5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
