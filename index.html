@@ -26357,6 +26357,13 @@
           const sl = new THREE.Mesh(new THREE.BoxGeometry(L, hh / nS - .015, .05), slatMat);
           sl.position.set(0, -(k + .5) * hh / nS, 0); sl.castShadow = true; slatGrp.add(sl);
         }
+        { // 帘片最底边的拉手：正反两面各一根与帘片等长的横向薄条（厚 5mm），下沿齐帘片底边，随帘片升降、可点击开合
+          const handleY = -hh + .0025, hm = metal();
+          [-1, 1].forEach(sz => {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(L, .005, .06), hm);
+            bar.position.set(0, handleY, sz * .045); bar.castShadow = true; slatGrp.add(bar);
+          });
+        }
         if (o.casing !== false) {                            // 门套开关：上横梁 + 左右立梃（卷帘门底边留空可通行，不做下槛）
           const dx = (wx(P1[0]) - wx(P0[0])) / L, dz = (wz(P1[1]) - wz(P0[1])) / L;
           const cm = oneMat(casingMat.clone()); cm.color.set(o.casingColor || '#eae1d2'); cm.dpMatId = o.id; cm.dpMatRole = 'casing';   // 门套材质独立克隆 + 标记，属性面板可实时换色
@@ -26374,6 +26381,19 @@
           slat: true, grp: slatGrp, open: false, cur: 1, a1: 0, a0: 1,       // cur 1=放下 0=卷起
           mx: mx + nx * slatOff, mz: mz + nz * slatOff, ax: wx(P1[0]) - wx(P0[0]), az: wz(P1[1]) - wz(P0[1])   // 碰撞线随帘片贴到墙外侧 / 内侧
         };
+        { // 两侧导轨：竖直槽钢夹住帘片两端，帘片在其间升降；点击导轨也可开合
+          const railH = dT - dB, railY = (dB + dT) / 2;
+          [-1, 1].forEach(sd => {
+            const ox = sd * (L / 2 + .03);
+            const rx = mx + wdx * ox + nx * (slatOff + side * .01), rz = mz + wdz * ox + nz * (slatOff + side * .01);
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(.06, railH, .12), frameMat);
+            rail.position.set(rx, railY, rz); rail.rotation.y = rot; rail.castShadow = true; rail.userData.door = door; archUp.add(rail);
+            const lip = new THREE.Mesh(new THREE.BoxGeometry(.03, railH, .02), frameMat);   // 朝洞口内侧的窄唇，读起来像夹住帘片的槽
+            const lx = mx + wdx * sd * (L / 2 - .01) + nx * (slatOff + side * .06);
+            lip.position.set(lx, railY, mz + wdz * sd * (L / 2 - .01) + nz * (slatOff + side * .06));
+            lip.rotation.y = rot; lip.castShadow = true; lip.userData.door = door; archUp.add(lip);
+          });
+        }
         housing.userData.door = door;
         slatGrp.children.forEach(sl => sl.userData.door = door);
         doors.push(door);
