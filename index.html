@@ -26346,9 +26346,9 @@
         const L = M(o.w), rot = wallAngle(P0, P1), [mx, mz] = wallMid(P0, P1), TT = M(T);
         const wdx = (wx(P1[0]) - wx(P0[0])) / L, wdz = (wz(P1[1]) - wz(P0[1])) / L;
         const side = o.flip ? -1 : 1, nx = wdz, nz = -wdx;             // 默认贴墙外侧，翻转贴内侧；法线取局部 -Z 面（与单扇推拉门一致）
-        const slatOff = side * (TT / 2 + .03), boxDep = .26, boxH = .2, boxOff = side * (TT / 2 + boxDep / 2);
+        const slatOff = side * (TT / 2 + .03), boxDep = .42, boxH = .38, boxOff = side * (TT / 2 + boxDep / 2);
         const boxY = Math.min(dT + boxH / 2, top - boxH / 2);   // 收集盒底部贴门洞顶、整体高过门洞；墙顶空间不足时贴顶不越界
-        const housing = new THREE.Mesh(new THREE.BoxGeometry(L, boxH, boxDep), frameMat);   // 卷帘箱：贴墙面外侧的箱体（深 260mm），不再嵌在墙厚中间
+        const housing = new THREE.Mesh(new THREE.BoxGeometry(L + .2, boxH, boxDep), frameMat);   // 卷帘箱：贴墙面外侧的大箱体（宽 L+200、高 380、深 420mm），左右各外挑 100mm，不再嵌在墙厚中间
         housing.position.set(mx + nx * boxOff, boxY, mz + nz * boxOff); housing.rotation.y = rot; housing.castShadow = true; archUp.add(housing);
         const slatMat = mat('#c2c8cc', { roughness: .45, metalness: .35 });
         const nS = Math.max(3, Math.round(hh / .12));
