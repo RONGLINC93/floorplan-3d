@@ -4273,8 +4273,8 @@
           </div>
           <div class="dtg">
             <div class="dth" data-en="Structure">结构构件</div>
-            <button class="btn chip" data-dt="pillar" title="点击放置一根柱子（默认方柱 400mm，通顶并占位挡路；右侧可改圆/方与尺寸，可直接拖动）"
-              data-en-title="Click to place a column (400mm square by default, full height, blocks walking; round / square and size editable, draggable)"
+            <button class="btn chip" data-dt="pillar" title="点击放置一根柱子（绘制属性面板先输入宽度 / 高度，高度 0 = 跟随楼层；默认 400mm 方柱，占位挡路，可直接拖动）"
+              data-en-title="Click to place a column (set width / height in the drawing preset first, height 0 = follow floor; 400mm square by default, blocks walking, draggable)"
               data-en="Column"><i data-lucide="columns-3"></i>柱子</button>
             <button class="btn chip" data-dt="beam" title="梁：第一次点起点，第二次点终点；默认 200 宽 × 300 高、底标高 2400，可在右侧调"
               data-en-title="Beam: click start then end; 200 wide × 300 high, underside at 2400 by default, editable"
@@ -4302,8 +4302,8 @@
               data-en-title="Retaining wall: click start then end; 300 thick × 1800 high with coping by default"
               data-en="Retaining wall"><i data-lucide="brick-wall"></i>挡土墙</button>
             <button class="btn chip" data-dt="tiecol"
-              title="构造柱：点击墙端 / 墙交角放置（默认 240×240、通高 2800），长 / 宽 / 高度可在右侧改，2D 实心方块加叉，3D 为小方柱"
-              data-en-title="Tie column: click a wall end / corner (240×240, full height 2800 by default); edit length / width / height in the panel; solid square with cross in 2D, small column in 3D"
+              title="构造柱：点击墙端 / 墙交角放置（默认 240×240、高度跟随当前楼层），长 / 宽 / 高度可在右侧改，2D 实心方块加叉，3D 为小方柱"
+              data-en-title="Tie column: click a wall end / corner (240×240, height follows the current floor by default); edit length / width / height in the panel; solid square with cross in 2D, small column in 3D"
               data-en="Tie column"><i data-lucide="columns-3"></i>构造柱</button>
             <button class="btn chip" data-dt="lintel" title="过梁：沿门窗洞口上方点起点、终点；默认 240 宽 × 200 高、底标高 2100，3D 为洞口上方梁"
               data-en-title="Lintel: click start and end above a door / window opening; 240 wide × 200 high, underside 2100 by default; beam above the opening in 3D"
@@ -5910,8 +5910,11 @@
       s.openings = s.openings.filter(o => o && typeof o === 'object' && o.id != null);
       s.stairs = s.stairs.filter(st => st && typeof st === 'object' && st.id != null);
       s.pillars = s.pillars.filter(pp => pp && typeof pp === 'object' && pp.id != null);
+      s.pillars.forEach(pp => { if (pp.h == null) pp.h = 0; });   // 柱子高度 0 = 跟随楼层高度
       s.extras = s.extras.filter(ex => ex && typeof ex === 'object' && ex.id != null && ex.type != null);
       s.extras.forEach(ex => {                                      // 固定尺寸 / 层数的构件纠正旧方案
+        if (ex.type === 'tiecol' && (+ex.h === 2800 || ex.h == null)) ex.h = 0;   // 旧默认 2800 / 未填 → 跟随楼层高度（等效旧外观，层高不同时改为跟层高）
+        if (ex.type === 'pillar' && ex.h == null) ex.h = 0;
         const pe = PARK_EXT[ex.type] || {}, fw = pe.fixedW, fd = pe.fixedD;
         if (fw && ex.w !== fw) ex.w = fw; if (fd && ex.d !== fd) ex.d = fd;
         if (ex.type === 'facStackPark') {                           // 升降横移车库固定两层：旧 3/4 层压回两层，多余上层车位移除；总宽按列数纠正
@@ -5950,6 +5953,8 @@
       const b = snap();
       FLOOR_KEYS.forEach(k => { state[k] = d[k]; });
       state.activeFloor = id;
+      if (ui.drawPresets?.tiecol) delete ui.drawPresets.tiecol.h;   // 构造柱高度跟随楼层：切层时清掉预设缓存，避免沿用上一层高度
+      if (ui.drawPresets?.pillar) delete ui.drawPresets.pillar.h;   // 柱子高度同理
       commit(b); markDirty(); ui.sel = null; ui.multi = []; renderAll(); window.View3D?.onFloorChanged();
       if (!silent) toast(tr(`已切换到 ${currentFloor()?.name || id}`, `Switched to ${currentFloor()?.name || id}`));
     }
@@ -6138,7 +6143,7 @@
       lampFloorSw: ['floorSwitch', 6000, 0]
     };
     const CORE_DRAW_DEF = {
-      pillar: () => ({ w: 400 }), beam: () => ({ w: 200, h: 300, y: 2400 }),
+      pillar: () => ({ w: 400, h: 0 }), beam: () => ({ w: 200, h: 300, y: 2400 }),   // 柱子：宽度 + 高度（0 = 跟随当前楼层高度）
       rail: () => ({ h: 1000 }), part: () => ({ h: 2400 }), drain: () => ({ w: 80 }),
       ramp: () => ({ w: 1200, len: 4000, rise: 600, dir: 0 }), esc: () => ({ w: 1000, len: 4400, rise: 2400, dir: 0 }),
       ladder: () => ({ w: 500, len: 600, h: 3000, dir: 0 }), spiral: () => ({ w: 1400, rise: 2800, dir: 0 }),
@@ -6189,7 +6194,7 @@
         const meta = PRESET_FIELD_OVERRIDE[dt + '.' + k] || PRESET_FIELDS[k] || ['参数 (mm)', 'Value (mm)', -100000, 100000, 10];
         const label = PRESET_LABELS[dt + '.' + k] || (vehicle && k === 'w' ? ['长度 (mm)', 'Length (mm)'] : vehicle && k === 'd' ? ['宽度 (mm)', 'Width (mm)'] : meta);
         const [min, max, step] = [meta[2], meta[3], meta[4]];
-        const lo = dt === 'wall' && k === 'h' ? 0 : min;           // 墙高 0 = 跟随当前层高
+        const lo = (dt === 'wall' || dt === 'tiecol' || dt === 'pillar') && k === 'h' ? 0 : min;   // 墙高 / 构造柱高 / 柱高 0 = 跟随当前层高
         const def = clampPreset(sample[k], lo, max, step);
         return { k, zh: label[0], en: label[1], min: lo, max, step, def, val: Number.isFinite(+stored[k]) ? clampPreset(stored[k], lo, max, step) : def };
       });
@@ -9536,7 +9541,8 @@
     setPresetLabel(['ceil'], 'z', '底标高 (mm)', 'Base level (mm)');
     setPresetLabel(['well'], 'h', '高度 (mm)', 'Height (mm)');
     setPresetLabel(['well2'], 'h', '井深 (mm)', 'Well depth (mm)');
-    setPresetLabel(['pillar', 'chimney'], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['chimney'], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['pillar'], 'w', '宽度 / 边长 (mm)', 'Width / side (mm)');
     setPresetLabel(['spiral', 'cwin'], 'w', '直径 (mm)', 'Diameter (mm)');
     setPresetLabel(['beam'], 'w', '宽度 (mm)', 'Width (mm)');
     setPresetLabel(['retain'], 'w', '厚度 (mm)', 'Thickness (mm)');
@@ -12517,6 +12523,8 @@
         const f = currentFloor(); if (!f || f.h === v) { hIn.value = f ? f.h : v; return; }
         const b = snap();
         f.h = v; recalcFloors(state); syncLiftsToFloors();
+        if (ui.drawPresets?.tiecol) delete ui.drawPresets.tiecol.h;   // 层高变了：清掉构造柱预设缓存，新建时跟随新层高
+        if (ui.drawPresets?.pillar) delete ui.drawPresets.pillar.h;   // 柱子同理
         commit(b); markDirty(); renderAll();
         window.View3D?.sync(true);
         toast(tr(`${f.name} 层高已设为 ${v} mm`, `${f.name} height set to ${v} mm`));
@@ -12604,7 +12612,7 @@
         ...base, w: t === 'dpReducer' ? 160 : t === 'firePumpAdapter' ? 150 : 110, dn2: 110, h: 300, z: 0, nrot: 0, rot: 0, pitch: 0,
         ...(t === 'dpMeter' ? { reading: 0 } : {}), ...(t === 'dpValve' || t === 'dpCheck' || t === 'dpButterfly' || t === 'dpGate' ? { open: true } : {})
       };   // 管件：默认 ⌀110、件高 300；nrot=贴墙法线、rot=转向、pitch=俯仰；阀门带开闭状态
-      if (t === 'tiecol') return { ...base, w: 240, d: 240, h: 2800 };   // 构造柱：长(X) × 宽(Y) 独立可设，默认 240×240
+      if (t === 'tiecol') return { ...base, w: 240, d: 240, h: 0 };   // 构造柱：长(X) × 宽(Y) 独立可设；h=0 = 跟随当前楼层高度（切层即时变）
       if (t === 'chimney') return { ...base, w: 400, h: 1200, z: 2800 };
       if (t === 'tree') return { ...base, w: 900, h: 3000 };
       if (t === 'lintel') return { ...base, w: 240, h: 200, z: 2100 };
@@ -12730,7 +12738,7 @@
           ${e.type === 'tiecol' ? `<label>${tr('宽（Y 向）', 'Width (Y)')} (mm)<input type="number" id="exD" value="${Math.round(e.d ?? e.w ?? 240)}" min="60" max="4000" step="10"></label>` : ''}
           ${e.type === 'facCrosswalk' || e.type === 'facGuardBooth' || e.type === 'facLoopDetector' ? `<label>${tr(e.type === 'facGuardBooth' ? '进深' : '长度', e.type === 'facGuardBooth' ? 'Depth' : 'Length')} (mm)<input type="number" id="exD" value="${Math.round(e.d ?? (e.type === 'facGuardBooth' ? 2000 : 3000))}" min="${e.type === 'facLoopDetector' ? 400 : 500}" max="20000" step="100"></label>` : ''}
           ${e.type === 'facCrosswalk' ? `<label>${tr('条纹数', 'Stripes')}<input type="number" id="exN" value="${Math.round(e.n ?? 6)}" min="2" max="20" step="1"></label>`
-            : `<label>${hl} (mm)<input type="number" id="exH" value="${Math.round(e.h ?? 2800)}" min="${e.type === 'serverrack' ? 100 : isFacility(e.type) || e.type === 'sprinkler' || e.type === 'rainInlet' ? 40 : 300}" max="${DP_FIT_TYPES.includes(e.type) ? 3000 : 30000}" step="${isFacility(e.type) ? 10 : 50}"></label>`}
+            : `<label>${hl} (mm)<input type="number" id="exH" value="${e.type === 'tiecol' ? Math.round(+e.h > 0 ? e.h : currentFloorH()) : Math.round(e.h ?? 2800)}" placeholder="${e.type === 'tiecol' ? tr(`跟随楼层 ${currentFloorH()}`, `Follow floor ${currentFloorH()}`) : ''}" min="${e.type === 'serverrack' ? 100 : isFacility(e.type) || e.type === 'sprinkler' || e.type === 'rainInlet' ? 40 : 300}" max="${DP_FIT_TYPES.includes(e.type) ? 3000 : 30000}" step="${isFacility(e.type) ? 10 : 50}"></label>`}
           ${e.type === 'facBarrierGate' ? `<label class="chk"><input type="checkbox" id="exOpen" ${e.open !== false ? 'checked' : ''}> ${tr('闸杆抬起（3D 点击闸杆 / 机箱也可切换）', 'Arm raised (click the arm / box in 3D to toggle)')}</label>` : ''}
           ${e.type === 'facLaneLight' ? `<label>${tr('当前信号', 'Signal')}<select id="exSig">${[['red', tr('红灯 · 禁行', 'Red · stop')], ['green', tr('绿灯 · 通行', 'Green · go')]].map(([v, t]) => `<option value="${v}" ${(e.sig || 'red') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
           ${isStreetLamp(e.type) ? `<label>${tr('长度', 'Length')} (mm)<input type="number" id="exArm" value="${Math.round(e.arm ?? 0)}" min="0" max="8000" step="100"></label>
@@ -12873,7 +12881,7 @@
                                                 : e.type === 'equip' ? tr('屋面设备基础，2D 画机组轮廓，3D 为基础与设备体量。', 'Rooftop equipment base and unit.')
                                                   : e.type === 'fuelCanopy' ? tr('加油棚：两次点击定对角，2D 画檐口色带、棚顶分格、顶棚灯与两排柱位；3D 补屋面分格、外挑檐口与正面「加油」字牌、棚下照明与钢梁、柱脚底板 / 锚栓 / 警示箍 / 落水管，柱间仍可漫游穿行，净高 / 檐厚 / 柱距可改。', 'Fuel canopy: click two opposite corners. The 2D plan shows fascia bands, roof seams, ceiling lights and two rows of columns; 3D adds roof seams, a projecting fascia with a fuel sign, ceiling lights and steel beams, plus column base plates, anchor bolts, hazard bands and downspouts. Walk freely between columns; edit clear height, roof thickness and column spacing.')
                                                     : e.type === 'fuelTank' ? tr('埋地储油罐：两次点击定对角，2D 画圆角罐体与人孔，3D 为卧式罐体 + 人孔井，罐径 / 容量可改。', 'Underground fuel tank: horizontal tank with manholes; edit diameter and capacity.')
-                                                      : e.type === 'tiecol' ? tr('构造柱设在墙端 / 墙交角，长 / 宽分别设置做矩形截面（默认 240×240，旧数据按边长）。2D 实心方块加叉，3D 为通高柱。', 'Tie column at wall ends and corners; set length / width separately for a rectangular section (default 240×240; legacy data uses the single size).')
+                                                      : e.type === 'tiecol' ? tr('构造柱设在墙端 / 墙交角，长 / 宽分别设置做矩形截面（默认 240×240，高度跟随当前楼层；旧数据按边长）。2D 实心方块加叉，3D 为通高柱。', 'Tie column at wall ends and corners; set length / width separately for a rectangular section (default 240×240, height follows the current floor; legacy data uses the single size).')
                                                         : e.type === 'chimney' ? tr('烟囱出屋面，2D 为实心方块加叉，3D 为方柱与压顶。', 'Chimney above the roof with a cap.')
                                                           : e.type === 'facBarrierGate' ? tr('自动道闸机点击放置：3D 点击机箱或闸杆升降（漫游按 E），2D 闸杆落下实线横跨、抬起虚线缩短；右侧可改闸杆长 / 机箱高 / 开合 / 朝向。可与地感线圈、车牌识别、收费机配合组成停车场入口。', 'Barrier gate: click to place; click the box or arm in 3D to raise / lower (E in walk); 2D shows a solid arm when lowered and a dashed short arm when raised. Edit arm length / box height / open state / angle in the panel.')
                                                             : e.type === 'facLaneLight' ? tr('车道信号灯点击放置：3D 点击灯杆切红 / 绿（漫游按 E），2D 俯视两状态点同步；右侧可改杆径 / 杆高 / 信号 / 朝向。', 'Lane signal light: click to place; click the pole in 3D to toggle red / green (E in walk); 2D shows the two states. Edit pole / height / signal / angle in the panel.')
@@ -13075,7 +13083,7 @@
         if (e0.type === 'facGuardBooth' || e0.type === 'facLoopDetector') upd('exD', (e, v) => e.d = v, e0.type === 'facLoopDetector' ? 400 : 500, 20000);   // 保安亭：进深 / 地感：长度
         if (e0.type === 'facBarrierGate') { const eo = $('#exOpen'); if (eo) eo.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.open = eo.checked; renderPanel(); }); }
         if (e0.type === 'facLaneLight') { const es = $('#exSig'); if (es) es.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.sig = es.value; renderPanel(); }); }
-        upd('exH', (e, v) => e.h = v, e0.type === 'serverrack' ? 100 : isFacility(e0.type) || e0.type === 'sprinkler' || e0.type === 'rainInlet' ? 40 : 300, DP_FIT_TYPES.includes(e0.type) ? 3000 : 30000);
+        upd('exH', (e, v) => e.h = v, e0.type === 'tiecol' ? 0 : e0.type === 'serverrack' ? 100 : isFacility(e0.type) || e0.type === 'sprinkler' || e0.type === 'rainInlet' ? 40 : 300, DP_FIT_TYPES.includes(e0.type) ? 3000 : 30000);   // 构造柱高度允许填 0 = 跟随楼层
         upd('exZ', (e, v) => e.z = v);
         upd('exX', (e, v) => e.x = v);
         upd('exY', (e, v) => e.y = v);
@@ -15462,23 +15470,25 @@
     <div class="form">
       ${nameField(c, tr('柱子', 'Column') + ' ' + objNo(state.pillars, c))}
       <label>${tr('形状', 'Shape')}<select id="cShape"><option value="rect" ${pillarShape(c) === 'rect' ? 'selected' : ''}>${tr('方柱', 'Square')}</option><option value="round" ${pillarShape(c) === 'round' ? 'selected' : ''}>${tr('圆柱', 'Round')}</option><option value="L" ${pillarShape(c) === 'L' ? 'selected' : ''}>${tr('L 形柱', 'L column')}</option><option value="cross" ${pillarShape(c) === 'cross' ? 'selected' : ''}>${tr('十字柱', 'Cross column')}</option></select></label>
-      <label>${tr('边长 / 直径', 'Size')} (mm)<input type="number" id="cW" value="${Math.round(c.w)}" min="100" max="1200" step="10"></label>
+      <label>${tr('宽度 / 边长', 'Width / side')} (mm)<input type="number" id="cW" value="${Math.round(c.w)}" min="100" max="1200" step="10"></label>
+      <label>${tr('高度', 'Height')} (mm)<input type="number" id="cH" value="${+c.h > 0 ? Math.round(c.h) : ''}" placeholder="${tr(`跟随楼层 ${currentFloorH()}`, `Follow floor ${currentFloorH()}`)}" min="0" max="12000" step="50"></label>
       <label>X (mm)<input type="number" id="cX" value="${Math.round(c.x)}" step="10"></label>
       <label>Y (mm)<input type="number" id="cY" value="${Math.round(c.y)}" step="10"></label>
     </div>
-    <div class="muted" style="margin-top:8px">${tr('柱子从地面通到顶，3D 里会挡路。可以直接在 2D 平面里拖动。', 'The column runs floor to ceiling and blocks movement in 3D. Drag it in the 2D plan.')}</div>
+    <div class="muted" style="margin-top:8px">${tr('高度留空 / 填 0 = 跟随当前楼层；柱子从地面起，3D 里会挡路。可以直接在 2D 平面里拖动。', 'Empty / 0 height = follow the current floor; the column starts at the floor and blocks movement in 3D. Drag it in the 2D plan.')}</div>
     <div class="actions"><button class="btn danger" id="aDel">${tr('删除', 'Delete')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
     }
     function bindPillarPanel(id) {
       const g = () => (state.pillars || []).find(x => x.id === id);
       $('#cShape').onchange = e => mutate(() => { const c = g(); if (c) { c.shape = e.target.value; c.round = c.shape === 'round'; } });
-      ['cW', 'cX', 'cY'].forEach(k => {
+      ['cW', 'cH', 'cX', 'cY'].forEach(k => {
         const el = $('#' + k); if (!el) return;
         el.onchange = e => {
-          const v = parseFloat(e.target.value); if (isNaN(v)) return;
+          const v = parseFloat(e.target.value); if (isNaN(v) && !(k === 'cH' && !e.target.value)) return;
           mutate(() => {
             const c = g(); if (!c) return;
             if (k === 'cW') c.w = Math.max(100, Math.min(1200, Math.round(v / 10) * 10));
+            else if (k === 'cH') c.h = Math.max(0, Math.min(12000, Math.round(v / 10) * 10));   // 0 = 跟随楼层
             else if (k === 'cX') c.x = Math.round(v / 10) * 10;
             else c.y = Math.round(v / 10) * 10;
           });
@@ -18051,11 +18061,11 @@
           setSubTool('select');
           return;
         }
-        if (ui.drawTool === 'pillar') {                                  // 柱子：点哪里放哪里（默认方柱 400，可拖动 / 改形状）
+        if (ui.drawTool === 'pillar') {                                  // 柱子：点哪里放哪里（宽度 / 高度取绘制属性面板的值）
           const q = snapPoint(p, e.shiftKey), id = uid();
-          mutate(() => { state.pillars = state.pillars || []; state.pillars.push({ id, x: Math.round(q.x), y: Math.round(q.y), w: 400, round: false }); });
+          mutate(() => { state.pillars = state.pillars || []; state.pillars.push({ id, x: Math.round(q.x), y: Math.round(q.y), w: 400, h: 0, round: false }); });
           select({ kind: 'pillar', id });
-          toast(tr('已放柱子（400mm 方柱）· 可直接拖动、在属性里改圆/方与尺寸', 'Column added (400mm square) · drag it or edit shape/size in the panel'));
+          toast(tr('已放柱子 · 宽度 / 高度可在绘制属性面板预设，或放置后在属性里改', 'Column added · set width / height in the drawing preset or the panel'));
           return;
         }
         if (ui.drawTool === 'ramp') {                                     // 坡道：点哪里放哪里，宽度 / 长度 / 爬升在右侧改
@@ -31432,7 +31442,7 @@
             b.position.set(x, y, z); b.rotation.y = ry; b.castShadow = b.receiveShadow = true; archUp.add(b); return b;
           };
           if (isExtraPt(T3)) {                                  // 点构件：雨水管 / 构造柱 / 烟囱 / 景观树 / 安防监控
-            const h = Math.max(.3, M(e.h || 2800)), px = wx(e.x), pz = wz(e.y);
+            const h = Math.max(.3, M(e.h || (T3 === 'tiecol' ? currentFloorH() : 2800))), px = wx(e.x), pz = wz(e.y);   // 构造柱未填高度 = 当前楼层高度
             if (isFacility(T3)) {                               // 非标志类道路设施：独立建模
               buildFacility3D(T3, e, px, pz, h, null, colliders); return;
             }
@@ -32931,8 +32941,8 @@
           }
         });
       });
-      (state.pillars || []).forEach(c => {                   // 柱子：方 / 圆 / L 形 / 十字形，从地面通到顶，占碰撞（漫游挡路）
-        const r = c.w / 2000, shape = pillarShape(c);
+      (state.pillars || []).forEach(c => {                   // 柱子：方 / 圆 / L 形 / 十字形，从地面起，高度留空 / 0 = 通到楼层顶
+        const r = c.w / 2000, shape = pillarShape(c), top = Math.max(.1, M(+c.h > 0 ? c.h : currentFloorH()));
         let m;
         if (shape === 'round') m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, top, 24), wallMat);
         else if (shape === 'L' || shape === 'cross') {
