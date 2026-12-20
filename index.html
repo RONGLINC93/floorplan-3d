@@ -5641,7 +5641,7 @@
     const LAMP_TYPES = Object.keys(LAMP_NAMES);
 
     /* 多层楼：每个楼层独立保存的字段（轴网 / 电梯为整栋共享，不在此列） */
-    const FLOOR_KEYS = ['furniture', 'rooms', 'demolished', 'measures', 'walls', 'openings', 'deletedWalls', 'removedB', 'bover', 'wallMats', 'wallColors', 'wallTileStyles', 'wallStoneStyles', 'roomsExtra', 'notes', 'dims', 'rails', 'beams', 'levels', 'slabs', 'parapets', 'canopies', 'north', 'balconies', 'planters', 'flues', 'arcWalls', 'roofs', 'pools', 'decks', 'pergolas', 'gates', 'extras', 'leaders', 'lamps', 'powerBoxes', 'weakBoxes', 'stairs', 'pillars', 'wallH', 'entryDoor'];
+    const FLOOR_KEYS = ['furniture', 'rooms', 'demolished', 'measures', 'walls', 'openings', 'deletedWalls', 'removedB', 'bover', 'wallMats', 'wallColors', 'wallTileStyles', 'wallStoneStyles', 'wallBrickStyles', 'roomsExtra', 'notes', 'dims', 'rails', 'beams', 'levels', 'slabs', 'parapets', 'canopies', 'north', 'balconies', 'planters', 'flues', 'arcWalls', 'roofs', 'pools', 'decks', 'pergolas', 'gates', 'extras', 'leaders', 'lamps', 'powerBoxes', 'weakBoxes', 'stairs', 'pillars', 'wallH', 'entryDoor'];
     const deepCopy = v => JSON.parse(JSON.stringify(v));
     function newFloor(id, name, h) { return { id: id || uid(), name: name || '', z: 0, h: Math.max(1200, Math.min(12000, Math.round(+h || SET.defFloorH))) }; }
     function recalcFloors(s) { let z = 0; (s.floors || []).forEach(f => { f.z = z; z += f.h; }); return z; }
@@ -5677,7 +5677,7 @@
 
     function defaultState() {
       const rooms = {}; ROOMS.forEach(r => rooms[r.id] = { name: r.name, mat: r.mat });
-      return { furniture: defaultFurniture(), rooms, demolished: [], measures: [], walls: [], openings: [], deletedWalls: [], removedB: [], bover: {}, wallMats: {}, wallColors: {}, wallTileStyles: {}, wallStoneStyles: {}, roomsExtra: [], notes: [], dims: [], rails: [], beams: [], levels: [], slabs: [], parapets: [], canopies: [], north: null, lifts: [], balconies: [], planters: [], flues: [], axes: [], arcWalls: [], roofs: [], pools: [], decks: [], pergolas: [], gates: [], extras: [], leaders: [], lamps: [], powerBoxes: [], weakBoxes: [], stairs: [], pillars: [], wallH: {}, entryDoor: null, floors: [newFloor('f1', '1F', SET.defFloorH)], activeFloor: 'f1', byFloor: {} };
+      return { furniture: defaultFurniture(), rooms, demolished: [], measures: [], walls: [], openings: [], deletedWalls: [], removedB: [], bover: {}, wallMats: {}, wallColors: {}, wallTileStyles: {}, wallStoneStyles: {}, wallBrickStyles: {}, roomsExtra: [], notes: [], dims: [], rails: [], beams: [], levels: [], slabs: [], parapets: [], canopies: [], north: null, lifts: [], balconies: [], planters: [], flues: [], axes: [], arcWalls: [], roofs: [], pools: [], decks: [], pergolas: [], gates: [], extras: [], leaders: [], lamps: [], powerBoxes: [], weakBoxes: [], stairs: [], pillars: [], wallH: {}, entryDoor: null, floors: [newFloor('f1', '1F', SET.defFloorH)], activeFloor: 'f1', byFloor: {} };
     }
 
     /* 完全空白方案：隐藏全部内置房间 / 墙体 / 门窗，家具清零（启动默认与「新建空方案」共用） */
@@ -5720,6 +5720,7 @@
       s.wallColors = (s.wallColors && typeof s.wallColors === 'object' && !Array.isArray(s.wallColors)) ? s.wallColors : {};   // 涂料墙颜色（hex，按完整墙 id）
       s.wallTileStyles = (s.wallTileStyles && typeof s.wallTileStyles === 'object' && !Array.isArray(s.wallTileStyles)) ? s.wallTileStyles : {};   // 瓷砖墙样式（按完整墙 id）
       s.wallStoneStyles = (s.wallStoneStyles && typeof s.wallStoneStyles === 'object' && !Array.isArray(s.wallStoneStyles)) ? s.wallStoneStyles : {};   // 石材墙样式（按完整墙 id）
+      s.wallBrickStyles = (s.wallBrickStyles && typeof s.wallBrickStyles === 'object' && !Array.isArray(s.wallBrickStyles)) ? s.wallBrickStyles : {};   // 砖砌墙样式（按完整墙 id）
       s.canopies = Array.isArray(s.canopies) ? s.canopies : [];           // 雨棚
       s.north = (s.north && typeof s.north === 'object' && !Array.isArray(s.north)) ? s.north : null;   // 指北针（全局唯一）
       s.lifts = Array.isArray(s.lifts) ? s.lifts : [];                    // 电梯
@@ -12674,6 +12675,8 @@
           <label>${wl} (mm)<input type="number" id="exW" value="${Math.round(e.w ?? 300)}" min="30" max="${isRoadType(e.type) ? 60000 : 3000}" step="10"></label>
           ${e.type === 'dpRoute' ? '' : `<label>${hl} (mm)<input type="number" id="exH" value="${Math.round(e.h ?? 1000)}" min="20" max="4000" step="10"></label>`}
           ${['lintel', 'eave', 'sill', 'band', 'signbd', 'flash', 'thresh'].includes(e.type) ? `<label>${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2100)}" step="50"></label>` : ''}
+          ${e.type === 'thresh' ? `<label>${tr('材质', 'Material')}<select id="exThreshMat">${wallMatSel('TH' + e.id)}</select></label>
+            ${wallTileInput('TH' + e.id)}${wallStoneInput('TH' + e.id)}${wallBrickInput('TH' + e.id)}${wallColorInput('TH' + e.id)}` : ''}
           ${e.type === 'dpRoute' ? `<label title="${tr('管中心距地面的标高，沿打点方向按坡度抬升；可为负', 'Pipe center level above the floor; rises along the drawn direction, may be negative')}">${tr('中心标高', 'Center level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2500)}" step="10"></label>
             <label title="${tr('每米管道抬升的毫米数；负值表示顺着打点方向下降', 'Rise per metre; a negative value falls along the drawn direction')}">${tr('坡度', 'Slope')} (%)<input type="number" id="exSlope" value="${+(e.slope ?? 0.5)}" min="-5" max="5" step="0.1"></label>
             <label title="${tr('整条管路俯仰；0 = 不额外倾斜，与坡度叠加', 'Pitch of the whole pipe run; 0 = no extra tilt')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>
@@ -12954,6 +12957,11 @@
         upd('exAX', (e, v) => { const dx = v - e.a[0]; e.a = [v, e.a[1]]; e.b = [e.b[0] + dx, e.b[1]]; if (e.pts) e.pts = e.pts.map(p => [p[0] + dx, p[1]]); });
         upd('exAY', (e, v) => { const dy = v - e.a[1]; e.a = [e.a[0], v]; e.b = [e.b[0], e.b[1] + dy]; if (e.pts) e.pts = e.pts.map(p => [p[0], p[1] + dy]); });
         if (e0.type === 'dpRoute') { const p = $('#exPitch'); if (p) p.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.pitch = Math.round((+p.value || 0) / 15) * 15; }); }   // 连续画管俯仰：写回方案 + 进撤销栈
+        if (e0.type === 'thresh') {                              // 门槛石材质：复用墙体那套字典（键 TH+id），样式图片下拉与颜色由 bindWallColor 统一绑定
+          const tm = $('#exThreshMat');
+          if (tm) tm.onchange = () => mutate(() => { (state.wallMats || (state.wallMats = {}))['TH' + id] = tm.value; });
+          bindWallColor('#exThreshMat', 'TH' + id);
+        }
       } else if (isSecurity(e0.type)) {
         const bindChkList = (prefix, key) => {
           document.querySelectorAll('[id^="' + prefix + '"]').forEach(el => {
@@ -13467,6 +13475,11 @@
       ['sandstone', '砂岩', 'Sandstone'], ['slate', '板岩', 'Slate'], ['culture', '文化石', 'Culture stone'],
     ];
     const STONE_STYLE_DEFAULT = 'marble';
+    const BRICK_STYLES = [
+      ['red', '红砖', 'Red brick'], ['blue', '青砖', 'Blue brick'], ['sand', '灰砂砖', 'Sand brick'],
+      ['fire', '耐火砖', 'Firebrick'], ['antique', '仿古砖', 'Antique brick'], ['concrete', '混凝土砖', 'Concrete brick'],
+    ];
+    const BRICK_STYLE_DEFAULT = 'red';
     const wallStoneSel = id => STONE_STYLES.map(([v, zh, en]) => `<option value="${v}" ${(state.wallStoneStyles?.[id] || STONE_STYLE_DEFAULT) === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('');
     const wallTileSel = id => TILE_STYLES.map(([v, zh, en]) => `<option value="${v}" ${(state.wallTileStyles?.[id] || TILE_STYLE_DEFAULT) === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('');
     const wallMatSel = id => WALL_MATS.map(([v, zh, en]) => `<option value="${v}" ${(state.wallMats?.[id] || '') === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('');   // 墙体材质下拉选项（按完整墙 id 取值）
@@ -13481,7 +13494,17 @@
       let sd = ((style.length * 137 + style.charCodeAt(0)) + (kind === 'stone' ? 1100 : 0)) | 0;
       const R = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       const K = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16 & 255)},${f(n >> 8 & 255)},${f(n & 255)})`; };
-      if (kind === 'stone') {
+      if (kind === 'brick') {
+        const C = {
+          red: { base: '#b07a5e', grout: '#c9bdb0' }, blue: { base: '#6b7b82', grout: '#a9a59c' },
+          sand: { base: '#c9c3b4', grout: '#d8d2c6' }, fire: { base: '#9a5540', grout: '#b5a596' },
+          antique: { base: '#8a6a52', grout: '#a89a86' }, concrete: { base: '#9a9a94', grout: '#b8b6b0' },
+        }[style] || { base: '#b07a5e', grout: '#c9bdb0' };
+        g.fillStyle = C.grout; g.fillRect(0, 0, 64, 64);
+        const cols = 4, rows = 8, bw = 64 / cols, bh = 64 / rows, jp = .8;
+        for (let r = 0; r < rows; r++) { const off = (r % 2) ? -bw / 2 : 0;
+          for (let c = -1; c <= cols; c++) { g.fillStyle = K(C.base, .86 + R() * .26); g.fillRect(c * bw + off + jp, r * bh + jp, bw - jp * 2, bh - jp * 2); } }
+      } else if (kind === 'stone') {
         const S = {
           marble: { base: '#f2efe9', grout: '#d9d2c4' }, granite: { base: '#d8d7d3', grout: '#b9b8b3' },
           travertine: { base: '#e8dcc0', grout: '#cbbd9e' }, sandstone: { base: '#d9c39b', grout: '#bba579' },
@@ -13521,18 +13544,22 @@
       }
       return wallStyleThumbCache[key] = cv.toDataURL();
     }
-    // 瓷砖 / 石材样式图片下拉：触发器显示当前样式缩略图 + 名称，展开列表每项带缩略图
+    // 瓷砖 / 石材 / 砖砌样式图片下拉：触发器显示当前样式缩略图 + 名称，展开网格列表每项带缩略图
+    const WALL_STYLE_DEFS = {
+      tile: { styles: TILE_STYLES, store: 'wallTileStyles', def: TILE_STYLE_DEFAULT, label: ['瓷砖样式', 'Tile style'] },
+      stone: { styles: STONE_STYLES, store: 'wallStoneStyles', def: STONE_STYLE_DEFAULT, label: ['石材样式', 'Stone style'] },
+      brick: { styles: BRICK_STYLES, store: 'wallBrickStyles', def: BRICK_STYLE_DEFAULT, label: ['砖砌样式', 'Brick style'] },
+    };
     const wallStyleInput = (id, kind) => {
-      const styles = kind === 'tile' ? TILE_STYLES : STONE_STYLES;
-      const store = kind === 'tile' ? 'wallTileStyles' : 'wallStoneStyles';
-      const def = kind === 'tile' ? TILE_STYLE_DEFAULT : STONE_STYLE_DEFAULT;
-      const cur = (state[store] || {})[id] || def;
-      const curName = tr(...(styles.find(([v]) => v === cur) || styles[0]).slice(1));
-      const opts = styles.map(([v, zh, en]) => `<button type="button" class="wsel-opt ${cur === v ? 'selected' : ''}" data-style="${v}"><img src="${wallStyleThumb(kind, v)}" alt=""><span>${tr(zh, en)}</span></button>`).join('');
-      return `<label class="full wall-style-picker" data-kind="${kind}" data-wallid="${id}" data-store="${store}" ${(state.wallMats?.[id] || '') === kind ? '' : 'style="display:none"'}>${tr(kind === 'tile' ? '瓷砖样式' : '石材样式', kind === 'tile' ? 'Tile style' : 'Stone style')}<div class="wsel"><button type="button" class="wsel-trigger"><img src="${wallStyleThumb(kind, cur)}" alt=""><span class="wsel-name">${curName}</span><span class="wsel-arrow">▼</span></button><div class="wsel-menu">${opts}</div></div></label>`;
+      const D = WALL_STYLE_DEFS[kind];
+      const cur = (state[D.store] || {})[id] || D.def;
+      const curName = tr(...(D.styles.find(([v]) => v === cur) || D.styles[0]).slice(1));
+      const opts = D.styles.map(([v, zh, en]) => `<button type="button" class="wsel-opt ${cur === v ? 'selected' : ''}" data-style="${v}"><img src="${wallStyleThumb(kind, v)}" alt=""><span>${tr(zh, en)}</span></button>`).join('');
+      return `<label class="full wall-style-picker" data-kind="${kind}" data-wallid="${id}" data-store="${D.store}" ${(state.wallMats?.[id] || '') === kind ? '' : 'style="display:none"'}>${tr(...D.label)}<div class="wsel"><button type="button" class="wsel-trigger"><img src="${wallStyleThumb(kind, cur)}" alt=""><span class="wsel-name">${curName}</span><span class="wsel-arrow">▼</span></button><div class="wsel-menu">${opts}</div></div></label>`;
     };
     const wallTileInput = id => wallStyleInput(id, 'tile');
     const wallStoneInput = id => wallStyleInput(id, 'stone');
+    const wallBrickInput = id => wallStyleInput(id, 'brick');
     const wallColorDef = WALL_MAT_STYLE.paint.body;                        // 涂料默认颜色
     const wallColorInput = id => `<label class="wall-color-row" ${(state.wallMats?.[id] || '') === 'paint' ? '' : 'style="display:none"'}>${tr('颜色', 'Color')}<input type="color" id="wColor" value="${state.wallColors?.[id] || wallColorDef}"></label>`;   // 涂料颜色选色器（仅涂料材质显示）
     function parapetPanel(p) {
@@ -13547,6 +13574,7 @@
       <label>${tr('材质', 'Material')}<select id="ppMat">${wallMatSel('P' + p.id)}</select></label>
       ${wallTileInput('P' + p.id)}
       ${wallStoneInput('P' + p.id)}
+      ${wallBrickInput('P' + p.id)}
       ${wallColorInput('P' + p.id)}
     </div>
     <div class="muted" style="margin-top:8px">${half
@@ -14034,6 +14062,7 @@
       <label>${tr('材质', 'Material')}<select id="awMat">${wallMatSel('AW' + w.id)}</select></label>
       ${wallTileInput('AW' + w.id)}
       ${wallStoneInput('AW' + w.id)}
+      ${wallBrickInput('AW' + w.id)}
       ${wallColorInput('AW' + w.id)}
     </div>
     <div class="muted" style="margin-top:4px">${tr('弦长', 'Chord')} ${L} mm · ${tr('正负值决定拱向哪一侧', 'Positive / negative decides which side the curve bulges to')} · ${tr('高度留空 = 跟随本层层高', 'Leave height empty to follow the current floor height')}</div>
@@ -14875,6 +14904,7 @@
         <label>${tr('材质', 'Material')}<select id="wMat">${wallMatSel(id)}</select></label>
         ${wallTileInput(id)}
         ${wallStoneInput(id)}
+        ${wallBrickInput(id)}
         ${wallColorInput(id)}
         <label class="full muted">${tr('起点', 'Start')} (${Math.round(w.a[0])}, ${Math.round(w.a[1])})</label>
       </div>
@@ -14893,21 +14923,20 @@
       <label>${tr('材质', 'Material')}<select id="bwMat">${wallMatSel(id)}</select></label>
       ${wallTileInput(id)}
       ${wallStoneInput(id)}
+      ${wallBrickInput(id)}
       ${wallColorInput(id)}
     </div>
     <div class="muted" style="margin-top:8px">${tr('可改长度（起点固定、终点沿墙轴伸缩，2D 拖端点同样生效）、整段删除（Ctrl+Z 可撤销）或「标记拆除」保留施工标注。墙上的原始门窗会自动钳回墙内；高度留空 = 跟随本层层高。', 'Length is editable (start fixed, end extends along the wall axis; drag endpoints in 2D too), or remove it entirely (Ctrl+Z to undo) or mark for removal as a construction note. Original openings on the wall are clamped back inside. Leave height empty to follow the current floor height.')}</div>
     <div class="actions"><button class="btn danger" id="aDel">${tr('删除墙体', 'Delete wall')}</button><button class="btn" id="aDem">${tr('标记拆除', 'Mark for removal')}</button><button class="btn" id="wHFloor">${tr('高度同楼层', 'Match floor height')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
     }
-    /* 墙体材质附加行绑定：涂料颜色（拖动即时改带 dpMatId 标记的材质、松手进撤销）；瓷砖样式下拉；材质切换时显隐对应行 */
+    /* 墙体材质附加行绑定：涂料颜色（拖动即时改带 dpMatId 标记的材质、松手进撤销）；瓷砖 / 石材 / 砖砌样式图片下拉；材质切换时显隐对应行 */
     function bindWallColor(matSel, wallId) {
       const ms = $(matSel), bc = $('#wColor');
       const form = ms ? ms.closest('.form') : null;
-      const tp = form ? form.querySelector('.wall-style-picker[data-kind="tile"]') : null;
-      const sp = form ? form.querySelector('.wall-style-picker[data-kind="stone"]') : null;
+      const pickers = form ? [...form.querySelectorAll('.wall-style-picker')] : [];
       if (ms) ms.addEventListener('change', () => {
         if (bc) bc.closest('label').style.display = ms.value === 'paint' ? '' : 'none';
-        if (tp) tp.style.display = ms.value === 'tile' ? '' : 'none';
-        if (sp) sp.style.display = ms.value === 'stone' ? '' : 'none';
+        pickers.forEach(p => { p.style.display = p.dataset.kind === ms.value ? '' : 'none'; });
         document.querySelectorAll('#panel .wsel-menu.open').forEach(m => m.classList.remove('open'));
         document.querySelectorAll('#panel .wsel-trigger.open').forEach(t => t.classList.remove('open'));
       });
@@ -14920,7 +14949,7 @@
         if (!picker) return;
         const trig = picker.querySelector('.wsel-trigger'), menu = picker.querySelector('.wsel-menu');
         if (!trig || !menu) return;
-        const store = picker.dataset.store || (picker.dataset.kind === 'tile' ? 'wallTileStyles' : 'wallStoneStyles');
+        const store = picker.dataset.store;
         trig.onclick = e => {
           e.stopPropagation();
           const wasOpen = menu.classList.contains('open');
@@ -14943,8 +14972,7 @@
           };
         });
       };
-      bindStyleDrop(tp);
-      bindStyleDrop(sp);
+      pickers.forEach(bindStyleDrop);
       if (!window.__wselDocBound) {                              // 点击下拉外部关闭：全局只绑一次
         window.__wselDocBound = true;
         document.addEventListener('click', e => { if (!e.target.closest('.wsel')) closeAllWsel(); });
@@ -22166,23 +22194,30 @@
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       return floorMats[kind] = new THREE.MeshStandardMaterial({ map: t, roughness: s.rough, side: THREE.DoubleSide });   // 楼板双面：整栋模式下从下层仰望也能看到上层楼板底面，不会"看起来是空的"
     }
-    let brickWallMatCache = null;
-    function brickWallMat() {                                  // 砖砌墙体贴图：一张 256px 代表 1m×1m，画 4 列 × 8 行错缝红砖 + 灰缝，配合按米重映射的 UV 一格一格平铺
-      if (brickWallMatCache) return brickWallMatCache;
+    const brickWallMats = {};
+    const BRICK_STYLE_COLORS = {                               // 砖砌样式：砖色 + 灰缝色
+      red: { base: '#b07a5e', grout: '#c9bdb0' }, blue: { base: '#6b7b82', grout: '#a9a59c' },
+      sand: { base: '#c9c3b4', grout: '#d8d2c6' }, fire: { base: '#9a5540', grout: '#b5a596' },
+      antique: { base: '#8a6a52', grout: '#a89a86' }, concrete: { base: '#9a9a94', grout: '#b8b6b0' },
+    };
+    function brickWallMat(style) {                             // 砖砌墙体贴图：一张 256px 代表 1m×1m，画 4 列 × 8 行错缝砖 + 灰缝，按样式取砖色，配合按米重映射的 UV 一格一格平铺
+      const key = style || BRICK_STYLE_DEFAULT;
+      if (brickWallMats[key]) return brickWallMats[key];
       const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-      const g = cv.getContext('2d'), R = rng(20241220), base = '#b07a5e';
-      g.fillStyle = '#c9bdb0'; g.fillRect(0, 0, 256, 256);        // 灰缝底色
+      const g = cv.getContext('2d'), R = rng(20241220 + key.length * 131 + key.charCodeAt(0));
+      const C = BRICK_STYLE_COLORS[key] || BRICK_STYLE_COLORS.red;
+      g.fillStyle = C.grout; g.fillRect(0, 0, 256, 256);        // 灰缝底色
       const cols = 4, rows = 8, bw = 256 / cols, bh = 256 / rows, joint = 2;
       for (let r = 0; r < rows; r++) {
         const off = (r % 2) ? -bw / 2 : 0;
         for (let c = -1; c <= cols; c++) {
           const x = c * bw + off, y = r * bh, k = .86 + R() * .26;
-          g.fillStyle = rgbK(base, k); g.fillRect(x + joint, y + joint, bw - joint * 2, bh - joint * 2);
+          g.fillStyle = rgbK(C.base, k); g.fillRect(x + joint, y + joint, bw - joint * 2, bh - joint * 2);
         }
       }
       const t = new THREE.CanvasTexture(cv);
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      return brickWallMatCache = new THREE.MeshStandardMaterial({ map: t, roughness: .95 });
+      return brickWallMats[key] = new THREE.MeshStandardMaterial({ map: t, roughness: .95 });
     }
     const tileWallMats = {};
     /* 石材 / 瓷砖墙面贴图：一张 256px 贴图 = 一个平铺单元，按米重映射 UV + repeat=1/单元米数 实现一格一格平铺。
@@ -23771,7 +23806,7 @@
     let pickWallId = null, pickWallKind = 'wall';                // 当前正在建模的墙 id / kind（门洞墙垛也归属这面墙）
     const curWallBodyMat = () => {                               // 当前墙的材质：按 pickWallId 取统一材质字典，没有则用默认墙面材质
       const key = (state.wallMats || {})[pickWallId];
-      if (key === 'brick') return brickWallMat();                // 砖砌：错缝砖纹贴图，按米重映射 UV 一格一格平铺
+      if (key === 'brick') return brickWallMat((state.wallBrickStyles || {})[pickWallId] || BRICK_STYLE_DEFAULT);   // 砖砌：按所选样式生成错缝砖纹，按米重映射 UV 一格一格平铺
       if (key === 'stone') return tileWallMat('stone', (state.wallStoneStyles || {})[pickWallId] || STONE_STYLE_DEFAULT);   // 石材：按所选样式生成纹理
       if (key === 'tile') return tileWallMat('tile', (state.wallTileStyles || {})[pickWallId] || TILE_STYLE_DEFAULT);   // 瓷砖：按所选样式分格
       if (key === 'paint') {                                     // 涂料：单墙可设颜色，克隆打标记供面板拖动实时换色
@@ -23779,6 +23814,18 @@
         return pickWallId ? uMat(base, pickWallId) : base;
       }
       return wallMat;
+    };
+    const threshBodyMat = (fid, fallback) => {                   // 门槛石材质：键为 TH+extras.id，复用墙体那套材质字典；空材质走传入的默认纯色
+      const key = (state.wallMats || {})[fid];
+      if (key === 'brick') return brickWallMat((state.wallBrickStyles || {})[fid] || BRICK_STYLE_DEFAULT);
+      if (key === 'stone') return tileWallMat('stone', (state.wallStoneStyles || {})[fid] || STONE_STYLE_DEFAULT);
+      if (key === 'tile') return tileWallMat('tile', (state.wallTileStyles || {})[fid] || TILE_STYLE_DEFAULT);
+      if (key === 'paint') {
+        const base = mat((state.wallColors || {})[fid] || WALL_MAT_STYLE.paint.body, { roughness: WALL_MAT_STYLE.paint.rough });
+        return fid ? uMat(base, fid) : base;                     // 打标记供面板拖动实时换色
+      }
+      if (key === 'concrete') return mat(WALL_MAT_STYLE.concrete.body, { roughness: WALL_MAT_STYLE.concrete.rough });
+      return fallback;
     };
     const tagPick = (o, kind, id) => { if (o && id != null) o.userData.pick3d = { kind, id }; return o; };   // 3D 点击选中标记
     const markNew = (start, kind, id) => { for (let i = start; i < archUp.children.length; i++) { const o = archUp.children[i]; if (!o.userData.pick3d) tagPick(o, kind, id); } };   // 已标记的（如墙垛）保持原归属
@@ -24469,7 +24516,7 @@
       const cx = (A[0] + B[0]) / 2, cz = (A[1] + B[1]) / 2;
       addBarrier(A[0], A[1], B[0], B[1], Y, Y + H + .05, Math.max(.12, T / 2 + .06));  // 女儿墙 / 围墙：带高度线段碰撞，站到其高度层时拦人
       const mkey = (state.wallMats || {})['P' + p.id], ms = WALL_MAT_STYLE[mkey], pid = 'P' + p.id;
-      const bodyMat = mkey === 'brick' ? brickWallMat() : mkey === 'stone' ? tileWallMat('stone', (state.wallStoneStyles || {})[pid] || STONE_STYLE_DEFAULT) : mkey === 'tile' ? tileWallMat('tile', (state.wallTileStyles || {})[pid] || TILE_STYLE_DEFAULT)
+      const bodyMat = mkey === 'brick' ? brickWallMat((state.wallBrickStyles || {})[pid] || BRICK_STYLE_DEFAULT) : mkey === 'stone' ? tileWallMat('stone', (state.wallStoneStyles || {})[pid] || STONE_STYLE_DEFAULT) : mkey === 'tile' ? tileWallMat('tile', (state.wallTileStyles || {})[pid] || TILE_STYLE_DEFAULT)
         : mkey === 'paint' ? uMat(mat((state.wallColors || {})[pid] || WALL_MAT_STYLE.paint.body, { roughness: WALL_MAT_STYLE.paint.rough }), pid)
         : mat(ms ? ms.body : (p.fence ? '#c8b49a' : '#ddd6c8'), { roughness: ms ? ms.rough : .9 });
       const body = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(L, H, T), L, H, T), bodyMat);
@@ -32364,9 +32411,16 @@
               dr.position.set(mx + L * .28, ft / 2, mz); dr.castShadow = true; archUp.add(dr);          // 槽底落水口：与管件符号呼应
             } else if (T3 === 'lintel' || T3 === 'eave' || T3 === 'sill' || T3 === 'thresh' || T3 === 'band' || T3 === 'signbd') {   // 过梁 / 挑檐 / 窗台板 / 门槛石 / 线脚 / 门头招牌：按标高悬空
               const z = Math.max(0, M(e.z || (T3 === 'sill' ? 900 : T3 === 'lintel' ? 2100 : T3 === 'band' ? 2000 : T3 === 'signbd' ? 2800 : 0)));
-              box(L, h, w, mx, z + h / 2, mz, T3 === 'sill' || T3 === 'thresh'
-                ? mat('#ded6c6', { roughness: .75 })
-                : T3 === 'lintel' ? mat('#c2bbab', { roughness: .92 }) : T3 === 'signbd' ? mat('#44546a', { roughness: .7, metalness: .2 }) : mat('#a9a08e', { roughness: .9 }), rot);
+              if (T3 === 'thresh') {                             // 门槛石：按所选材质 / 样式贴图，UV 按米重映射一格一格平铺
+                const defM = mat('#ded6c6', { roughness: .75 });
+                const bm = threshBodyMat('TH' + e.id, defM);
+                const b = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(L, h, w), L, h, w), bm);
+                b.position.set(mx, z + h / 2, mz); b.rotation.y = rot; b.castShadow = b.receiveShadow = true; archUp.add(b);
+              } else {
+                box(L, h, w, mx, z + h / 2, mz, T3 === 'sill'
+                  ? mat('#ded6c6', { roughness: .75 })
+                  : T3 === 'lintel' ? mat('#c2bbab', { roughness: .92 }) : T3 === 'signbd' ? mat('#44546a', { roughness: .7, metalness: .2 }) : mat('#a9a08e', { roughness: .9 }), rot);
+              }
             } else if (T3 === 'seam') {                         // 变形缝：地面窄缝
               box(L, .02, w, mx, .012, mz, mat('#5c554a', { roughness: 1 }), rot);
             } else if (isRoadType(T3)) {                        // 道路：路面 + 路缘 + 车道标线（不挡人，可在上面漫游）
@@ -33138,7 +33192,7 @@
         sigRevLast = revKey;
         // 数据版本号 / 视图开关未变时跳过下面 4 次全量 JSON.stringify（主循环每帧调用 sync，方案大时每帧序列化数白 KB 纯属浪费；
         // 未 bump 版本号的字段级变化——太阳能灯电量、信号灯相位、3D 拖动中的中间位置——由 applyLight / updateSolarVisuals / 松手 commit 直改或补齐，不需要重建）
-        curA = JSON.stringify([state.rooms, state.roomsExtra, state.walls, state.arcWalls, state.openings, state.deletedWalls, state.demolished, state.entryDoor, state.wallH, state.bover, state.wallMats, state.wallColors, state.wallTileStyles, state.wallStoneStyles, state.stairs, state.pillars, state.rails, state.beams, state.slabs, state.parapets, state.canopies, state.lifts, state.balconies, state.planters, state.flues, state.lamps, state.extras, state.roofs, state.pools, state.decks, state.pergolas, state.gates, state.powerBoxes, state.weakBoxes, opt.cut, H, ui.layers.ghost, ui.layers.ghostUp, opt.slabs, opt.allFloors]);
+        curA = JSON.stringify([state.rooms, state.roomsExtra, state.walls, state.arcWalls, state.openings, state.deletedWalls, state.demolished, state.entryDoor, state.wallH, state.bover, state.wallMats, state.wallColors, state.wallTileStyles, state.wallStoneStyles, state.wallBrickStyles, state.stairs, state.pillars, state.rails, state.beams, state.slabs, state.parapets, state.canopies, state.lifts, state.balconies, state.planters, state.flues, state.lamps, state.extras, state.roofs, state.pools, state.decks, state.pergolas, state.gates, state.powerBoxes, state.weakBoxes, opt.cut, H, ui.layers.ghost, ui.layers.ghostUp, opt.slabs, opt.allFloors]);
         curF = JSON.stringify(state.furniture);
         curL = JSON.stringify([state.rooms, opt.cut, H]);
         curSF = JSON.stringify([opt.allFloors, state.activeFloor, state.floors, state.byFloor, floorY()]);
