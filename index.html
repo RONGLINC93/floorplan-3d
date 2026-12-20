@@ -2260,6 +2260,7 @@
     #tpX:hover { color: var(--ink); border-color: var(--accent); background: #fff }
     #tpBody { flex: 1; min-height: 0; overflow: auto; padding: 6px 12px 8px }
     #tpFoot { display: flex; align-items: center; gap: 8px; padding: 0 12px 10px; flex: none }
+    .tpNote { display: block; font-size: 9.5px; font-weight: 400; color: var(--muted); margin-top: 1px }
     #tpHint { flex: 1; font-size: 10.5px; color: var(--muted); line-height: 1.4 }
     #tpReset { padding: 3px 8px; font-size: 11px }
 
@@ -6196,7 +6197,7 @@
         const [min, max, step] = [meta[2], meta[3], meta[4]];
         const lo = (dt === 'wall' || dt === 'tiecol' || dt === 'pillar') && k === 'h' ? 0 : min;   // 墙高 / 构造柱高 / 柱高 0 = 跟随当前层高
         const def = clampPreset(sample[k], lo, max, step);
-        return { k, zh: label[0], en: label[1], min: lo, max, step, def, val: Number.isFinite(+stored[k]) ? clampPreset(stored[k], lo, max, step) : def };
+        return { k, zh: label[0], en: label[1], min: lo, max, step, def, note: lo === 0 && k === 'h' ? [tr('0 = 跟随楼层高度', '0 = follow floor height')] : null, val: Number.isFinite(+stored[k]) ? clampPreset(stored[k], lo, max, step) : def };
       });
       if (dt === 'wall') fields.unshift({ k: 'k', zh: '墙体类型', en: 'Wall type', opts: PRESET_WALL_TYPES, def: SET.defWallType, val: stored.k || SET.defWallType, min: 0, max: 0, step: 1 });
       return fields;
@@ -20155,10 +20156,13 @@
       const panel = toolPresetPanel(), q = s => panel.querySelector(s), fields = drawPresetFields(dt), vals = toolPresetVals(dt);
       const btn = document.querySelector('#designTools [data-dt="' + dt + '"]');
       q('#tpTitle').textContent = btn ? tr(btn.textContent.trim(), btn.dataset.en || '') : dt;
-      q('#tpSub').textContent = tr('绘制属性 · 改动即时用于之后新建的对象', 'Drawing settings · changes apply to new objects immediately');
+      const hFollowsFloor = fields.some(f => f.k === 'h' && f.min === 0);   // 高度 0 = 跟随楼层（墙 / 构造柱 / 柱子）
+      q('#tpSub').textContent = hFollowsFloor
+        ? tr('绘制属性 · 改动即时用于之后新建的对象 · 高度填 0 = 跟随当前楼层', 'Drawing settings · changes apply to new objects · height 0 = follow the current floor')
+        : tr('绘制属性 · 改动即时用于之后新建的对象', 'Drawing settings · changes apply to new objects immediately');
       q('#tpHint').textContent = tr('再次点击工具可重开', 'Click the tool again to reopen');
       q('#tpReset').textContent = tr('恢复默认', 'Reset');
-      q('#tpFields').innerHTML = fields.map(f => `<label${f.opts ? ' class="full"' : ''}><span>${esc(tr(f.zh, f.en))}</span>${f.opts
+      q('#tpFields').innerHTML = fields.map(f => `<label${f.opts ? ' class="full"' : ''}><span>${esc(tr(f.zh, f.en))}${f.note ? `<small class="tpNote">${esc(tr(f.note[0], f.note[1]))}</small>` : ''}</span>${f.opts
         ? `<select id="tp_${f.k}">${f.opts.map(([v, zh, en]) => `<option value="${v}" ${String(vals[f.k]) === String(v) ? 'selected' : ''}>${esc(tr(zh, en))}</option>`).join('')}</select>`
         : `<input type="number" id="tp_${f.k}" value="${vals[f.k]}" min="${f.min}" max="${f.max}" step="${f.step}">`}</label>`).join('');
       fields.forEach(f => {
