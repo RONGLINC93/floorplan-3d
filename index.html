@@ -2117,6 +2117,14 @@
       font-weight: 600
     }
 
+    .set-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer
+    }
+
     .set-color {
       display: flex;
       align-items: center;
@@ -6033,11 +6041,11 @@
       hiColor: HI_COLOR_DEF, selColor: '#b5653a', marqueeColor: '#2f5d62',
       defFloorH: 2800, defWallT: 240, defWallH: 0, defWallType: 'n',
       defDoorW: 900, defDoorH: 2100, defWinW: 1200, defWinSill: 900, defWinH: 0,
-      defRoomMat: 'tile800', mode: '2d', opt: {}
+      defRoomMat: 'tile800', mode: '2d', opt: { idleSpin: true }
     };
     const SET_RANGE = { defFloorH: [1200, 12000], defWallT: [60, 600], defWallH: [0, 12000], defDoorW: [300, 6000], defDoorH: [300, 6000], defWinW: [300, 12000], defWinSill: [0, 6000], defWinH: [0, 12000] };
     const SET_HEX = ['hiColor', 'selColor', 'marqueeColor'];
-    const SET_OPT_BOOL = ['furn', 'labels', 'hi', 'slabs', 'full', 'night'];
+    const SET_OPT_BOOL = ['furn', 'labels', 'hi', 'slabs', 'full', 'night', 'idleSpin'];
     function sanitizeSettings(raw) {
       const s = JSON.parse(JSON.stringify(SET_DEF));
       if (!raw || typeof raw !== 'object') return s;
@@ -20701,6 +20709,9 @@
       ['sdHiL', '悬停', 'Hover'],
       ['sdSelL', '选中', 'Selected'],
       ['sdMqL', '框选', 'Marquee'],
+      ['setSec3d', '3D 预览', '3D preview'],
+      ['setIdleSpinLabel', '静置自动环绕', 'Idle auto-orbit'],
+      ['setIdleSpinHint', '预览模式下鼠标连续 8 秒不动，镜头先缩小到全屋居中，再缓慢绕目标旋转；移动鼠标即回到原机位。', 'In preview, the camera first zooms out to a centred whole-plan view after 8 seconds of mouse inactivity, then slowly orbits; moving the mouse returns to the original view.'],
       ['setSecDef', '新建对象默认值', 'Defaults for new objects'],
       ['lblFloorH', '默认层高 (mm)', 'Default floor height (mm)'],
       ['lblWallT', '墙体厚度 (mm)', 'Wall thickness (mm)'],
@@ -20728,6 +20739,9 @@
             <div class="sd"><svg viewBox="0 0 60 34" aria-hidden="true"><rect id="sdSel" x="8" y="8" width="44" height="18" fill="none" stroke-width="1.6"/><g id="sdSelH"><rect x="5.5" y="5.5" width="5" height="5"/><rect x="49.5" y="5.5" width="5" height="5"/><rect x="5.5" y="23.5" width="5" height="5"/><rect x="49.5" y="23.5" width="5" height="5"/></g></svg><span id="sdSelL"></span></div>
             <div class="sd"><svg viewBox="0 0 60 34" aria-hidden="true"><rect id="sdMq" x="6" y="6" width="48" height="22" rx="2" stroke-width="1.4" stroke-dasharray="4 3"/></svg><span id="sdMqL"></span></div>
           </div>
+          <div class="set-sec" id="setSec3d"></div>
+          <div class="set-row"><label for="setIdleSpin" id="setIdleSpinLabel"></label><input type="checkbox" id="setIdleSpin"></div>
+          <div class="set-hint" id="setIdleSpinHint"></div>
           <div class="set-sec" id="setSecDef"></div>
           <div class="set-grid">
             <label><span id="lblFloorH"></span><input type="number" id="setFloorH" min="1200" max="12000" step="10"></label>
@@ -20755,6 +20769,7 @@
         mask.querySelector('#setMqColor').oninput = e => applySetColor('mq', e.target.value);
         mask.querySelector('#setWallType').onchange = e => { SET.defWallType = e.target.value; persistSettings(); };
         mask.querySelector('#setRoomMat').onchange = e => { SET.defRoomMat = e.target.value; persistSettings(); };
+        mask.querySelector('#setIdleSpin').onchange = e => { SET.opt.idleSpin = e.target.checked; persistSettings(); };   // 3D 预览静置环绕开关：3D 模块逐帧读取，无需切视图即生效
         [['setFloorH', 'defFloorH'], ['setWallT', 'defWallT'], ['setWallH', 'defWallH'], ['setDoorW', 'defDoorW'], ['setDoorH', 'defDoorH'], ['setWinW', 'defWinW'], ['setWinSill', 'defWinSill'], ['setWinH', 'defWinH']].forEach(([id, key]) => {
           const el = mask.querySelector('#' + id);
           el.onchange = () => {                                    // 提交时钳制到合法范围（输入过程中不打断键盘）
@@ -20796,6 +20811,7 @@
       q('#setWinSill').value = SET.defWinSill;
       q('#setWinH').value = SET.defWinH || '';
       q('#setRoomMat').value = SET.defRoomMat;
+      q('#setIdleSpin').checked = SET.opt?.idleSpin !== false;
       const ph = tr('0 = 跟随层高', '0 = follow floor');
       q('#setWallH').placeholder = ph; q('#setWinH').placeholder = ph;
       syncColorUI();
@@ -20833,7 +20849,7 @@
     window.save3DPrefs = p => { SET.opt = { ...SET.opt, ...p }; persistSettings(); };   // 3D 开关 / 剖切 / 日照变化时由 3D 模块回写
     function resetSettings() {
       SET = sanitizeSettings(null);
-      SET.opt = { furn: true, labels: true, hi: true, slabs: true, full: true, night: false, hour: 10, cut: 2.8 };
+      SET.opt = { furn: true, labels: true, hi: true, slabs: true, full: true, night: false, hour: 10, cut: 2.8, idleSpin: true };
       window.appSettings = SET;
       hiColor = SET.hiColor; selColor = SET.selColor; marqColor = SET.marqueeColor;
       fillSetForm(); renderAll(); window.View3D?.applyColors?.(); persistSettings();
@@ -21195,6 +21211,12 @@
     }
 
     let inited = false, active = false, raf = 0, anim = null, fly = null;
+    /* 3D 预览态静置自动环绕：鼠标长时间不动时缓慢绕目标旋转，一动即回到原机位 */
+    const IDLE_SPIN_DELAY = 8000;    // 静置多久开始环绕（毫秒）
+    const IDLE_SPIN_ZOOM = 1100;     // 先缩小到全屋居中视图的过渡时长（毫秒）
+    const IDLE_SPIN_SPEED = 0.10;    // 环绕角速度（弧度/秒，约 60 秒一圈）
+    const IDLE_SPIN_BACK = 700;      // 鼠标移动后回到原机位的过渡时长（毫秒）
+    let idleSpin = null, lastIdleAt = 0, idlePtr = null;
     let renderer, labelRenderer, scene, camera, orbit, walkCtl, hemi, sun, ground, glassMat, wallMat, capMat, frameMat, casingMat, steelMat, entryCasingMat;
     let lastWalkUnlockTs = 0;   // 上次指针锁退出的时间：Chrome 在用户按 Esc 退出后有约 1.25s 冷却，期间重锁会被拒绝
     let archFloor, archUp, furnG, labelG, lampG, colliders = [], barriers = [], sills = [], revolveSpins = [], revolveHit = [], escSteps = [], furnCols = [], selKey = null, selHelpers = [], lampGlowMats = [], fanSpins = [];   // sills：电梯门抬高门槛的可踩踏台面（不挡人）；barriers：扶手/围栏的带高度线段碰撞（漫游挡人）；revolveSpins：旋转门旋翼组（主循环持续转动）；revolveHit：旋转门三翼的随动线段碰撞数据；escSteps：自动扶梯梯级组（主循环沿斜坡循环平移）；furnCols：家具外接盒碰撞（buildFurn 独立重建，与 colliders 清空时机解耦）；lampGlowMats：自建灯具的发光材质（applyLight 按夜景与开关状态统一点亮）
@@ -21424,7 +21446,7 @@
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(FOV, SW() / SH(), .05, 300);
       orbit = new OrbitControls(camera, renderer.domElement);
-      orbit.enableDamping = true; orbit.maxPolarAngle = Math.PI * .495; orbit.minDistance = 1.5; orbit.maxDistance = 45;
+      orbit.enableDamping = true; orbit.maxPolarAngle = Math.PI * .495; orbit.minDistance = 1.5; orbit.maxDistance = 120;   // 手动滚轮 / 缩放按钮可拉到 120m（原 45m 看大方案或整栋时不够远）
       orbit.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };   // 中键（滚轮键）拖动平移
       walkCtl = new PointerLockControls(camera, document.body);
       document.removeEventListener('pointerlockerror', walkCtl._onPointerlockError);   // 摘掉 three 自带的报错输出，锁定失败由 tryWalkLock 统一兜底
@@ -21436,7 +21458,7 @@
       sun.castShadow = true; sun.shadow.mapSize.setScalar(COARSE ? 2048 : 4096);   // 平板 GPU 用小一点的阴影贴图
       Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 60 });
       sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
-      ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({ color: 0xf2eee7, roughness: 1 }));
+      ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: 0xf2eee7, roughness: 1 }));   // 相机最远 120m，地面相应放大，避免拉远后看到地面边缘
       ground.rotation.x = -Math.PI / 2; ground.position.y = -0.015; ground.receiveShadow = true;
       scene.add(hemi, sun, sun.target, ground);
 
@@ -21461,6 +21483,17 @@
         lookBy(e.clientX - look.x, e.clientY - look.y); look.x = e.clientX; look.y = e.clientY;
       });
       cv.addEventListener('pointercancel', e => { if (look?.id === e.pointerId) look = null; });
+
+      // 预览态静置环绕的活动检测：鼠标移动 / 滚轮 / 按下 / 按键都算「动过了」
+      const idleOnMove = e => {
+        if (e.type === 'pointermove' && idlePtr && Math.abs(e.clientX - idlePtr[0]) + Math.abs(e.clientY - idlePtr[1]) < 2) return;   // 过滤亚像素抖动
+        idlePtr = e.type === 'pointermove' ? [e.clientX, e.clientY] : null;
+        noteIdleActivity(performance.now(), true);
+      };
+      document.addEventListener('pointermove', idleOnMove, true);
+      document.addEventListener('wheel', () => noteIdleActivity(performance.now(), false), true);
+      document.addEventListener('pointerdown', () => noteIdleActivity(performance.now(), false), true);
+      document.addEventListener('keydown', () => noteIdleActivity(performance.now(), false), true);
 
       // 按住已选中的家具拖动：沿地面摆放（与 2D 共用网格和贴墙吸附）。
       // 在父元素上用捕获阶段监听，赶在 OrbitControls 之前关掉它，避免同时旋转镜头
@@ -33499,9 +33532,67 @@
       camera.position.copy(t).add(new THREE.Vector3().setFromSpherical(s)); camera.lookAt(t); orbit.target.copy(t);
     }
     function setPose(P) { camera.position.copy(P.p); orbit.target.copy(P.t); camera.lookAt(P.t); }
+    /* 静置环绕：记住环绕前机位，鼠标一动就沿弧线滑回原视角（按下 / 滚轮则立即还原，避免与拖拽缩放打架） */
+    function restoreIdleBase() {
+      if (!idleSpin) return;
+      setPose(idleSpin.base); idleSpin = null; lastIdleAt = performance.now();
+    }
+    function noteIdleActivity(now, smooth) {
+      lastIdleAt = now;
+      if (!idleSpin || idleSpin.phase === 'back') return;   // 已在回退途中：只刷新计时，不打断动画
+      if (smooth) idleSpin = { phase: 'back', base: idleSpin.base, from: curPose(), t0: now };
+      else restoreIdleBase();
+    }
+    /* 静置环绕前的总览机位：按 3D 场景实际包围盒算距离，保证墙 / 家具 / 车辆 / 灯具等全部构件都进画面
+       （只按墙体跨度算会漏掉伸出户外的构件；固定 isoWhole 更是不够远） */
+    function idleOverview() {
+      const box = new THREE.Box3();
+      const addObj = obj => { if (typeof obj?.traverse !== 'function') return; obj.traverse(o => {   // 防御：extraGroups 里可能有非 Object3D 的数据对象
+        if (!o.isMesh) return;                                       // 只算实体网格：排除灯光 / 光晕 Sprite / 辅助线 / 标签
+        if (o.userData.driveBeam || o.userData.walkOnly || o.userData.isHalo || o.userData.isPool) return;
+        box.expandByObject(o);
+      }); };
+      addObj(floorGroup);
+      if (opt.allFloors) extraGroups.forEach(g => { addObj(g.archUp); addObj(g.archFloor); addObj(g.furnG); });   // extraGroups 元素是数据对象，真正的组在 archUp / archFloor / furnG 上
+      if (box.isEmpty()) return opt.allFloors ? allFloorsPose() : isoWhole();
+      const c = box.getCenter(new THREE.Vector3());
+      const sz = box.getSize(new THREE.Vector3());
+      const radius = Math.max(1.5, sz.length() / 2);                 // 包围球半径：斜视角下任意朝向都装得下
+      const vFov = camera.fov * Math.PI / 180;
+      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+      const dist = THREE.MathUtils.clamp(radius / Math.sin(Math.min(vFov, hFov) / 2) * 1.15, 20, 115);   // 留一点余量，上限在 orbit.maxDistance(120) 内
+      const dir = new THREE.Vector3(5.5, 15.5, 10).normalize();
+      return pose(c, c.clone().addScaledVector(dir, dist));
+    }
+    function stepIdleSpin(now, dt) {
+      const canSpin = active && !anim && !fly && m3dPreview && opt.mode === 'orbit' && orbit.enabled && appSet().opt?.idleSpin !== false;   // 设置里可关；关闭时立即还原机位
+      if (!canSpin) { lastIdleAt = now; restoreIdleBase(); return; }   // 非预览 / 非鸟瞰：不环绕，并还原可能残留的机位
+      if (idleSpin?.phase === 'back') {                                // ① 回到原机位：鼠标一动就走这里
+        const t = clamp01((now - idleSpin.t0) / IDLE_SPIN_BACK);
+        camTween(idleSpin.from, idleSpin.base, ease(t));
+        if (t >= 1) { idleSpin = null; lastIdleAt = now; }
+        return;
+      }
+      if (idleSpin?.phase === 'zoom') {                                // ② 先缩小到全屋居中：拉远 + 目标归中
+        const t = clamp01((now - idleSpin.t0) / IDLE_SPIN_ZOOM);
+        camTween(idleSpin.from, idleSpin.overview, ease(t));
+        if (t >= 1) idleSpin = { phase: 'spin', base: idleSpin.base };  // 到位后再开始环绕
+        return;
+      }
+      if (now - lastIdleAt < IDLE_SPIN_DELAY) return;                  // 鼠标仍在活动：重新计时
+      if (!idleSpin) {                                                 // 静置触发：先记原机位，再缩到全屋
+        const P = curPose();
+        idleSpin = { phase: 'zoom', base: P, from: P, overview: idleOverview(), t0: now };
+        return;
+      }
+      const s = new THREE.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));   // ③ 全屋视图下水平环绕
+      s.theta += IDLE_SPIN_SPEED * dt;                                 // 俯仰与距离不变
+      camera.position.copy(orbit.target).add(new THREE.Vector3().setFromSpherical(s));
+      camera.lookAt(orbit.target);
+    }
     function animate(dur, fn) { return new Promise(res => { anim = { t0: performance.now(), dur, fn, res }; }); }
     const wait = ms => new Promise(r => setTimeout(r, ms));
-    function flyTo(B, dur = 900) { fly = { t0: performance.now(), dur, A: curPose(), B }; }
+    function flyTo(B, dur = 900) { restoreIdleBase(); fly = { t0: performance.now(), dur, A: curPose(), B }; }
     function flyToRoom(id) {
       const r = allRooms().find(r => r.id === id), xs = r.poly.map(p => p[0]), ys = r.poly.map(p => p[1]);
       const t = new THREE.Vector3(wx((Math.min(...xs) + Math.max(...xs)) / 2), .6, wz((Math.min(...ys) + Math.max(...ys)) / 2));
@@ -33514,6 +33605,7 @@
     /* ======================= 进入 / 退出 3D ======================= */
     async function enter() {
       init(); active = true;
+      idleSpin = null; lastIdleAt = performance.now(); idlePtr = null;   // 每次进 3D 重新计时静置环绕
       applyPrefs();                                              // 还原上次的家具 / 房间名 / 交互高亮 / 剖切 / 日照 / 夜景
       opt.slabs = ui.layers.slab !== false;                      // 进 3D：楼板开关从图层设置还原
       { const b = document.querySelector('#toggles3d [data-t="slabs"]'); if (b) b.classList.toggle('on', opt.slabs); }
@@ -35905,6 +35997,7 @@
     function loop() {
       raf = requestAnimationFrame(loop);
       const dt = Math.min(clock.getDelta(), .05), now = performance.now();
+      stepIdleSpin(now, dt);                                       // 预览态静置自动环绕：鼠标一动就回退到原机位
       stepCarEnterAnim(now);                                       // 上车动画：开门 → 进车 → 关门
       stepCarExitAnim(now);                                        // 下车动画：开门 → 下车 → 关门
       liftRideStep(now);                                        // 电梯运行：先更新轿厢 / 碰撞 / 玩家落脚高度，再走漫游物理
