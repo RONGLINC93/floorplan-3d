@@ -4047,8 +4047,8 @@
             <button class="btn chip" data-dt="fold" title="点击墙上的位置放一个 1800mm 折叠门（多扇折叠，3D 中显示为折起状态，可直接通行）"
               data-en-title="Click a wall to place a 1800mm folding door (multi-leaf, shown folded in 3D, walk-through)"
               data-en="Folding door"><i data-lucide="panel-right-open"></i>折叠门</button>
-            <button class="btn chip" data-dt="slid" title="点击墙上的位置放一个 2400mm 落地推拉门（通顶玻璃双扇，3D 中点击可开合）"
-              data-en-title="Click a wall to place a 2400mm floor-to-ceiling sliding glass door (two full-height leaves, click to open / close in 3D)"
+            <button class="btn chip" data-dt="slid" title="点击墙上的位置放一个 1400mm 落地推拉门（通顶玻璃双扇，3D 中点击可开合）"
+              data-en-title="Click a wall to place a 1400mm floor-to-ceiling sliding glass door (two full-height leaves, click to open / close in 3D)"
               data-en="Glass slider"><i data-lucide="arrow-left-right"></i>落地推拉门</button>
             <button class="btn chip" data-dt="auto" title="自动感应门：点击墙面放置 2400mm 玻璃自动门（两扇对开），3D 漫游走近自动滑开、离开关上"
               data-en-title="Automatic door: click a wall for a 2400mm glass auto door (two sliding leaves); leaves slide open as you walk near in 3D and close after you leave"
@@ -6042,7 +6042,7 @@
     function drawDefaultSample(dt) {
       if (dt === 'wall') return { t: SET.defWallT, k: SET.defWallType, h: SET.defWallH };
       const grp = drawToolGroup(dt);
-      if (grp === '门') return dt === 'venthole' || dt === 'sqventhole' ? { w: 160, sill: 2400 } : { w: SET.defDoorW, dh: SET.defDoorH };
+      if (grp === '门') return dt === 'venthole' || dt === 'sqventhole' ? { w: 160, sill: 2400 } : { w: dt === 'slid' ? 1400 : SET.defDoorW, dh: SET.defDoorH };
       if (grp === '窗') return { w: SET.defWinW, sill: SET.defWinSill, wh: defWinHMM() };
       if (CORE_DRAW_DEF[dt]) return CORE_DRAW_DEF[dt]();
       if (LAMP_DRAW_DEF[dt]) return { r: LAMP_DRAW_DEF[dt][1], z: LAMP_DRAW_DEF[dt][2] };
@@ -14838,6 +14838,7 @@
     ${(o.kind === 'dble' || o.kind === 'zimu' || o.kind === 'dwin') ? `<div class="actions"><button class="btn" id="oFlip2" title="${o.kind === 'dwin' ? tr('门扇和窗扇一起翻到墙的另一侧', 'Flip the door and window to the other side of the wall') : tr('两扇一起翻到墙的另一侧开启', 'Flip both leaves to the other side')}">${tr('换到墙另一侧开', 'Flip to other side')}</button></div>` : ''}
     ${o.kind === 'dwin' ? `<div class="actions"><button class="btn" id="oHFlip" title="${tr('门扇与窗户左右互换，开启方向不变', 'Swap the door to the other end, keeping the swing side')}">${tr('左右翻转', 'Flip L-R')}</button></div>` : ''}
     ${o.kind === 'sd' ? `<div class="actions"><button class="btn" id="oSdFlip" title="${tr('门扇与轨道换到墙的另一侧', 'Move the leaf and track to the other side of the wall')}">${tr('换到墙另一侧', 'Flip side')}</button><button class="btn" id="oSdDir" title="${tr('切换门扇向墙的哪一端滑开', 'Switch which way the leaf slides open')}">${tr('滑动方向', 'Slide direction')}</button></div>` : ''}
+    ${o.kind === 'slid' ? `<div class="form"><label>${tr('玻璃样式', 'Glass style')}<select id="oGlass">${[['clear', tr('透明', 'Clear')], ['frost', tr('磨砂', 'Frosted')], ['top', tr('上半磨砂 / 下半透明', 'Top frosted')], ['bottom', tr('下半磨砂 / 上半透明', 'Bottom frosted')], ['mid', tr('中间磨砂 / 上下透明', 'Middle frosted')]].map(([v, t]) => `<option value="${v}" ${(o.glass || 'frost') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="chk full"><input type="checkbox" id="oCasing" ${o.casing !== false ? 'checked' : ''}>${tr('显示门套（门洞边框）', 'Show casing (door frame)')}</label><label title="${tr('内门套颜色：门洞内侧主框，拖动即时预览，松手进撤销历史', 'Inner casing colour: frame inside the opening, drag to preview')}">${tr('内门套颜色', 'Inner casing')}<input type="color" id="oCasingColor" value="${o.casingColor || '#5d6166'}"></label><label title="${tr('外门套颜色：墙面两侧贴脸线，拖动即时预览，松手进撤销历史', 'Outer casing colour: trim on both wall faces, drag to preview')}">${tr('外门套颜色', 'Outer casing')}<input type="color" id="oOuterColor" value="${o.outerColor || '#eae1d2'}"></label><label title="${tr('门扇边框颜色：拖动即时预览，松手进撤销历史', 'Leaf frame colour: drag to preview, release to undo')}">${tr('门扇边框颜色', 'Frame colour')}<input type="color" id="oFrameColor" value="${o.frameColor || '#5d6166'}"></label></div>` : ''}
     <div class="actions">
       <button class="btn danger" id="aDel">${tr('删除', 'Delete')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button>
     </div></section>`;
@@ -14995,6 +14996,32 @@
       if (omat) omat.onchange = e => mutate(() => {
         const g = state.openings.find(x => x.id === o.id); if (g) g.mat = e.target.value;
       });
+      const oglass = $('#oGlass');                                   // 落地推拉门：玻璃样式（重建 3D 分段玻璃）
+      if (oglass) oglass.onchange = e => mutate(() => {
+        const g = state.openings.find(x => x.id === o.id); if (g) g.glass = e.target.value;
+      });
+      const ocasing = $('#oCasing');                                 // 落地推拉门：门套开关（重建 3D）
+      if (ocasing) ocasing.onchange = e => mutate(() => {
+        const g = state.openings.find(x => x.id === o.id); if (g) g.casing = e.target.checked;
+      });
+      const bindOpenColor = (id, field, apply) => {                 // 落地推拉门颜色：拖动即时局部换色、松手进撤销历史
+        const el = $(id); if (!el) return; let before = null;
+        el.oninput = () => {
+          const g = state.openings.find(x => x.id === o.id); if (!g) return;
+          if (!before) before = snap();
+          g[field] = el.value; markDirty(); scheduleAutoSave();
+          const sc = window.View3D?.__dbg?.scene;
+          if (sc) sc.traverse(m => {
+            const mm = m.material; if (!mm || mm.dpMatId !== o.id) return;
+            if (mm.dpMatRole === apply) mm.color.set(el.value);
+            else if (apply === 'casing' && mm.dpMatRole === 'casingEdge') mm.color.set(new THREE.Color(el.value).lerp(new THREE.Color('#ffffff'), .3));
+          });
+        };
+        el.onchange = () => { if (before) { commit(before); before = null; } };
+      };
+      bindOpenColor('#oCasingColor', 'casingColor', 'casing');
+      bindOpenColor('#oOuterColor', 'outerColor', 'casingFace');      // 外门套（贴脸线）独立颜色
+      bindOpenColor('#oFrameColor', 'frameColor', 'frame');
       const odh = $('#oDh');                                         // 门高：上限 = 墙高 − 门槛高（墙高可在墙属性里单独设）
       if (odh) odh.onchange = e => {
         const v = parseFloat(e.target.value); if (isNaN(v)) return;
@@ -17131,7 +17158,7 @@
     function placeOpening(hit, kind) {
       const { ref, L, t } = hit;
       if (L < ((kind === 'venthole' || kind === 'sqventhole') ? 60 : 300)) return toast(tr((kind === 'venthole' || kind === 'sqventhole') ? '这面墙太短，放不下风道孔' : '这面墙太短，放不下门 / 窗', (kind === 'venthole' || kind === 'sqventhole') ? 'Wall is too short for a vent hole' : 'Wall is too short for an opening'));
-      const defW = kind === 'door' ? SET.defDoorW : kind === 'roller' ? 1800 : kind === 'elev' ? 900 : kind === 'fwin' ? 1800 : kind === 'slid' ? 2400 : kind === 'sd' ? 900 : kind === 'fold' ? 1800 : kind === 'yak' ? 1200 : kind === 'arch' ? 1200 : kind === 'niche' ? 900 : kind === 'dble' ? 1500 : kind === 'dwin' ? 1500 : kind === 'louver' ? 1200 : kind === 'cwin' ? 900 : kind === 'venthole' ? 160 : kind === 'sqventhole' ? 160 : kind === 'bay' ? 1500 : kind === 'hole' ? 900 : kind === 'swin' ? 1500 : kind === 'auto' ? 2400 : kind === 'revolve' ? 2000 : kind === 'strip' ? 3000 : SET.defWinW;
+      const defW = kind === 'door' ? SET.defDoorW : kind === 'roller' ? 1800 : kind === 'elev' ? 900 : kind === 'fwin' ? 1800 : kind === 'slid' ? 1400 : kind === 'sd' ? 900 : kind === 'fold' ? 1800 : kind === 'yak' ? 1200 : kind === 'arch' ? 1200 : kind === 'niche' ? 900 : kind === 'dble' ? 1500 : kind === 'dwin' ? 1500 : kind === 'louver' ? 1200 : kind === 'cwin' ? 900 : kind === 'venthole' ? 160 : kind === 'sqventhole' ? 160 : kind === 'bay' ? 1500 : kind === 'hole' ? 900 : kind === 'swin' ? 1500 : kind === 'auto' ? 2400 : kind === 'revolve' ? 2000 : kind === 'strip' ? 3000 : SET.defWinW;
       const w = Math.min(defW, L);
       const c = Math.max(0, Math.min(L - w, t - w / 2));
       for (const o of openingsOf(ref)) if (c < o.c + o.w && o.c < c + w)
@@ -26381,35 +26408,71 @@
         pushWallCollider(P0, P1, T, top);
         return;
       }
-      if (o.kind === 'slid') {                               // 推拉门：玻璃双扇，点哪扇开哪扇（沿轨道滑向对面叠上）
+      if (o.kind === 'slid') {                               // 落地推拉门：玻璃双扇，点哪扇开哪扇（门扇款式与原始推拉门一致：薄玻璃 + 细框 + 双轨道）
         const hh = dT - dB;
         if (dB > .001) wallSeg3D(P0, P1, T, 0, dB);          // 门槛下的墙
         pushSillCollider(P0, P1, T, dB);
         if (top > dT) { wallSeg3D(P0, P1, T, dT, top); pushWallCollider(P0, P1, T, top, dT); }         // 门洞上方过梁
         const L = M(o.w), rot = wallAngle(P0, P1), [mx, mz] = wallMid(P0, P1), TT = M(T);
         const dx = (wx(P1[0]) - wx(P0[0])) / L, dz = (wz(P1[1]) - wz(P0[1])) / L;
-        const sg = oneMat(glassMat.clone());                         // 克隆玻璃材质：pick() 跳过原始 glassMat，克隆体才能点击开合
+        const gs = o.glass || 'frost';                               // 玻璃样式：clear 透明 / frost 全磨砂 / top 上半磨砂 / bottom 下半磨砂 / mid 中间磨砂
+        const clearMat = () => { const m = oneMat(glassMat.clone()); m.roughness = .05; m.opacity = .28; return m; };              // 透明玻璃
+        const frostMat = () => { const m = oneMat(glassMat.clone()); m.roughness = .92; m.opacity = .5; m.color.set('#e8eef0'); return m; };   // 磨砂贴膜：高粗糙模糊，但半透能透出后面
+        const sg = gs === 'clear' ? clearMat() : frostMat();         // 克隆玻璃材质：pick() 跳过原始 glassMat，克隆体才能点击开合
+        const fm = oneMat(frameMat.clone()); fm.color.set(o.frameColor || '#5d6166'); fm.dpMatId = o.id; fm.dpMatRole = 'frame';   // 门扇边框材质：独立克隆 + 标记，属性面板可实时换色
+        const cc = o.casingColor || '#5d6166';
+        const cm = oneMat(frameMat.clone()); cm.color.set(cc); cm.dpMatId = o.id; cm.dpMatRole = 'casing';   // 门套主框材质：独立克隆 + 标记
+        const faceM = oneMat(casingMat.clone()); faceM.color.set(o.outerColor || '#eae1d2'); faceM.dpMatId = o.id; faceM.dpMatRole = 'casingFace';   // 外门套（墙面贴脸线）：独立颜色，默认浅木饰面
+        const edgeM = oneMat(steelMat.clone()); edgeM.color.set(new THREE.Color(cc).lerp(new THREE.Color('#ffffff'), .3)); edgeM.dpMatId = o.id; edgeM.dpMatRole = 'casingEdge';   // 金属收边线：门套色提亮
         [-1, 1].forEach(sd => {
-          const pw = L / 2 - .01, pg = new THREE.Group();
-          const tnx = dz * sd * TT * .09, tnz = -dx * sd * TT * .09;   // 双轨道：两扇沿墙厚各偏一侧，交错滑行不打架
-          pg.position.set(mx + dx * sd * L / 4 + tnx, 0, mz + dz * sd * L / 4 + tnz); pg.rotation.y = rot;
-          const panel = new THREE.Mesh(new THREE.BoxGeometry(pw, hh, TT * .12), sg);
-          panel.position.y = dB + hh / 2; pg.add(panel);
+          const pw = L / 2 - .01, pg = new THREE.Group();          // 每扇略小于半洞，留 1cm 中缝余量
+          const tnx = dz * sd * .02, tnz = -dx * sd * .02;          // 双轨道：两扇沿墙厚各偏 20mm（与原始推拉门一致），交错滑行不打架
+          const lc = L / 4 - .01;                                    // 两扇各向中缝靠 10mm，关闭时搭接 10mm 不透光，开启滑到位时正好叠合
+          pg.position.set(mx + dx * sd * lc + tnx, 0, mz + dz * sd * lc + tnz); pg.rotation.y = rot;
+          const fg = new THREE.Group(); fg.position.y = dB + hh / 2; pg.add(fg);   // 门扇玻璃组：按样式分段的玻璃都挂这里
+          const glazing = [];                                   // [高度占比起点, 占比终点, 是否磨砂]
+          if (gs === 'top') glazing.push([0, .5, false], [.5, 1, true]);
+          else if (gs === 'bottom') glazing.push([0, .5, true], [.5, 1, false]);
+          else if (gs === 'mid') glazing.push([0, .3, false], [.3, .7, true], [.7, 1, false]);
+          else glazing.push([0, 1, gs === 'frost']);
           const pdoor = { slide: true, open: false, cur: 0, pivots: [{ g: pg, px: pg.position.x, pz: pg.position.z, ax: -dx * sd, az: -dz * sd, dist: L / 2 - .02, pw }] };   // 点哪扇开哪扇：该扇滑向对面、叠在另一扇上
-          panel.userData.door = pg.userData.door = pdoor;
-          const trim = (w, h, ox, oy) => {                     // 扇框：四周边梃 + 上下横梃
-            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, TT * .16), frameMat);
-            m.position.x = ox; m.position.y = oy; m.castShadow = true; m.userData.door = pdoor; panel.add(m);
+          pg.userData.door = pdoor;
+          glazing.forEach(([a, b, frosted]) => {               // 逐段玻璃：磨砂段与透明段各自可点击开合
+            const segMat = frosted ? frostMat() : clearMat();
+            const seg = new THREE.Mesh(new THREE.BoxGeometry(pw, (b - a) * hh, .02), segMat);
+            seg.position.y = (a + b - 1) * hh / 2; seg.userData.door = pdoor; fg.add(seg);
+          });
+          const trim = (w, h, ox, oy) => {                     // 扇框：细框 40mm，与原始推拉门一致
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .04), fm);
+            m.position.x = ox; m.position.y = oy; m.castShadow = true; m.userData.door = pdoor; fg.add(m);
           };
-          trim(.06, hh, -(pw / 2 - .03), 0); trim(.06, hh, pw / 2 - .03, 0);          // 左右竖梃（含中缝侧）
-          trim(pw - .06, .06, 0, hh / 2 - .03); trim(pw - .06, .06, 0, -(hh / 2 - .03));   // 上下横梃
+          trim(.04, hh, -(pw / 2 - .02), 0); trim(.04, hh, pw / 2 - .02, 0);          // 左右竖梃（含中缝侧）
+          trim(pw, .05, 0, hh / 2 - .025); trim(pw, .05, 0, -(hh / 2 - .025));   // 上下横梃
           doors.push(pdoor);
           archUp.add(pg);
         });
-        [dT - .03, dB + .03].forEach(y => {                  // 门套横梁 / 地槛
-          const tr = new THREE.Mesh(new THREE.BoxGeometry(L + .1, .06, TT * 1.02), frameMat);
-          tr.position.set(mx, y, mz); tr.rotation.y = rot; archUp.add(tr);
-        });
+        if (o.casing !== false) {                            // 门套开关：关掉后门洞只有墙洞 + 门扇，不显示门套边框
+          const nx = dz, nz = -dx, sy = (dB + dT) / 2;
+          [dT + .03, dB - .03].forEach(y => {                // 上横梁 / 地槛
+            const tr = new THREE.Mesh(new THREE.BoxGeometry(L + .1, .07, TT * 1.02), cm);
+            tr.position.set(mx, y, mz); tr.rotation.y = rot; tr.castShadow = true; archUp.add(tr);
+            [-1, 1].forEach(nn => {                          // 墙面两侧贴脸线：宽出主框、浅色木饰面
+              const fc = new THREE.Mesh(new THREE.BoxGeometry(L + .18, .1, .012), faceM);
+              fc.position.set(mx + nx * nn * (TT / 2 + .006), y, mz + nz * nn * (TT / 2 + .006)); fc.rotation.y = rot; archUp.add(fc);
+            });
+          });
+          [-1, 1].forEach(sd => {                             // 左右立梃
+            const off = sd * (L / 2 + .01);
+            const post = new THREE.Mesh(new THREE.BoxGeometry(.06, hh + .08, TT * 1.02), cm);
+            post.position.set(mx + dx * off, sy, mz + dz * off); post.rotation.y = rot; post.castShadow = true; archUp.add(post);
+            [-1, 1].forEach(nn => {                          // 墙面两侧贴脸线
+              const fc = new THREE.Mesh(new THREE.BoxGeometry(.1, hh + .08, .012), faceM);
+              fc.position.set(mx + dx * off + nx * nn * (TT / 2 + .006), sy, mz + dz * off + nz * nn * (TT / 2 + .006)); fc.rotation.y = rot; archUp.add(fc);
+            });
+            const edge = new THREE.Mesh(new THREE.BoxGeometry(.01, hh + .08, TT * 1.05), edgeM);   // 朝洞口侧金属收边线
+            edge.position.set(mx + dx * (off - sd * .035), sy, mz + dz * (off - sd * .035)); edge.rotation.y = rot; archUp.add(edge);
+          });
+        }
         return;
       }
       if (o.kind === 'sd') {                                 // 单扇推拉门：一扇玻璃门走在墙体外侧轨道，点门扇滑开
@@ -32459,25 +32522,24 @@
         const s0c = archUp.children.length;
         if (bopenRemoved('s' + i) || bopenOnDeadWall('s' + i)) return;
         const [x0, y0, x1, y1] = bopenRect('s' + i), v = s0.v;
-        const L = M(v ? y1 - y0 : x1 - x0), ph = Math.min(v ? 2.4 : 2.1, top), pl = L * .55;
-        const bdoor = { slide: true, open: false, cur: 0, pivots: [] };   // 与自画推拉门一致：门扇可点开合、关闭时挡路（原先用原始玻璃材质，pick() 跳过、无门对象 → 点不到也永远关着）
+        const L = M(v ? y1 - y0 : x1 - x0), ph = Math.min(v ? 2.4 : 2.1, top), pl = L / 2 - .01;   // 每扇正好洞口一半（留 1cm 中缝），与自画推拉门一致：关闭时铺满洞口，单开滑到对面不越界
         const sg = oneMat(glassMat.clone());                              // 克隆玻璃材质才能参与拾取
         const ux = v ? 0 : (wx(x1) - wx(x0)) / L, uz = v ? (wz(y1) - wz(y0)) / L : 0;   // 门洞方向（世界系单位向量）
         [-1, 1].forEach(s => {
-          const c = s < 0 ? -L / 2 + pl / 2 : L / 2 - pl / 2, off = s * .02;   // 双轨道：两扇沿墙厚各偏一侧
+          const c = s < 0 ? -L / 4 + .01 : L / 4 - .01, off = s * .02;   // 双轨道各偏墙厚一侧；两扇各向中缝靠 10mm，关闭时搭接 10mm 不透光（与落地推拉门一致）
           const pg = new THREE.Group();
           pg.position.set(v ? wx((x0 + x1) / 2) + off : wx(x0) + L / 2 + c, 0, v ? wz(y0) + L / 2 + c : wz((y0 + y1) / 2) + off);
           const p = new THREE.Mesh(new THREE.BoxGeometry(v ? .02 : pl, ph, v ? pl : .02), sg); p.position.y = ph / 2; pg.add(p);
+          const bdoor = { slide: true, open: false, cur: 0, pivots: [{ g: pg, px: pg.position.x, pz: pg.position.z, ax: -ux * s, az: -uz * s, dist: L / 2, pw: pl }] };   // 每扇独立门对象：点哪扇开哪扇（单开），与自画推拉门一致，关闭的各扇按自身范围挡路
           [ph - .03, .03].forEach(y => { const fr = new THREE.Mesh(new THREE.BoxGeometry(v ? .04 : pl, .05, v ? pl : .04), frameMat); fr.position.y = y; fr.userData.door = bdoor; pg.add(fr); });
           [-1, 1].forEach(e => {
             const fr = new THREE.Mesh(new THREE.BoxGeometry(.04, ph, .04), frameMat);
             fr.position.set(v ? 0 : e * pl / 2, ph / 2, v ? e * pl / 2 : 0); fr.userData.door = bdoor; pg.add(fr);
           });
-          bdoor.pivots.push({ g: pg, px: pg.position.x, pz: pg.position.z, ax: -ux * s, az: -uz * s, dist: L / 2, pw: pl });   // 点哪扇哪扇滑向对面
           p.userData.door = pg.userData.door = bdoor;
+          doors.push(bdoor);
           archUp.add(pg);
         });
-        doors.push(bdoor);
         markNew(s0c, 'bopen', 's' + i);
       });
       applyLight(); applyGrow();
