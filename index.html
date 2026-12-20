@@ -5910,7 +5910,7 @@
       s.openings = s.openings.filter(o => o && typeof o === 'object' && o.id != null);
       s.stairs = s.stairs.filter(st => st && typeof st === 'object' && st.id != null);
       s.pillars = s.pillars.filter(pp => pp && typeof pp === 'object' && pp.id != null);
-      s.pillars.forEach(pp => { if (pp.h == null) pp.h = 0; });   // 柱子高度 0 = 跟随楼层高度
+      s.pillars.forEach(pp => { if (pp.h == null) pp.h = 0; if (pp.d == null) pp.d = pp.w; });   // 柱子高度 0 = 跟随楼层高度；旧数据无宽度时按方柱（长度同宽）
       s.extras = s.extras.filter(ex => ex && typeof ex === 'object' && ex.id != null && ex.type != null);
       s.extras.forEach(ex => {                                      // 固定尺寸 / 层数的构件纠正旧方案
         if (ex.type === 'tiecol' && (+ex.h === 2800 || ex.h == null)) ex.h = 0;   // 旧默认 2800 / 未填 → 跟随楼层高度（等效旧外观，层高不同时改为跟层高）
@@ -6143,7 +6143,7 @@
       lampFloorSw: ['floorSwitch', 6000, 0]
     };
     const CORE_DRAW_DEF = {
-      pillar: () => ({ w: 400, h: 0 }), beam: () => ({ w: 200, h: 300, y: 2400 }),   // 柱子：宽度 + 高度（0 = 跟随当前楼层高度）
+      pillar: () => ({ w: 400, d: 400, h: 0 }), beam: () => ({ w: 200, h: 300, y: 2400 }),   // 柱子：长度 × 宽度 × 高度（0 = 跟随当前楼层高度）
       rail: () => ({ h: 1000 }), part: () => ({ h: 2400 }), drain: () => ({ w: 80 }),
       ramp: () => ({ w: 1200, len: 4000, rise: 600, dir: 0 }), esc: () => ({ w: 1000, len: 4400, rise: 2400, dir: 0 }),
       ladder: () => ({ w: 500, len: 600, h: 3000, dir: 0 }), spiral: () => ({ w: 1400, rise: 2800, dir: 0 }),
@@ -7166,7 +7166,7 @@
     function renderPillars() {                              // 柱子：方柱画矩形、圆柱画圆（无填充图案，深灰实心）
       const g = $('#gPillars'); if (!g) return;
       g.innerHTML = (state.pillars || []).map(c => {
-        const r = c.w / 2, on = ui.sel?.kind === 'pillar' && ui.sel.id === c.id;
+        const r = c.w / 2, d = +c.d > 0 ? c.d : c.w, hd = d / 2, on = ui.sel?.kind === 'pillar' && ui.sel.id === c.id;
         const st = `fill="#6f6455" stroke="${on ? selColor : '#4a4238'}" stroke-width="${on ? 2 : 1}" vector-effect="non-scaling-stroke"`;
         const shape = pillarShape(c);
         let body, hit;
@@ -7175,7 +7175,7 @@
           const pts = pillarPts(c).map(p => `${c.x + p[0]},${c.y + p[1]}`).join(' ');
           body = `<polygon points="${pts}" ${st}/>`; hit = body;
         }
-        else { body = `<rect x="${c.x - r}" y="${c.y - r}" width="${c.w}" height="${c.w}" ${st}/>`; hit = `<rect x="${c.x - r}" y="${c.y - r}" width="${c.w}" height="${c.w}" fill="#fff" fill-opacity="0"/>`; }
+        else { body = `<rect x="${c.x - r}" y="${c.y - hd}" width="${c.w}" height="${d}" ${st}/>`; hit = `<rect x="${c.x - r}" y="${c.y - hd}" width="${c.w}" height="${d}" fill="#fff" fill-opacity="0"/>`; }
         return `<g class="pil" data-pillar="${c.id}">${hit}${body}</g>`;
       }).join('') + renderLifts2() + renderLamps2() + renderBoxes2();
     }
@@ -9541,8 +9541,8 @@
     setPresetLabel(['ceil'], 'z', '底标高 (mm)', 'Base level (mm)');
     setPresetLabel(['well'], 'h', '高度 (mm)', 'Height (mm)');
     setPresetLabel(['well2'], 'h', '井深 (mm)', 'Well depth (mm)');
-    setPresetLabel(['chimney'], 'w', '长度 (mm)', 'Length (mm)');
-    setPresetLabel(['pillar'], 'w', '宽度 / 边长 (mm)', 'Width / side (mm)');
+    setPresetLabel(['chimney', 'pillar'], 'w', '长度 (mm)', 'Length (mm)');
+    setPresetLabel(['pillar'], 'd', '宽度 (mm)', 'Width (mm)');
     setPresetLabel(['spiral', 'cwin'], 'w', '直径 (mm)', 'Diameter (mm)');
     setPresetLabel(['beam'], 'w', '宽度 (mm)', 'Width (mm)');
     setPresetLabel(['retain'], 'w', '厚度 (mm)', 'Thickness (mm)');
@@ -15470,7 +15470,8 @@
     <div class="form">
       ${nameField(c, tr('柱子', 'Column') + ' ' + objNo(state.pillars, c))}
       <label>${tr('形状', 'Shape')}<select id="cShape"><option value="rect" ${pillarShape(c) === 'rect' ? 'selected' : ''}>${tr('方柱', 'Square')}</option><option value="round" ${pillarShape(c) === 'round' ? 'selected' : ''}>${tr('圆柱', 'Round')}</option><option value="L" ${pillarShape(c) === 'L' ? 'selected' : ''}>${tr('L 形柱', 'L column')}</option><option value="cross" ${pillarShape(c) === 'cross' ? 'selected' : ''}>${tr('十字柱', 'Cross column')}</option></select></label>
-      <label>${tr('宽度 / 边长', 'Width / side')} (mm)<input type="number" id="cW" value="${Math.round(c.w)}" min="100" max="1200" step="10"></label>
+      <label>${tr('长度', 'Length')} (mm)<input type="number" id="cW" value="${Math.round(c.w)}" min="100" max="1200" step="10"></label>
+      <label>${tr('宽度', 'Width')} (mm)<input type="number" id="cD" value="${Math.round(+c.d > 0 ? c.d : c.w)}" min="100" max="1200" step="10"></label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="cH" value="${+c.h > 0 ? Math.round(c.h) : ''}" placeholder="${tr(`跟随楼层 ${currentFloorH()}`, `Follow floor ${currentFloorH()}`)}" min="0" max="12000" step="50"></label>
       <label>X (mm)<input type="number" id="cX" value="${Math.round(c.x)}" step="10"></label>
       <label>Y (mm)<input type="number" id="cY" value="${Math.round(c.y)}" step="10"></label>
@@ -15481,13 +15482,14 @@
     function bindPillarPanel(id) {
       const g = () => (state.pillars || []).find(x => x.id === id);
       $('#cShape').onchange = e => mutate(() => { const c = g(); if (c) { c.shape = e.target.value; c.round = c.shape === 'round'; } });
-      ['cW', 'cH', 'cX', 'cY'].forEach(k => {
+      ['cW', 'cD', 'cH', 'cX', 'cY'].forEach(k => {
         const el = $('#' + k); if (!el) return;
         el.onchange = e => {
           const v = parseFloat(e.target.value); if (isNaN(v) && !(k === 'cH' && !e.target.value)) return;
           mutate(() => {
             const c = g(); if (!c) return;
             if (k === 'cW') c.w = Math.max(100, Math.min(1200, Math.round(v / 10) * 10));
+            else if (k === 'cD') c.d = Math.max(100, Math.min(1200, Math.round(v / 10) * 10));
             else if (k === 'cH') c.h = Math.max(0, Math.min(12000, Math.round(v / 10) * 10));   // 0 = 跟随楼层
             else if (k === 'cX') c.x = Math.round(v / 10) * 10;
             else c.y = Math.round(v / 10) * 10;
@@ -18063,7 +18065,7 @@
         }
         if (ui.drawTool === 'pillar') {                                  // 柱子：点哪里放哪里（宽度 / 高度取绘制属性面板的值）
           const q = snapPoint(p, e.shiftKey), id = uid();
-          mutate(() => { state.pillars = state.pillars || []; state.pillars.push({ id, x: Math.round(q.x), y: Math.round(q.y), w: 400, h: 0, round: false }); });
+          mutate(() => { state.pillars = state.pillars || []; state.pillars.push({ id, x: Math.round(q.x), y: Math.round(q.y), w: 400, d: 400, h: 0, round: false }); });
           select({ kind: 'pillar', id });
           toast(tr('已放柱子 · 宽度 / 高度可在绘制属性面板预设，或放置后在属性里改', 'Column added · set width / height in the drawing preset or the panel'));
           return;
@@ -32942,7 +32944,7 @@
         });
       });
       (state.pillars || []).forEach(c => {                   // 柱子：方 / 圆 / L 形 / 十字形，从地面起，高度留空 / 0 = 通到楼层顶
-        const r = c.w / 2000, shape = pillarShape(c), top = Math.max(.1, M(+c.h > 0 ? c.h : currentFloorH()));
+        const r = c.w / 2000, sd = (+c.d > 0 ? c.d : c.w) / 1000, shape = pillarShape(c), top = Math.max(.1, M(+c.h > 0 ? c.h : currentFloorH()));
         let m;
         if (shape === 'round') m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, top, 24), wallMat);
         else if (shape === 'L' || shape === 'cross') {
@@ -32953,7 +32955,7 @@
           m.rotation.x = -Math.PI / 2;
           m.position.set(wx(c.x), 0, wz(c.y));
         }
-        else m = new THREE.Mesh(new THREE.BoxGeometry(r * 2, top, r * 2), wallMat);
+        else m = new THREE.Mesh(new THREE.BoxGeometry(r * 2, top, sd), wallMat);
         tagPick(m, 'pillar', c.id);
         if (shape === 'L' || shape === 'cross') { m.castShadow = m.receiveShadow = true; archUp.add(m); }
         else { m.position.set(wx(c.x), top / 2, wz(c.y)); m.castShadow = m.receiveShadow = true; archUp.add(m); }
@@ -32962,7 +32964,8 @@
           const pc = (lx0, lz0, lx1, lz1) => colliders.push([wx(c.x + lx0), wz(c.y + lz0), wx(c.x + lx1), wz(c.y + lz1), 0, top]);
           if (shape === 'L') { pc(-a, -a, a, 0); pc(-a, 0, 0, a); }
           else { pc(-b, -a, b, a); pc(-a, -b, a, b); }
-        } else colliders.push([wx(c.x) - r, wz(c.y) - r, wx(c.x) + r, wz(c.y) + r, 0, top]);
+        } else if (shape === 'round') colliders.push([wx(c.x) - r, wz(c.y) - r, wx(c.x) + r, wz(c.y) + r, 0, top]);
+        else colliders.push([wx(c.x) - r, wz(c.y) - sd / 2, wx(c.x) + r, wz(c.y) + sd / 2, 0, top]);
       });
       (state.stairs || []).forEach(s => {                    // 楼梯：悬空踏板 + 踢面 + 斜梁；双跑 / 三跑带折返平台
         if (s.type === 'ramp') return buildRamp3D(s);        // 坡道单独生成
