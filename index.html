@@ -4050,8 +4050,8 @@
             <button class="btn chip" data-dt="slid" title="点击墙上的位置放一个 1400mm 落地推拉门（通顶玻璃双扇，3D 中点击可开合）"
               data-en-title="Click a wall to place a 1400mm floor-to-ceiling sliding glass door (two full-height leaves, click to open / close in 3D)"
               data-en="Glass slider"><i data-lucide="arrow-left-right"></i>落地推拉门</button>
-            <button class="btn chip" data-dt="auto" title="自动感应门：点击墙面放置 2400mm 玻璃自动门（两扇对开），3D 漫游走近自动滑开、离开关上"
-              data-en-title="Automatic door: click a wall for a 2400mm glass auto door (two sliding leaves); leaves slide open as you walk near in 3D and close after you leave"
+            <button class="btn chip" data-dt="auto" title="自动感应门：点击墙面放置 1600mm 玻璃自动门（两扇对开），3D 漫游走近自动滑开、离开关上"
+              data-en-title="Automatic door: click a wall for a 1600mm glass auto door (two sliding leaves); leaves slide open as you walk near in 3D and close after you leave"
               data-en="Auto door"><i data-lucide="move-horizontal"></i>自动门</button>
             <button class="btn chip" data-dt="revolve" title="旋转门：点击墙面放置 2000mm 旋转门（三翼玻璃），3D 为圆筒玻璃与持续旋转的三翼旋翼"
               data-en-title="Revolving door: click a wall for a 2000mm revolving door (three glass wings); cylinder + continuously rotating wings in 3D"
@@ -6042,7 +6042,7 @@
     function drawDefaultSample(dt) {
       if (dt === 'wall') return { t: SET.defWallT, k: SET.defWallType, h: SET.defWallH };
       const grp = drawToolGroup(dt);
-      if (grp === '门') return dt === 'venthole' || dt === 'sqventhole' ? { w: 160, sill: 2400 } : { w: dt === 'slid' ? 1400 : dt === 'roller' ? 1800 : SET.defDoorW, dh: SET.defDoorH };
+      if (grp === '门') return dt === 'venthole' || dt === 'sqventhole' ? { w: 160, sill: 2400 } : { w: dt === 'slid' ? 1400 : dt === 'roller' ? 1800 : dt === 'fold' ? 1800 : dt === 'auto' ? 1600 : SET.defDoorW, dh: SET.defDoorH };
       if (grp === '窗') return { w: SET.defWinW, sill: SET.defWinSill, wh: defWinHMM() };
       if (CORE_DRAW_DEF[dt]) return CORE_DRAW_DEF[dt]();
       if (LAMP_DRAW_DEF[dt]) return { r: LAMP_DRAW_DEF[dt][1], z: LAMP_DRAW_DEF[dt][2] };
@@ -14839,6 +14839,7 @@
     ${(o.kind === 'dble' || o.kind === 'zimu' || o.kind === 'dwin') ? `<div class="actions"><button class="btn" id="oFlip2" title="${o.kind === 'dwin' ? tr('门扇和窗扇一起翻到墙的另一侧', 'Flip the door and window to the other side of the wall') : tr('两扇一起翻到墙的另一侧开启', 'Flip both leaves to the other side')}">${tr('换到墙另一侧开', 'Flip to other side')}</button></div>` : ''}
     ${o.kind === 'dwin' ? `<div class="actions"><button class="btn" id="oHFlip" title="${tr('门扇与窗户左右互换，开启方向不变', 'Swap the door to the other end, keeping the swing side')}">${tr('左右翻转', 'Flip L-R')}</button></div>` : ''}
     ${o.kind === 'sd' ? `<div class="actions"><button class="btn" id="oSdFlip" title="${tr('门扇与轨道换到墙的另一侧', 'Move the leaf and track to the other side of the wall')}">${tr('换到墙另一侧', 'Flip side')}</button><button class="btn" id="oSdDir" title="${tr('切换门扇向墙的哪一端滑开', 'Switch which way the leaf slides open')}">${tr('滑动方向', 'Slide direction')}</button></div>` : ''}
+    ${o.kind === 'fold' ? `<div class="form"><label class="chk full"><input type="checkbox" id="oCasing" ${o.casing !== false ? 'checked' : ''}>${tr('显示门套（门洞边框）', 'Show casing (door frame)')}</label><label title="${tr('门套颜色：拖动即时预览、松手进撤销历史', 'Casing colour: drag to preview')}">${tr('门套颜色', 'Casing colour')}<input type="color" id="oCasingColor" value="${o.casingColor || '#eae1d2'}"></label></div><div class="actions"><button class="btn" id="oFoldSide" title="${tr('门扇向外开或向内开切换', 'Switch the leaves to open outward or inward')}">${tr('外开 / 内开', 'Outward / inward')} · ${o.flip ? tr('当前内开', 'Inward') : tr('当前外开', 'Outward')}</button></div>` : ''}
     ${o.kind === 'slid' ? `<div class="form"><label>${tr('玻璃样式', 'Glass style')}<select id="oGlass">${[['clear', tr('透明', 'Clear')], ['frost', tr('磨砂', 'Frosted')], ['top', tr('上半磨砂 / 下半透明', 'Top frosted')], ['bottom', tr('下半磨砂 / 上半透明', 'Bottom frosted')], ['mid', tr('中间磨砂 / 上下透明', 'Middle frosted')]].map(([v, t]) => `<option value="${v}" ${(o.glass || 'frost') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="chk full"><input type="checkbox" id="oCasing" ${o.casing !== false ? 'checked' : ''}>${tr('显示门套（门洞边框）', 'Show casing (door frame)')}</label><label title="${tr('内门套颜色：门洞内侧主框，拖动即时预览，松手进撤销历史', 'Inner casing colour: frame inside the opening, drag to preview')}">${tr('内门套颜色', 'Inner casing')}<input type="color" id="oCasingColor" value="${o.casingColor || '#5d6166'}"></label><label title="${tr('外门套颜色：墙面两侧贴脸线，拖动即时预览，松手进撤销历史', 'Outer casing colour: trim on both wall faces, drag to preview')}">${tr('外门套颜色', 'Outer casing')}<input type="color" id="oOuterColor" value="${o.outerColor || '#eae1d2'}"></label><label title="${tr('门扇边框颜色：拖动即时预览，松手进撤销历史', 'Leaf frame colour: drag to preview, release to undo')}">${tr('门扇边框颜色', 'Frame colour')}<input type="color" id="oFrameColor" value="${o.frameColor || '#5d6166'}"></label></div><div class="form" style="margin-top:8px"><label class="chk full"><input type="checkbox" id="oBumper" ${o.bumper ? 'checked' : ''}>${tr('中间防撞提示条（玻璃双面警示贴纸）', 'Mid-height bumper strip (two-sided sticker)')}</label>${o.bumper ? `<label>${tr('防撞条样式', 'Bumper style')}<select id="oBumperStyle"><option value="hazard" ${(o.bumperStyle || 'hazard') === 'hazard' ? 'selected' : ''}>${tr('双色警示条', 'Two-colour stripes')}</option><option value="text" ${o.bumperStyle === 'text' ? 'selected' : ''}>${tr('纯色背景提示字', 'Text on solid')}</option></select></label><label title="${tr('可留空；留空时只显示纯色背景', 'Leave empty for solid background only')}">${tr('提示字', 'Text')}<input type="text" id="oBumperText" value="${esc(o.bumperText || '')}" placeholder="${tr('如：小心玻璃', 'e.g. Caution: glass')}"></label><label title="${tr('贴纸底色：黄黑警示条为斜纹底色，纯色背景提示字为整条底色，拖动即时预览', 'Sticker background: stripe base for hazard, solid fill for text; drag to preview')}">${tr('背景颜色', 'Background')}<input type="color" id="oBumperColor" value="${o.bumperColor || '#e8b44a'}"></label><label title="${tr('警示条斜纹色 / 提示字文字色，拖动即时预览', 'Stripe colour for hazard, text colour for solid; drag to preview')}">${tr('斜纹 / 文字色', 'Stripe / text')}<input type="color" id="oBumperStripeColor" value="${o.bumperStripeColor || '#232323'}"></label>` : ''}</div>` : ''}
     <div class="actions">
       <button class="btn danger" id="aDel">${tr('删除', 'Delete')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button>
@@ -15009,6 +15010,11 @@
       if (orside) orside.onclick = () => {
         mutate(() => { const g = state.openings.find(x => x.id === o.id); if (g) g.flip = !g.flip; });
         toast(tr('已换到墙另一侧', 'Switched to the other side'));
+      };
+      const ofside = $('#oFoldSide');                               // 折叠门：门扇外开 / 内开切换
+      if (ofside) ofside.onclick = () => {
+        mutate(() => { const g = state.openings.find(x => x.id === o.id); if (g) g.flip = !g.flip; });
+        toast(tr('已切换外开 / 内开', 'Switched outward / inward'));
       };
       const obumper = $('#oBumper');                                 // 落地推拉门：中间防撞提示条开关（重建 3D）
       if (obumper) obumper.onchange = e => mutate(() => {
@@ -17206,7 +17212,7 @@
     function placeOpening(hit, kind) {
       const { ref, L, t } = hit;
       if (L < ((kind === 'venthole' || kind === 'sqventhole') ? 60 : 300)) return toast(tr((kind === 'venthole' || kind === 'sqventhole') ? '这面墙太短，放不下风道孔' : '这面墙太短，放不下门 / 窗', (kind === 'venthole' || kind === 'sqventhole') ? 'Wall is too short for a vent hole' : 'Wall is too short for an opening'));
-      const defW = kind === 'door' ? SET.defDoorW : kind === 'roller' ? 1800 : kind === 'elev' ? 900 : kind === 'fwin' ? 1800 : kind === 'slid' ? 1400 : kind === 'sd' ? 900 : kind === 'fold' ? 1800 : kind === 'yak' ? 1200 : kind === 'arch' ? 1200 : kind === 'niche' ? 900 : kind === 'dble' ? 1500 : kind === 'dwin' ? 1500 : kind === 'louver' ? 1200 : kind === 'cwin' ? 900 : kind === 'venthole' ? 160 : kind === 'sqventhole' ? 160 : kind === 'bay' ? 1500 : kind === 'hole' ? 900 : kind === 'swin' ? 1500 : kind === 'auto' ? 2400 : kind === 'revolve' ? 2000 : kind === 'strip' ? 3000 : SET.defWinW;
+      const defW = kind === 'door' ? SET.defDoorW : kind === 'roller' ? 1800 : kind === 'elev' ? 900 : kind === 'fwin' ? 1800 : kind === 'slid' ? 1400 : kind === 'sd' ? 900 : kind === 'fold' ? 1800 : kind === 'yak' ? 1200 : kind === 'arch' ? 1200 : kind === 'niche' ? 900 : kind === 'dble' ? 1500 : kind === 'dwin' ? 1500 : kind === 'louver' ? 1200 : kind === 'cwin' ? 900 : kind === 'venthole' ? 160 : kind === 'sqventhole' ? 160 : kind === 'bay' ? 1500 : kind === 'hole' ? 900 : kind === 'swin' ? 1500 : kind === 'auto' ? 1600 : kind === 'revolve' ? 2000 : kind === 'strip' ? 3000 : SET.defWinW;
       const w = Math.min(defW, L);
       const c = Math.max(0, Math.min(L - w, t - w / 2));
       for (const o of openingsOf(ref)) if (c < o.c + o.w && o.c < c + w)
@@ -26632,7 +26638,7 @@
         if (top > dT) { wallSeg3D(P0, P1, T, dT, top); pushWallCollider(P0, P1, T, top, dT); }
         const L = M(o.w), rot = wallAngle(P0, P1), [mx, mz] = wallMid(P0, P1), TT = M(T);
         const dx = (wx(P1[0]) - wx(P0[0])) / L, dz = (wz(P1[1]) - wz(P0[1])) / L;
-        const N = 4, pw = L / N, th = Math.PI / 3, sg = oneMat(glassMat.clone());
+        const N = 4, pw = L / N, th = Math.PI * 4 / 9, sg = oneMat(glassMat.clone());   // 折叠角 80°（原 60°）：打开后门扇折得更紧、中间通行更宽
         const dir = o.flip ? -1 : 1;                         // 折向房间一侧，避免穿墙
         const wp = (s, z) => [mx + dx * s + dz * z * dir, mz + dz * s - dx * z * dir];
         const makeLeaf = (d, parent) => {                    // 每扇以铰链为原点，向局部 +x 方向伸出
@@ -26664,10 +26670,22 @@
         }
         const track = new THREE.Mesh(new THREE.BoxGeometry(L, .05, .07), frameMat);
         track.position.set(mx, dT - .025, mz); track.rotation.y = rot; archUp.add(track);
-        [dT - .03, dB + .03].forEach(y => {
+        { // 门框只保留顶部横梃，底边留空可通行
           const tr = new THREE.Mesh(new THREE.BoxGeometry(L, .05, TT * .55), frameMat);
-          tr.position.set(mx, y, mz); tr.rotation.y = rot; archUp.add(tr);
-        });
+          tr.position.set(mx, dT - .03, mz); tr.rotation.y = rot; archUp.add(tr);
+        }
+        if (o.casing !== false) {                            // 门套：上横梁 + 左右立梃（底边留空可通行），独立材质可实时换色
+          const cm = oneMat(casingMat.clone()); cm.color.set(o.casingColor || '#eae1d2'); cm.dpMatId = o.id; cm.dpMatRole = 'casing';
+          const fw = .07, dep = TT + .04;
+          const hy = Math.min(dT + fw / 2, top - fw / 2);
+          const head = new THREE.Mesh(new THREE.BoxGeometry(L + fw * 2, fw, dep), cm);
+          head.position.set(mx, hy, mz); head.rotation.y = rot; head.castShadow = true; archUp.add(head);
+          [-1, 1].forEach(sd => {
+            const off = sd * (L / 2 + fw / 2);
+            const post = new THREE.Mesh(new THREE.BoxGeometry(fw, dT - dB + fw, dep), cm);
+            post.position.set(mx + dx * off, (dB + dT) / 2, mz + dz * off); post.rotation.y = rot; post.castShadow = true; archUp.add(post);
+          });
+        }
         return;
       }
       const sill0 = o.sill ?? (o.kind === 'hwin' ? 1400 : 900);           // 窗台高：属性里可调，普通窗默认 900、高窗 1400
