@@ -12694,6 +12694,8 @@
           ${['lintel', 'eave', 'sill', 'band', 'signbd', 'flash', 'thresh'].includes(e.type) ? `<label>${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2100)}" step="50"></label>` : ''}
           ${e.type === 'thresh' ? `<label>${tr('材质', 'Material')}<select id="exThreshMat">${wallMatSel('TH' + e.id)}</select></label>
             ${wallTileInput('TH' + e.id)}${wallStoneInput('TH' + e.id)}${wallBrickInput('TH' + e.id)}${wallColorInput('TH' + e.id)}` : ''}
+          ${e.type === 'retain' ? `<label>${tr('材质', 'Material')}<select id="exRetainMat">${wallMatSel('RT' + e.id)}</select></label>
+            ${wallTileInput('RT' + e.id)}${wallStoneInput('RT' + e.id)}${wallBrickInput('RT' + e.id)}${wallColorInput('RT' + e.id)}` : ''}
           ${e.type === 'dpRoute' ? `<label title="${tr('管中心距地面的标高，沿打点方向按坡度抬升；可为负', 'Pipe center level above the floor; rises along the drawn direction, may be negative')}">${tr('中心标高', 'Center level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2500)}" step="10"></label>
             <label title="${tr('每米管道抬升的毫米数；负值表示顺着打点方向下降', 'Rise per metre; a negative value falls along the drawn direction')}">${tr('坡度', 'Slope')} (%)<input type="number" id="exSlope" value="${+(e.slope ?? 0.5)}" min="-5" max="5" step="0.1"></label>
             <label title="${tr('整条管路俯仰；0 = 不额外倾斜，与坡度叠加', 'Pitch of the whole pipe run; 0 = no extra tilt')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>
@@ -12978,6 +12980,11 @@
           const tm = $('#exThreshMat');
           if (tm) tm.onchange = () => mutate(() => { (state.wallMats || (state.wallMats = {}))['TH' + id] = tm.value; });
           bindWallColor('#exThreshMat', 'TH' + id);
+        }
+        if (e0.type === 'retain') {                              // 挡土墙材质：复用墙体字典（键 RT+id），样式与颜色同墙
+          const rm = $('#exRetainMat');
+          if (rm) rm.onchange = () => mutate(() => { (state.wallMats || (state.wallMats = {}))['RT' + id] = rm.value; });
+          bindWallColor('#exRetainMat', 'RT' + id);
         }
       } else if (isSecurity(e0.type)) {
         const bindChkList = (prefix, key) => {
@@ -23864,7 +23871,7 @@
       }
       return wallMat;
     };
-    const threshBodyMat = (fid, fallback) => {                   // 门槛石材质：键为 TH+extras.id，复用墙体那套材质字典；空材质走传入的默认纯色
+    const extrasBodyMat = (fid, fallback) => {                   // 门槛石 / 挡土墙等扩展构件材质：键为 TH/RT+extras.id，复用墙体那套材质字典；空材质走传入的默认纯色
       const key = (state.wallMats || {})[fid];
       if (key === 'brick') return brickWallMat((state.wallBrickStyles || {})[fid] || BRICK_STYLE_DEFAULT);
       if (key === 'stone') return tileWallMat('stone', (state.wallStoneStyles || {})[fid] || STONE_STYLE_DEFAULT);
@@ -32442,8 +32449,11 @@
               }
               return;
             }
-            if (T3 === 'retain') {                              // 挡土墙：实心墙 + 压顶
-              box(L, h, w, mx, h / 2, mz, mat('#b9b2a3', { roughness: .95 }), rot);
+            if (T3 === 'retain') {                              // 挡土墙：实心墙（按所选材质 / 样式贴图）+ 压顶
+              const defM = mat('#b9b2a3', { roughness: .95 });
+              const bm = extrasBodyMat('RT' + e.id, defM);
+              const b = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(L, h, w), L, h, w), bm);
+              b.position.set(mx, h / 2, mz); b.rotation.y = rot; b.castShadow = b.receiveShadow = true; archUp.add(b);
               box(L + .02, .05, w + .06, mx, h + .025, mz, mat('#cdc6b6', { roughness: .9 }), rot);
               pushWallCollider(e.a, e.b, (e.w || 300), h);         // 实心挡土墙挡人
             } else if (T3 === 'gutter') {                       // 天沟：U 形开口槽（槽底 + 两侧沟壁 + 内壁阴影 + 落水口标记）
@@ -32462,7 +32472,7 @@
               const z = Math.max(0, M(e.z || (T3 === 'sill' ? 900 : T3 === 'lintel' ? 2100 : T3 === 'band' ? 2000 : T3 === 'signbd' ? 2800 : 0)));
               if (T3 === 'thresh') {                             // 门槛石：按所选材质 / 样式贴图，UV 按米重映射一格一格平铺
                 const defM = mat('#ded6c6', { roughness: .75 });
-                const bm = threshBodyMat('TH' + e.id, defM);
+                const bm = extrasBodyMat('TH' + e.id, defM);
                 const b = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(L, h, w), L, h, w), bm);
                 b.position.set(mx, z + h / 2, mz); b.rotation.y = rot; b.castShadow = b.receiveShadow = true; archUp.add(b);
               } else {
