@@ -23,6 +23,7 @@
       --accent: #b5653a;
       --accent-soft: #f3e3d8;
       --teal: #2f5d62;
+      --ui-scale: 1;
     }
 
     * {
@@ -40,7 +41,7 @@
       touch-action: manipulation;
       -webkit-text-size-adjust: 100%;
       -webkit-tap-highlight-color: transparent;
-      font: 13px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif
+      font: calc(13px * var(--ui-scale))/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif
     }
 
     button,
@@ -281,6 +282,8 @@
 
     .libtabs .btn.chip {
       flex: 1;
+      min-width: 0;
+      padding: 5px 4px;
       text-align: center;
       border: 1px solid var(--line);
       background: #fff
@@ -2025,7 +2028,9 @@
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 12px;
-      width: min(440px, 94vw);
+      width: 620px;
+      height: 520px;
+      max-width: 94vw;
       max-height: 87vh;
       display: flex;
       flex-direction: column;
@@ -2072,8 +2077,51 @@
     #setBody {
       flex: 1;
       min-height: 0;
+      display: flex;
+      overflow: hidden
+    }
+
+    /* 设置左侧选项夹：分类切换，内容在右侧独立滚动（与库 / 右侧栏选项夹同风格） */
+    .set-side {
+      flex: none;
+      width: 116px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 8px;
+      border-right: 1px solid var(--line);
+      background: var(--paper)
+    }
+
+    .set-side .btn.chip {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      border: 1px solid transparent;
+      background: transparent
+    }
+
+    .set-side .btn.chip.on {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent)
+    }
+
+    .set-main {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
       overflow: auto;
-      padding: 0 18px
+      padding: 12px 18px 0
+    }
+
+    .set-pane[hidden] {
+      display: none
     }
 
     #setBox h3 {
@@ -2088,16 +2136,10 @@
       margin-bottom: 12px
     }
 
-    .set-sec {
-      margin: 14px 0 8px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .6px;
-      color: var(--muted)
-    }
-
-    .set-sec:first-of-type {
-      margin-top: 2px
+    @media (max-width:520px) {
+      .set-side { width: 88px; padding: 10px 5px }
+      .set-side .btn.chip { padding: 8px 6px; font-size: 11px }
+      .set-main { padding: 10px 12px 0 }
     }
 
     .set-row {
@@ -2166,6 +2208,47 @@
       grid-column: 1 / -1
     }
 
+    /* 默认图层：五列紧凑清单，复选框在前、文字在后同一行 */
+    .set-check-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      column-gap: 8px
+    }
+
+    .set-check-grid label {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      padding: 6px 2px;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink)
+    }
+
+    .set-check-grid input[type="checkbox"] {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer
+    }
+
+    .set-group {
+      margin: 12px 0 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--line);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .4px;
+      color: var(--accent)
+    }
+
+    .set-group:first-child {
+      margin-top: 2px
+    }
+
     .set-grid input,
     .set-grid select {
       width: 100%;
@@ -2189,6 +2272,85 @@
       margin-top: 8px;
       font-size: 11px;
       line-height: 1.5;
+      color: var(--muted)
+    }
+
+    /* 关于：应用信息 / 版本 / 开源地址 */
+    .about-hero {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper)
+    }
+
+    .about-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink)
+    }
+
+    .about-tag {
+      font-size: 11px;
+      color: var(--muted)
+    }
+
+    .about-desc {
+      margin: 12px 0;
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--ink)
+    }
+
+    .about-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden
+    }
+
+    .about-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 11px;
+      font-size: 12px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .about-row:last-child {
+      border-bottom: 0
+    }
+
+    .about-row > span {
+      color: var(--muted)
+    }
+
+    .about-row b {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums
+    }
+
+    .about-row a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600
+    }
+
+    .about-row a:hover {
+      text-decoration: underline
+    }
+
+    .about-note {
+      margin-top: 14px;
+      padding: 9px 11px;
+      border-left: 3px solid var(--accent);
+      background: var(--paper);
+      border-radius: 0 8px 8px 0;
+      font-size: 11px;
+      line-height: 1.6;
       color: var(--muted)
     }
 
@@ -2599,7 +2761,7 @@
       z-index: 60;
       display: none;
       pointer-events: auto;
-      background: #b5653a;
+      background: var(--accent);
       color: #fff;
       font-size: 12px;
       padding: 5px 10px;
@@ -2623,7 +2785,7 @@
       z-index: 60;
       display: none;
       pointer-events: auto;
-      background: #b5653a;
+      background: var(--accent);
       color: #fff;
       border: 0;
       font-size: 12px;
@@ -2677,7 +2839,7 @@
 
     /* 保存按钮：默认与文件按钮同款（无边框透明底）；有未保存改动时仅高亮底色 */
     #quickSave.dirty {
-      background: #b5653a;
+      background: var(--accent);
       color: #fff
     }
 
@@ -2908,7 +3070,7 @@
 
     .bxrow.bxedit {
       background: #fff4e3;
-      box-shadow: inset 2px 0 0 #e8833a
+      box-shadow: inset 2px 0 0 var(--accent)
     }
 
     .bxdot {
@@ -5179,7 +5341,7 @@
         <g id="gSel"></g>
       </svg>
       <div id="noteEditor"
-        style="display:none;position:absolute;z-index:20;background:#fffdf9;border:1.5px solid #b5653a;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:4px 6px;">
+        style="display:none;position:absolute;z-index:20;background:#fffdf9;border:1.5px solid var(--accent);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:4px 6px;">
         <input id="noteEditorInput" type="text" maxlength="60"
           style="border:none;outline:none;background:transparent;font-size:13px;min-width:120px;max-width:300px;padding:2px 0;color:inherit;">
       </div>
@@ -6047,13 +6209,30 @@
       hiColor: HI_COLOR_DEF, selColor: '#b5653a', marqueeColor: '#2f5d62',
       defFloorH: 2800, defWallT: 240, defWallH: 0, defWallType: 'n',
       defDoorW: 900, defDoorH: 2100, defWinW: 1200, defWinSill: 900, defWinH: 0,
-      defRoomMat: 'tile800', mode: '2d', opt: { idleSpin: true }
+      defRoomMat: 'tile800', mode: '2d', startView: 'last', lang: 'last',
+      opt: { furn: true, labels: true, hi: true, slabs: true, full: true, night: false, hour: 10, cut: 2.8, idleSpin: true, walkSpeed: 1.4, eyeHeight: 1.6, maxDist: 120 },
+      drawDef: {}, accent: '#b5653a', uiScale: 100, rightTab: 'prop',
+      autoMs: 2000, autoTarget: 'both', autoKeep: 1, undoLimit: 150, defScale: 0, exportW: 3200,
+      defaultLayers: null
     };
-    const SET_RANGE = { defFloorH: [1200, 12000], defWallT: [60, 600], defWallH: [0, 12000], defDoorW: [300, 6000], defDoorH: [300, 6000], defWinW: [300, 12000], defWinSill: [0, 6000], defWinH: [0, 12000] };
-    const SET_HEX = ['hiColor', 'selColor', 'marqueeColor'];
+    const LAYER_KEYS = ['dims', 'labels', 'furn', 'links', 'lightRadius', 'grid', 'axis', 'bearing', 'wallSnap', 'notes', 'ghost', 'ghostUp', 'slab'];
+    const LAYER_DEF = { dims: true, labels: true, furn: true, links: false, lightRadius: false, grid: false, axis: true, bearing: false, wallSnap: true, notes: true, ghost: true, ghostUp: false, slab: true };
+    const SET_RANGE = { defFloorH: [1200, 12000], defWallT: [60, 600], defWallH: [0, 12000], defDoorW: [300, 6000], defDoorH: [300, 6000], defWinW: [300, 12000], defWinSill: [0, 6000], defWinH: [0, 12000], autoMs: [1000, 5000], autoKeep: [1, 5], undoLimit: [50, 300], defScale: [0, 100], exportW: [1600, 6400], uiScale: [80, 125] };
+    /* 建筑工具默认尺寸的范围表：与绘制属性面板同源，设置里改完下次进工具即套用 */
+    const DRAW_DEF_RANGES = {
+      stair: { w: [30, 60000], rise: [0, 12000], len: [100, 20000] },
+      rail: { h: [20, 12000] },
+      beam: { w: [30, 60000], h: [20, 12000], y: [-3000, 12000] },
+      parapet: { h: [20, 12000], t: [40, 600], z: [-3000, 12000] },
+      canopy: { depth: [100, 3000], thick: [20, 1000], z: [-3000, 12000] },
+      pillar: { w: [30, 60000], d: [30, 30000], h: [0, 12000] },
+      tiecol: { w: [30, 60000], d: [30, 30000], h: [0, 12000] }
+    };
+    const SET_HEX = ['hiColor', 'selColor', 'marqueeColor', 'accent'];
     const SET_OPT_BOOL = ['furn', 'labels', 'hi', 'slabs', 'full', 'night', 'idleSpin'];
     function sanitizeSettings(raw) {
       const s = JSON.parse(JSON.stringify(SET_DEF));
+      s.defaultLayers = { ...LAYER_DEF };
       if (!raw || typeof raw !== 'object') return s;
       SET_HEX.forEach(k => { if (/^#[0-9a-f]{6}$/i.test(raw[k] || '')) s[k] = String(raw[k]).toLowerCase(); });
       Object.keys(SET_RANGE).forEach(k => {
@@ -6063,11 +6242,28 @@
       if (['n', 'b', 'e', 'low', 'g', 'lg'].includes(raw.defWallType)) s.defWallType = raw.defWallType;
       if (typeof raw.defRoomMat === 'string' && MATS[raw.defRoomMat]) s.defRoomMat = raw.defRoomMat;
       if (raw.mode === '3d') s.mode = '3d';
+      if (['last', '2d', '3d'].includes(raw.startView)) s.startView = raw.startView;
+      if (['last', 'zh', 'zht', 'en'].includes(raw.lang)) s.lang = raw.lang;
+      if (['both', 'server', 'local'].includes(raw.autoTarget)) s.autoTarget = raw.autoTarget;
+      if (['prop', 'obj'].includes(raw.rightTab)) s.rightTab = raw.rightTab;
+      s.defaultLayers = { ...LAYER_DEF };
+      if (raw.defaultLayers && typeof raw.defaultLayers === 'object') LAYER_KEYS.forEach(k => { if (typeof raw.defaultLayers[k] === 'boolean') s.defaultLayers[k] = raw.defaultLayers[k]; });
+      if (raw.drawDef && typeof raw.drawDef === 'object') {
+        Object.entries(DRAW_DEF_RANGES).forEach(([dt, fields]) => {
+          const src = raw.drawDef[dt]; if (!src || typeof src !== 'object') return;
+          Object.entries(fields).forEach(([k, [lo, hi]]) => {
+            const v = +src[k]; if (Number.isFinite(v)) (s.drawDef[dt] || (s.drawDef[dt] = {}))[k] = Math.max(lo, Math.min(hi, Math.round(v)));
+          });
+        });
+      }
       const o = raw.opt && typeof raw.opt === 'object' ? raw.opt : null;
       if (o) {
         SET_OPT_BOOL.forEach(k => { if (typeof o[k] === 'boolean') s.opt[k] = o[k]; });
         if (Number.isFinite(+o.hour)) s.opt.hour = Math.max(7, Math.min(18, +o.hour));
         if (Number.isFinite(+o.cut)) s.opt.cut = Math.max(.5, Math.min(6, +o.cut));
+        if (Number.isFinite(+o.walkSpeed)) s.opt.walkSpeed = Math.max(.4, Math.min(4, +o.walkSpeed));
+        if (Number.isFinite(+o.eyeHeight)) s.opt.eyeHeight = Math.max(1.2, Math.min(2, +o.eyeHeight));
+        if (Number.isFinite(+o.maxDist)) s.opt.maxDist = Math.max(20, Math.min(200, +o.maxDist));
       }
       return s;
     }
@@ -6077,6 +6273,10 @@
       if (!localStorage.getItem(SET_KEY) && /^#[0-9a-f]{6}$/i.test(legacy || '')) SET.hiColor = legacy.toLowerCase();
     } catch (e) { /* 本地存储被禁用：沿用默认值，服务器文件仍是准 */ }
     window.appSettings = SET;
+    if (SET.lang !== 'last' && LANGS.includes(SET.lang) && SET.lang !== LANG) {   // 设置里指定了默认语言就覆盖浏览器上次选择
+      LANG = SET.lang;
+      try { localStorage.setItem(LANG_KEY, LANG); } catch (e) { /* 禁用本地存储：仅本次生效 */ }
+    }
     let hiColor = SET.hiColor, selColor = SET.selColor, marqColor = SET.marqueeColor;
 
     /* ======================= 状态 / 历史 ======================= */
@@ -6086,7 +6286,7 @@
       tool: 'select', drawTool: 'select', wallFree: false, sel: null, multi: [], mq: null, mA: null, mCur: null, dimA: null, dimCur: null, railA: null, railCur: null, beamA: null, beamCur: null, slabA: null, slabCur: null, parapetA: null, parapetCur: null, canopyA: null, canopyCur: null, rectA: null, rectCur: null, rectKind: null, objHover: null,
       rotBase: null, rotSnap: null, rotBefore: null, rotCur: null, rotAngle: 0, rotPick: false, rotMode: null, gizmoHover: null, pitches: null, pitchNow: 0,
       drawPreset: null, drawPresets: {},     // 临时绘制属性：按工具存本次会话的改动，新建对象时统一套用；不写进方案 / 服务器
-      layers: { dims: true, labels: true, furn: true, links: false, lightRadius: false, grid: false, axis: true, bearing: false, wallSnap: true, notes: true, ghost: true, ghostUp: false, slab: true }
+      layers: { ...(SET.defaultLayers || LAYER_DEF) }
     };
     const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
     const selA = a => hexA(selColor, a), marqA = a => hexA(marqColor, a);
@@ -6207,7 +6407,7 @@
       const vals = ui.drawPresets[dt];
       drawPresetFields(dt).forEach(f => {
         if (f.opts) { if (!f.opts.some(x => x[0] === vals[f.k])) vals[f.k] = f.def; }
-        else if (!Number.isFinite(+vals[f.k])) vals[f.k] = f.def;
+        else if (!Number.isFinite(+vals[f.k])) vals[f.k] = SET.drawDef?.[dt]?.[f.k] ?? f.def;   // 设置里的建筑默认尺寸优先于内置值
       });
       return vals;
     }
@@ -6223,12 +6423,18 @@
       window.View3D?.setSlabVis?.(ui.layers.slab !== false);     // 楼板开关随图层设置同步到 3D
       renderAll();                                               // gDims 显隐在 renderDims 里同步
     }
+    function resetLayersToDefault() {                            // 新建 / 重置 / 关闭方案时套用设置里的默认图层
+      Object.assign(ui.layers, SET.defaultLayers || LAYER_DEF);
+      document.querySelectorAll('#layers .btn, #ghostGrp .btn').forEach(b => b.classList.toggle('on', !!ui.layers[b.dataset.layer]));
+      window.View3D?.setSlabVis?.(ui.layers.slab !== false);
+      renderAll();
+    }
     let view = { x0: 0, y0: 0, s: .06, rot: 0 };
     const undoStack = [], redoStack = [];
 
     const snap = () => { packActiveFloor(); return JSON.stringify(state); };   // 快照前归档当前层，保证顶层视图与 byFloor 一致（撤销 / 重做反序列化后引用会断开，靠这一步重新对齐）
     const serializePlan = (pretty) => { packActiveFloor(); return JSON.stringify({ ...state, layers: ui.layers, wallFree: !!ui.wallFree }, null, pretty ? 2 : undefined); };   // 保存 / 导出前统一归档当前层，图层开关与直角/自由模式随方案一起存服务器
-    function commit(before) { undoStack.push(before); if (undoStack.length > 150) undoStack.shift(); redoStack.length = 0; window.stateRev++; scheduleAutoSave(); }
+    function commit(before) { undoStack.push(before); if (undoStack.length > (SET.undoLimit || 150)) undoStack.shift(); redoStack.length = 0; window.stateRev++; scheduleAutoSave(); }
     const keepOneUndo = () => { if (undoStack.length > 1) undoStack.splice(0, undoStack.length - 1); };   // 打开 / 导入 / 新建方案时：只保留最近一步撤销（本方案 → 新方案），清掉上一个方案的旧历史
     /* 绘制前设置的基础属性：mutate 前后对比集合，把设置值写到本次新建的对象上（2D 画板 / 3D 绘制共用同一个 mutate） */
     function drawPresetSeen() {
@@ -6273,7 +6479,7 @@
       commit(b); markDirty(); renderAll();
     }
     /* 轿车门盖 / 车窗等连续动画的状态写入：进撤销栈、刷新 2D / 面板，但不 bump stateRev，3D 场景保留现有部件继续播放动画 */
-    function mutateLive3D(fn) { const b = snap(); fn(); undoStack.push(b); if (undoStack.length > 150) undoStack.shift(); redoStack.length = 0; markDirty(); renderAll(); scheduleAutoSave(); }
+    function mutateLive3D(fn) { const b = snap(); fn(); undoStack.push(b); if (undoStack.length > (SET.undoLimit || 150)) undoStack.shift(); redoStack.length = 0; markDirty(); renderAll(); scheduleAutoSave(); }
     function undo() { if (!undoStack.length) return toast(tr('没有可撤销的操作', 'Nothing to undo')); redoStack.push(snap()); state = JSON.parse(undoStack.pop()); window.stateRev++; validateSel(); markDirty(); renderAll(); window.View3D?.onFloorChanged(); scheduleAutoSave(); }
     function redo() { if (!redoStack.length) return; undoStack.push(snap()); state = JSON.parse(redoStack.pop()); window.stateRev++; validateSel(); markDirty(); renderAll(); window.View3D?.onFloorChanged(); scheduleAutoSave(); }
     function validateSel() {
@@ -16903,7 +17109,8 @@
       view.s = Math.min(W / bw, H / bh);
       view.x0 = x + w / 2 - W / view.s / 2;                          // 按实际内容中心居中
       view.y0 = y + h / 2 - H / view.s / 2;
-      applyView();
+      if (SET.defScale) setRatio(SET.defScale);                      // 设置里指定了默认比例就按固定比例，否则适应窗口
+      else applyView();
     }
     function zoomAt(ns, mx, my) {
       ns = Math.max(.012, Math.min(2, ns));
@@ -19943,7 +20150,7 @@
     }
     function exportPNG() {
       if (is3D()) return window.View3D.shot();
-      svgToPngBlob(3200)
+      svgToPngBlob(SET.exportW || 3200)
         .then(b => download(tr('户型装修方案', 'floor-plan-design') + '.png', b))
         .catch(() => toast(tr('导出图片失败', 'Failed to export image')));
     }
@@ -20182,7 +20389,7 @@
           vals[f.k] = clampPreset(v, f.min, f.max, f.step); el.value = vals[f.k];
         };
       });
-      q('#tpReset').onclick = () => fields.forEach(f => { vals[f.k] = f.def; const el = q('#tp_' + f.k); if (el) el.value = f.def; });
+      q('#tpReset').onclick = () => fields.forEach(f => { const d = SET.drawDef?.[dt]?.[f.k] ?? f.def; vals[f.k] = d; const el = q('#tp_' + f.k); if (el) el.value = d; });
       panel.classList.add('open');
       applyTpPos();                                                     // 每次打开按记忆位置还原（窗口已显示，才能拿到真实尺寸钳制）
     }
@@ -20623,12 +20830,13 @@
       });
       e.target.value = '';
     };
-    $('#reset').onclick = async () => { if (await uiConfirm(tr('恢复为默认设计方案？（可撤销）', 'Reset to the default design? (undoable)'))) { const b = snap(); state = fixState(defaultState()); ui.sel = null; commit(b); keepOneUndo(); renderAll(); syncPlanName(''); } };
+    $('#reset').onclick = async () => { if (await uiConfirm(tr('恢复为默认设计方案？（可撤销）', 'Reset to the default design? (undoable)'))) { const b = snap(); state = fixState(defaultState()); resetLayersToDefault(); ui.sel = null; commit(b); keepOneUndo(); renderAll(); syncPlanName(''); } };
 
     $('#newPlan').onclick = async () => {
       if (!await uiConfirm(tr('新建完全空白的方案？（清空房间、墙体、门窗与家具，从零开始；当前布置可 Ctrl+Z 恢复）', 'Create a truly blank plan? (rooms, walls, doors / windows and furniture all cleared; Ctrl+Z restores the current layout)'))) return;
       const b = snap();
       state = fixState(blankState());
+      resetLayersToDefault();
       ui.sel = null; commit(b); keepOneUndo(); markDirty(false); renderAll(); syncPlanName('');
       toast(tr('已新建空白方案，可用「设计 → 画墙」从零搭建', 'Blank plan created — draw walls in "Design" mode'));
     };
@@ -20644,13 +20852,25 @@
     let autoSaveT = null, autoSaved = '', autoSavedName = '', autoServerDownUntil = 0, autoFallbackNotified = false;
     const autoTarget = () => (planName && planName !== AUTO_NAME ? planName : AUTO_NAME);
     const localKey = n => AUTO_LOCAL_PREFIX + n;
-    function scheduleAutoSave() { clearTimeout(autoSaveT); autoSaveT = setTimeout(autoSave, 2000); }
-    function autoSaveLocal(name, cur) {                             // 服务器不可达时写浏览器本地存储，避免改动丢失；不刷控制台
+    function scheduleAutoSave() { clearTimeout(autoSaveT); autoSaveT = setTimeout(autoSave, SET.autoMs || 2000); }
+    function autoSaveLocal(name, cur, quiet) {                     // 写浏览器本地存储；按设置保留多份历史，不刷控制台
       try {
+        const keep = Math.max(1, Math.min(5, SET.autoKeep || 1));
+        if (keep > 1) {
+          let prev = null;
+          try { prev = localStorage.getItem(localKey(name)); } catch (e) { /* 忽略 */ }
+          for (let i = keep - 1; i >= 2; i--) {
+            try {
+              const v = localStorage.getItem(localKey(name) + '#' + (i - 1));
+              if (v) localStorage.setItem(localKey(name) + '#' + i, v); else localStorage.removeItem(localKey(name) + '#' + i);
+            } catch (e) { /* 忽略 */ }
+          }
+          if (prev) { try { localStorage.setItem(localKey(name) + '#1', prev); } catch (e) { /* 忽略 */ } }
+        }
         localStorage.setItem(localKey(name), cur);
         autoSaved = cur; autoSavedName = name;
         if (name !== AUTO_NAME && serializePlan() === cur) markDirty(false);
-        if (!autoFallbackNotified) {
+        if (!quiet && !autoFallbackNotified) {
           autoFallbackNotified = true;
           toast(tr('服务器未连接，已先自动保存到本地浏览器（可在方案列表里打开）', 'Server unavailable — autosaved locally; open it from the plan list'));
         }
@@ -20660,17 +20880,25 @@
       const name = autoTarget();
       const cur = serializePlan();
       if (cur === autoSaved && name === autoSavedName) return;
-      if (Date.now() < autoServerDownUntil) { autoSaveLocal(name, cur); return; }   // 一分钟内不再请求，避免网络异常时反复刷错误
+      const mode = SET.autoTarget || 'both';
+      if (mode === 'local') { autoSaveLocal(name, cur, true); return; }           // 仅本机：不请求服务器
+      if (Date.now() < autoServerDownUntil) { if (mode === 'both') autoSaveLocal(name, cur); return; }
       try {
         const r = await fetch(planURL(name), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: cur, keepalive: true });
         if (r.ok) {
-          autoServerDownUntil = 0; autoSaved = cur; autoSavedName = name;
+          autoServerDownUntil = 0;
+          if (mode === 'both') autoSaveLocal(name, cur, true);                   // 双写：服务器成功后再静默写一份本机
+          else { autoSaved = cur; autoSavedName = name; }
           if (name !== AUTO_NAME && serializePlan() === cur) markDirty(false);   // 已回写到方案里，去掉未保存高亮
           if (document.visibilityState !== 'hidden') toast(tr('已自动保存', 'Autosaved'));
         } else if (r.status === 404 || r.status === 405 || r.status === 501) {
-          autoServerDownUntil = Date.now() + 60000; autoSaveLocal(name, cur);   // 静态服务器 / 后端未启动：走本地兜底
+          autoServerDownUntil = Date.now() + 60000;
+          if (mode === 'both') autoSaveLocal(name, cur);                         // 静态服务器 / 后端未启动：走本地兜底
         } else console.warn('自动保存失败：HTTP', r.status, name);
-      } catch (e) { autoServerDownUntil = Date.now() + 60000; autoSaveLocal(name, cur); }
+      } catch (e) {
+        autoServerDownUntil = Date.now() + 60000;
+        if (mode === 'both') autoSaveLocal(name, cur);
+      }
     }
     /* 关闭 / 切走页面时把未写入的改动立即落盘（keepalive 让请求在页面关闭后仍能发完） */
     addEventListener('beforeunload', () => { if (autoSaveT) { clearTimeout(autoSaveT); autoSaveT = null; autoSave(); } });
@@ -20726,6 +20954,8 @@
     const SET_WALL_TYPES = [['n', '非承重墙', 'Non-bearing'], ['b', '承重墙', 'Load-bearing'], ['e', '外墙', 'Exterior'], ['low', '矮墙', 'Low wall'], ['g', '玻璃隔断（通顶）', 'Glass partition'], ['lg', '玻璃矮隔断', 'Low glass']];
     const SET_LABELS = [
       ['setSecColor', '颜色', 'Colours'],
+      ['setAccentLabel', '界面强调色', 'Accent colour'],
+      ['setAccentHint', '按钮、页签与状态高亮的强调色；设置后立即生效。', 'Accent for buttons, tabs and status highlights; applies immediately.'],
       ['setHiLabel', '对象列表悬停高亮', 'Object list hover'],
       ['setSelLabel', '选中高亮', 'Selection'],
       ['setMqLabel', '框选范围', 'Marquee'],
@@ -20735,7 +20965,16 @@
       ['setSec3d', '3D 预览', '3D preview'],
       ['setIdleSpinLabel', '静置自动环绕', 'Idle auto-orbit'],
       ['setIdleSpinHint', '预览模式下鼠标连续 8 秒不动，镜头先缩小到全屋居中，再缓慢绕目标旋转；移动鼠标即回到原机位。', 'In preview, the camera first zooms out to a centred whole-plan view after 8 seconds of mouse inactivity, then slowly orbits; moving the mouse returns to the original view.'],
-      ['setSecDef', '新建对象默认值', 'Defaults for new objects'],
+      ['setGroup3dWalk', '漫游与导出', 'Walk & export'],
+      ['setWalkSpeedLabel', '漫游速度 (m/s)', 'Walk speed (m/s)'],
+      ['setEyeHeightLabel', '站立视高 (m)', 'Standing eye height (m)'],
+      ['setMaxDistLabel', '相机最远距离 (m)', 'Max camera distance (m)'],
+      ['setExportWLabel', '导出图片宽度 (px)', 'Export image width (px)'],
+      ['set3DHint', '漫游速度按站立行走速度设置，跑步 / 蹲下 / 趴下按比例联动；视高与最远距离在下次进入 3D 时生效。导出宽度同时用于 2D 与 3D 图片。', 'Walk speed sets the standing pace; run / crouch / prone scale from it. Eye height and max distance apply the next time 3D opens. Export width applies to both 2D and 3D images.'],
+      ['setGroupWall', '墙', 'Walls'],
+      ['setGroupDoor', '门', 'Doors'],
+      ['setGroupWin', '窗', 'Windows'],
+      ['setGroupRoom', '房间', 'Rooms'],
       ['lblFloorH', '默认层高 (mm)', 'Default floor height (mm)'],
       ['lblWallT', '墙体厚度 (mm)', 'Wall thickness (mm)'],
       ['lblWallH', '墙高 (mm)', 'Wall height (mm)'],
@@ -20746,14 +20985,84 @@
       ['lblWinSill', '底标高 (mm)', 'Base level (mm)'],
       ['lblWinH', '窗高 (mm)', 'Window height (mm)'],
       ['lblRoomMat', '房间地面材料', 'Room floor material'],
-      ['setDefHint', '墙高 / 窗高留空或填 0 = 跟随当前层高；只影响之后新建的对象。', 'Leave wall / window height empty or 0 to follow the floor height. Applies only to new objects.']
+      ['setDefHint', '墙高 / 窗高留空或填 0 = 跟随当前层高；只影响之后新建的对象。', 'Leave wall / window height empty or 0 to follow the floor height. Applies only to new objects.'],
+      ['setSecAbout', '关于', 'About'],
+      ['setAboutName', '户型装修设计', 'Floor Plan Designer'],
+      ['setAboutTag', '纯前端户型装修设计工具', 'Pure front-end floor plan designer'],
+      ['setAboutDesc', '在 2D 平面图上摆放家具、拆改墙体、测量尺寸，一键切换到 Three.js 3D 场景，可鸟瞰、剖切，也可第一人称漫游。', 'Place furniture, edit walls and measure on a 2D plan, then switch to a Three.js 3D scene for orbit, section views and first-person walkthrough.'],
+      ['setAboutLblVer', '版本', 'Version'],
+      ['setAboutLblAuthor', '作者', 'Author'],
+      ['setAboutLblRepo', '开源仓库', 'Repository'],
+      ['setAboutLink', '查看源码 ↗', 'View source ↗'],
+      ['setAboutNote', '本程序基于开源项目二次开发，仅供学习交流使用，请勿用于任何商业用途。', 'This program is a fork of an open-source project, for learning purposes only. Do not use it for any commercial purpose.'],
+      ['setOptFurnLabel', '默认显示家具', 'Show furniture by default'],
+      ['setOptLabelsLabel', '默认显示房间名', 'Show room labels by default'],
+      ['setOptHiLabel', '默认开启交互高亮', 'Interactive highlight by default'],
+      ['setOptSlabsLabel', '默认显示楼板', 'Show slabs by default'],
+      ['setOptFullLabel', '默认全高墙', 'Full-height walls by default'],
+      ['setOptNightLabel', '默认夜景', 'Night lighting by default'],
+      ['setOptHourLabel', '日照时间 (7-18)', 'Sun time (7-18)'],
+      ['setOptCutLabel', '剖切高度 (m)', 'Cut height (m)'],
+      ['setOptHint', '以上为进入 3D 时的初始状态；在 3D 里改动开关会覆盖这里的偏好。全高墙开启时剖切高度自动跟随层高。', 'Initial state when entering 3D; toggles changed inside 3D override these. Cut height follows floor height when full-height walls are on.'],
+      ['setSecDraw', '绘图默认', 'Drawing defaults'],
+      ['setDrawHint', '绘制属性面板里临时改的值只影响本次会话，不会覆盖这里的默认值。', 'Temporary edits in the drawing panel last only for this session and do not change these defaults.'],
+      ['setGroupAutosave', '自动保存', 'Autosave'],
+      ['setAutoMsLabel', '保存间隔', 'Save interval'],
+      ['setAutoTargetLabel', '保存目标', 'Save target'],
+      ['setAutoKeepLabel', '本地保留份数', 'Local copies'],
+      ['setGroupEdit', '编辑与图层', 'Editing & layers'],
+      ['setUndoLabel', '撤销步数', 'Undo steps'],
+      ['setDefScaleLabel', '默认比例尺', 'Default scale'],
+      ['setAutoFit', '适应窗口', 'Fit window'],
+      ['setRightTabLabel', '属性面板默认页', 'Default properties tab'],
+      ['setUiScaleLabel', '界面缩放', 'UI scale'],
+      ['setGroupLayers', '新方案默认图层', 'Default layers for new plans'],
+      ['setLayerDims', '尺寸', 'Dimensions'],
+      ['setLayerLabels', '房间名', 'Room labels'],
+      ['setLayerFurn', '家具', 'Furniture'],
+      ['setLayerLinks', '关联线', 'Switch links'],
+      ['setLayerLightRadius', '灯光半径', 'Light radius'],
+      ['setLayerGrid', '网格', 'Grid'],
+      ['setLayerAxis', '坐标轴', 'Axes'],
+      ['setLayerBearing', '承重墙', 'Bearing walls'],
+      ['setLayerWallSnap', '贴墙吸附', 'Wall snap'],
+      ['setLayerNotes', '标注', 'Notes'],
+      ['setLayerGhost', '下层参照', 'Below reference'],
+      ['setLayerGhostUp', '上层参照', 'Above reference'],
+      ['setLayerSlab', '楼板', 'Slab'],
+      ['setGroupUi', '界面', 'Interface'],
+      ['setResetLayoutLabel', '重置布局', 'Reset layout'],
+      ['setResetLayoutBtn', '重置', 'Reset'],
+      ['setClearCacheLabel', '清除本机缓存', 'Clear local cache'],
+      ['setClearCacheBtn', '清除', 'Clear'],
+      ['setSecGeneral', '通用', 'General'],
+      ['setStartViewLabel', '启动视图', 'Startup view'],
+      ['setLangLabel', '默认语言', 'Default language'],
+      ['setGeneralHint', '「跟随上次选择」会沿用浏览器上次记住的语言 / 视图；选定具体值后每次打开都按这里设置。默认图层只影响之后新建的方案，当前方案不变。', '“Keep last choice” uses the language / view remembered by the browser; a fixed value applies on every launch. Default layers affect only plans created later, not the current one.'],
+      ['setAboutGroupHelp', '帮助', 'Help'],
+      ['setAboutShortcutsLabel', '快捷键速查', 'Keyboard shortcuts'],
+      ['setAboutShortcutsBtn', '查看', 'View'],
+      ['setAboutChangelogLabel', '更新日志', 'Changelog'],
+      ['setAboutShortcutsHint', '在右侧「对象列表」页的「使用说明」中查看完整快捷键；常用：V 预览、E 绘制、W 画墙、Ctrl+Z 撤销、Shift 临时轴锁 / 自由角度。', 'Full shortcuts are in the “Guide” section of the right-hand Objects tab. Common: V preview, E draw, W wall, Ctrl+Z undo, Shift for temporary axis / free-angle lock.'],
+      ['setAboutChangelogBtn', '查看更新日志', 'View changelog']
     ];
     function settingsMask() {
       let mask = $('#setMask');
       if (!mask) {
         mask = document.createElement('div'); mask.id = 'setMask';
         mask.innerHTML = `<div id="setBox" role="dialog" aria-modal="true"><div id="setHead"><div><h3 id="setTitle"></h3><div id="setSub"></div></div><button id="setX" title="关闭" aria-label="关闭">×</button></div><div id="setBody">
-          <div class="set-sec" id="setSecColor"></div>
+          <div class="set-side" id="setTabs">
+            <button type="button" class="btn chip on" data-settab="general"><span id="setSecGeneral"></span></button>
+            <button type="button" class="btn chip" data-settab="color"><span id="setSecColor"></span></button>
+            <button type="button" class="btn chip" data-settab="3d"><span id="setSec3d"></span></button>
+            <button type="button" class="btn chip" data-settab="draw"><span id="setSecDraw"></span></button>
+            <button type="button" class="btn chip" data-settab="about"><span id="setSecAbout"></span></button>
+          </div>
+          <div class="set-main">
+          <div class="set-pane" data-settab="color">
+          <div class="set-row"><label for="setAccent" id="setAccentLabel"></label><div class="set-color"><input type="color" id="setAccent"><code id="setAccentHex"></code></div></div>
+          <div class="set-hint" id="setAccentHint"></div>
+          <div class="set-group"></div>
           <div class="set-row"><label for="setHiColor" id="setHiLabel"></label><div class="set-color"><input type="color" id="setHiColor"><code id="setHiHex"></code></div></div>
           <div class="set-row"><label for="setSelColor" id="setSelLabel"></label><div class="set-color"><input type="color" id="setSelColor"><code id="setSelHex"></code></div></div>
           <div class="set-row"><label for="setMqColor" id="setMqLabel"></label><div class="set-color"><input type="color" id="setMqColor"><code id="setMqHex"></code></div></div>
@@ -20762,26 +21071,104 @@
             <div class="sd"><svg viewBox="0 0 60 34" aria-hidden="true"><rect id="sdSel" x="8" y="8" width="44" height="18" fill="none" stroke-width="1.6"/><g id="sdSelH"><rect x="5.5" y="5.5" width="5" height="5"/><rect x="49.5" y="5.5" width="5" height="5"/><rect x="5.5" y="23.5" width="5" height="5"/><rect x="49.5" y="23.5" width="5" height="5"/></g></svg><span id="sdSelL"></span></div>
             <div class="sd"><svg viewBox="0 0 60 34" aria-hidden="true"><rect id="sdMq" x="6" y="6" width="48" height="22" rx="2" stroke-width="1.4" stroke-dasharray="4 3"/></svg><span id="sdMqL"></span></div>
           </div>
-          <div class="set-sec" id="setSec3d"></div>
+          </div>
+          <div class="set-pane" data-settab="3d" hidden>
+          <div class="set-row"><label for="setOptFurn" id="setOptFurnLabel"></label><input type="checkbox" id="setOptFurn"></div>
+          <div class="set-row"><label for="setOptLabels" id="setOptLabelsLabel"></label><input type="checkbox" id="setOptLabels"></div>
+          <div class="set-row"><label for="setOptHi" id="setOptHiLabel"></label><input type="checkbox" id="setOptHi"></div>
+          <div class="set-row"><label for="setOptSlabs" id="setOptSlabsLabel"></label><input type="checkbox" id="setOptSlabs"></div>
+          <div class="set-row"><label for="setOptFull" id="setOptFullLabel"></label><input type="checkbox" id="setOptFull"></div>
+          <div class="set-row"><label for="setOptNight" id="setOptNightLabel"></label><input type="checkbox" id="setOptNight"></div>
+          <div class="set-grid">
+            <label><span id="setOptHourLabel"></span><input type="number" id="setOptHour" min="7" max="18" step="0.5"></label>
+            <label><span id="setOptCutLabel"></span><input type="number" id="setOptCut" min="0.5" max="6" step="0.1"></label>
+          </div>
+          <div class="set-hint" id="setOptHint"></div>
           <div class="set-row"><label for="setIdleSpin" id="setIdleSpinLabel"></label><input type="checkbox" id="setIdleSpin"></div>
           <div class="set-hint" id="setIdleSpinHint"></div>
-          <div class="set-sec" id="setSecDef"></div>
+          <div class="set-group" id="setGroup3dWalk"></div>
+          <div class="set-grid">
+            <label><span id="setWalkSpeedLabel"></span><input type="number" id="setWalkSpeed" min="0.4" max="4" step="0.1"></label>
+            <label><span id="setEyeHeightLabel"></span><input type="number" id="setEyeHeight" min="1.2" max="2" step="0.05"></label>
+            <label><span id="setMaxDistLabel"></span><input type="number" id="setMaxDist" min="20" max="200" step="5"></label>
+            <label><span id="setExportWLabel"></span><input type="number" id="setExportW" min="1600" max="6400" step="400"></label>
+          </div>
+          <div class="set-hint" id="set3DHint"></div>
+          </div>
+          <div class="set-pane" data-settab="draw" hidden>
+          <div class="set-group" id="setGroupWall"></div>
           <div class="set-grid">
             <label><span id="lblFloorH"></span><input type="number" id="setFloorH" min="1200" max="12000" step="10"></label>
             <label><span id="lblWallT"></span><input type="number" id="setWallT" min="60" max="600" step="10"></label>
             <label><span id="lblWallH"></span><input type="number" id="setWallH" min="0" max="12000" step="10"></label>
             <label><span id="lblWallType"></span><select id="setWallType"></select></label>
+          </div>
+          <div class="set-group" id="setGroupDoor"></div>
+          <div class="set-grid">
             <label><span id="lblDoorW"></span><input type="number" id="setDoorW" min="300" max="6000" step="10"></label>
             <label><span id="lblDoorH"></span><input type="number" id="setDoorH" min="300" max="6000" step="10"></label>
+          </div>
+          <div class="set-group" id="setGroupWin"></div>
+          <div class="set-grid">
             <label><span id="lblWinW"></span><input type="number" id="setWinW" min="300" max="12000" step="10"></label>
             <label><span id="lblWinSill"></span><input type="number" id="setWinSill" min="0" max="6000" step="10"></label>
             <label><span id="lblWinH"></span><input type="number" id="setWinH" min="0" max="12000" step="10"></label>
+          </div>
+          <div class="set-group" id="setGroupRoom"></div>
+          <div class="set-grid">
             <label class="full"><span id="lblRoomMat"></span><select id="setRoomMat"></select></label>
           </div>
           <div class="set-hint" id="setDefHint"></div>
+          <div id="setDrawGroups"></div>
+          <div class="set-hint" id="setDrawHint"></div>
+          </div>
+          <div class="set-pane" data-settab="general" hidden>
+          <div class="set-grid">
+            <label class="full"><span id="setStartViewLabel"></span><select id="setStartView"></select></label>
+            <label class="full"><span id="setLangLabel"></span><select id="setLang"></select></label>
+          </div>
+          <div class="set-hint" id="setGeneralHint"></div>
+          <div class="set-group" id="setGroupAutosave"></div>
+          <div class="set-grid">
+            <label><span id="setAutoMsLabel"></span><select id="setAutoMs"></select></label>
+            <label><span id="setAutoTargetLabel"></span><select id="setAutoTarget"></select></label>
+            <label><span id="setAutoKeepLabel"></span><input type="number" id="setAutoKeep" min="1" max="5" step="1"></label>
+          </div>
+          <div class="set-group" id="setGroupEdit"></div>
+          <div class="set-grid">
+            <label><span id="setUndoLabel"></span><select id="setUndo"></select></label>
+            <label><span id="setDefScaleLabel"></span><select id="setDefScale"></select></label>
+            <label><span id="setRightTabLabel"></span><select id="setRightTab"></select></label>
+            <label><span id="setUiScaleLabel"></span><select id="setUiScale"></select></label>
+          </div>
+          <div class="set-group" id="setGroupLayers"></div>
+          <div class="set-check-grid" id="setDefaultLayers"></div>
+          <div class="set-group" id="setGroupUi"></div>
+          <div class="set-row"><label id="setResetLayoutLabel"></label><button type="button" class="btn" id="setResetLayoutBtn"></button></div>
+          <div class="set-row"><label id="setClearCacheLabel"></label><button type="button" class="btn" id="setClearCacheBtn"></button></div>
+          </div>
+          <div class="set-pane" data-settab="about" hidden>
+          <div class="about-hero"><span class="about-name" id="setAboutName"></span><span class="about-tag" id="setAboutTag"></span></div>
+          <div class="about-desc" id="setAboutDesc"></div>
+          <div class="about-card">
+            <div class="about-row"><span id="setAboutLblVer"></span><b id="setAboutVer"></b></div>
+            <div class="about-row"><span id="setAboutLblAuthor"></span><b>© 2026 RONGLINC93</b></div>
+            <div class="about-row"><span id="setAboutLblRepo"></span><a href="https://github.com/RONGLINC93/floorplan-3d" target="_blank" rel="noopener" id="setAboutLink"></a></div>
+          </div>
+          <div class="about-note" id="setAboutNote"></div>
+          <div class="set-group" id="setAboutGroupHelp"></div>
+          <div class="set-row"><label id="setAboutShortcutsLabel"></label><button type="button" class="btn" id="setAboutShortcutsBtn"></button></div>
+          <div class="set-hint" id="setAboutShortcutsHint"></div>
+          <div class="set-row"><label id="setAboutChangelogLabel"></label><a class="btn" id="setAboutChangelogBtn" href="./CHANGELOG.md" target="_blank" rel="noopener"></a></div>
+          </div>
+          </div>
           </div>
           <div id="setFoot"><button class="btn" id="setReset"></button><button class="btn primary" id="setClose"></button></div></div>`;
         document.body.appendChild(mask);
+        // 左侧选项夹：点分类只切换右侧内容，不关闭弹窗
+        mask.querySelector('#setTabs').addEventListener('click', e => {
+          const b = e.target.closest('[data-settab]'); if (b) setSetTab(b.dataset.settab);
+        });
         // 点遮罩空白处不关闭（避免误触丢改动），只认右上角 ×、底部「完成」与 Esc
         mask.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); mask.classList.remove('open'); } });
         mask.querySelector('#setClose').onclick = () => mask.classList.remove('open');
@@ -20793,6 +21180,68 @@
         mask.querySelector('#setWallType').onchange = e => { SET.defWallType = e.target.value; persistSettings(); };
         mask.querySelector('#setRoomMat').onchange = e => { SET.defRoomMat = e.target.value; persistSettings(); };
         mask.querySelector('#setIdleSpin').onchange = e => { SET.opt.idleSpin = e.target.checked; persistSettings(); };   // 3D 预览静置环绕开关：3D 模块逐帧读取，无需切视图即生效
+        [['setOptFurn', 'furn'], ['setOptLabels', 'labels'], ['setOptHi', 'hi'], ['setOptSlabs', 'slabs'], ['setOptFull', 'full'], ['setOptNight', 'night']].forEach(([id, k]) => {
+          mask.querySelector('#' + id).onchange = e => {
+            SET.opt[k] = e.target.checked;
+            if (k === 'slabs') window.View3D?.setSlabVis?.(SET.opt.slabs);
+            persistSettings(); window.View3D?.applyPrefs?.();
+          };
+        });
+        [['setOptHour', 'hour', 7, 18], ['setOptCut', 'cut', .5, 6]].forEach(([id, k, lo, hi]) => {
+          const el = mask.querySelector('#' + id);
+          el.onchange = () => {
+            const v = +el.value; if (!Number.isFinite(v)) return;
+            SET.opt[k] = Math.max(lo, Math.min(hi, v));
+            el.value = SET.opt[k]; persistSettings(); window.View3D?.applyPrefs?.();
+          };
+        });
+        mask.querySelector('#setStartView').onchange = e => { SET.startView = e.target.value; persistSettings(); };
+        mask.querySelector('#setLang').onchange = e => {
+          SET.lang = e.target.value; persistSettings();
+          if (SET.lang !== 'last' && LANGS.includes(SET.lang)) setLang(SET.lang);
+          applySetLabels(); fillSetForm();                        // 弹窗内文案立即跟随语言切换
+        };
+        mask.querySelector('#setAccent').oninput = e => applyAccent(e.target.value);
+        [['setWalkSpeed', 'walkSpeed', .4, 4, 10], ['setEyeHeight', 'eyeHeight', 1.2, 2, 20], ['setMaxDist', 'maxDist', 20, 200, 1], ['setExportW', 'exportW', 1600, 6400, 1]].forEach(([id, k, lo, hi, dec]) => {
+          const el = mask.querySelector('#' + id);
+          el.onchange = () => {
+            const v = +el.value; if (!Number.isFinite(v)) return;
+            const val = Math.max(lo, Math.min(hi, Math.round(v * dec) / dec));
+            if (k === 'exportW') SET.exportW = val; else SET.opt[k] = val;
+            el.value = val; persistSettings(); window.View3D?.applyPrefs?.();
+          };
+        });
+        [['setAutoMs', 'autoMs', v => +v], ['setAutoTarget', 'autoTarget', v => v], ['setUndo', 'undoLimit', v => +v], ['setDefScale', 'defScale', v => +v], ['setRightTab', 'rightTab', v => v], ['setUiScale', 'uiScale', v => +v]].forEach(([id, key, cast]) => {
+          mask.querySelector('#' + id).onchange = e => {
+            const v = cast(e.target.value); SET[key] = v;
+            if (key === 'uiScale') applyUiScale(v); else persistSettings();
+          };
+        });
+        mask.querySelector('#setAutoKeep').onchange = e => {
+          const v = +e.target.value; if (!Number.isFinite(v)) return;
+          SET.autoKeep = Math.max(1, Math.min(5, Math.round(v))); e.target.value = SET.autoKeep; persistSettings();
+        };
+        mask.querySelector('#setDefaultLayers').addEventListener('change', e => {
+          const el = e.target.closest('input[data-layer]'); if (!el) return;
+          SET.defaultLayers[el.dataset.layer] = el.checked; persistSettings();
+        });
+        mask.querySelector('#setResetLayoutBtn').onclick = resetLayout;
+        mask.querySelector('#setClearCacheBtn').onclick = clearLocalCache;
+        mask.querySelector('#setAboutShortcutsBtn').onclick = () => {
+          mask.classList.remove('open'); ui.sel = null; ui.multi = []; setRightTab('obj'); renderPanel();
+          const h = [...document.querySelectorAll('#panel h3')].find(x => /键盘快捷键|Keyboard Shortcuts/.test(x.textContent));
+          h?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+        };
+        mask.querySelector('#setDrawGroups').addEventListener('change', e => {
+          const el = e.target.closest('input[data-dt][data-k]'); if (!el) return;
+          const dt = el.dataset.dt, k = el.dataset.k, range = DRAW_DEF_RANGES[dt]?.[k]; if (!range) return;
+          const v = +el.value; if (!Number.isFinite(v)) return;
+          const val = Math.max(range[0], Math.min(range[1], Math.round(v)));
+          (SET.drawDef[dt] || (SET.drawDef[dt] = {}))[k] = val;
+          el.value = val;
+          if (ui.drawPresets[dt]) ui.drawPresets[dt][k] = val;     // 同步本次会话的绘制预设
+          persistSettings();
+        });
         [['setFloorH', 'defFloorH'], ['setWallT', 'defWallT'], ['setWallH', 'defWallH'], ['setDoorW', 'defDoorW'], ['setDoorH', 'defDoorH'], ['setWinW', 'defWinW'], ['setWinSill', 'defWinSill'], ['setWinH', 'defWinH']].forEach(([id, key]) => {
           const el = mask.querySelector('#' + id);
           el.onchange = () => {                                    // 提交时钳制到合法范围（输入过程中不打断键盘）
@@ -20806,6 +21255,22 @@
       }
       return mask;
     }
+    let setTabCur = 'general';                                    // 记住上次打开的设置分类（默认「通用」）
+    function setSetTab(k) {                                       // 设置选项夹：各分类共用同一套显隐 / 选中态
+      if (k === 'def') k = 'draw';                                // 旧版「新建对象默认值」已并入「绘图默认」
+      const mask = $('#setMask'); if (!mask) return;
+      setTabCur = k;
+      mask.querySelectorAll('.set-pane').forEach(p => p.hidden = p.dataset.settab !== k);
+      mask.querySelectorAll('#setTabs [data-settab]').forEach(b => b.classList.toggle('on', b.dataset.settab === k));
+      mask.querySelector('.set-main').scrollTop = 0;
+    }
+    function applySetLabels() {                                   // 设置弹窗文案统一翻译，语言切换时可原地刷新
+      const mask = $('#setMask'); if (!mask) return;
+      SET_LABELS.forEach(([id, zh, en]) => { const el = mask.querySelector('#' + id); if (el) el.textContent = tr(zh, en); });
+      mask.querySelector('#setSub').textContent = tr('颜色、3D 预览、绘图默认与通用偏好，保存到服务器（离线时暂存本机）', 'Colours, 3D preview, drawing defaults and general preferences, saved on the server (cached locally when offline)');
+      mask.querySelector('#setReset').textContent = tr('恢复默认', 'Reset');
+      mask.querySelector('#setClose').textContent = tr('完成', 'Done');
+    }
     function syncColorUI() {
       const mask = $('#setMask'); if (!mask) return;
       const q = s => mask.querySelector(s);
@@ -20818,6 +21283,7 @@
       q('#sdSelH').setAttribute('fill', selColor);
       svgA('sdMq', { stroke: marqColor, fill: marqA(.12) });         // 框选：虚线框 + 半透明范围
       q('#sdHiL').style.color = hiColor; q('#sdSelL').style.color = selColor; q('#sdMqL').style.color = marqColor;
+      const ac = q('#setAccent'); if (ac) { ac.value = SET.accent; q('#setAccentHex').textContent = SET.accent.toUpperCase(); }
     }
     function fillSetForm() {
       const mask = $('#setMask'); if (!mask) return;
@@ -20835,6 +21301,33 @@
       q('#setWinH').value = SET.defWinH || '';
       q('#setRoomMat').value = SET.defRoomMat;
       q('#setIdleSpin').checked = SET.opt?.idleSpin !== false;
+      [['setOptFurn', 'furn'], ['setOptLabels', 'labels'], ['setOptHi', 'hi'], ['setOptSlabs', 'slabs'], ['setOptFull', 'full'], ['setOptNight', 'night']].forEach(([id, k]) => { q('#' + id).checked = SET.opt[k] !== false; });
+      q('#setOptHour').value = SET.opt.hour; q('#setOptCut').value = SET.opt.cut;
+      q('#setStartView').innerHTML = [['last', '记住上次', 'Keep last choice'], ['2d', '固定 2D', 'Always 2D'], ['3d', '固定 3D', 'Always 3D']].map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join('');
+      q('#setLang').innerHTML = [['last', '跟随上次选择', 'Keep last choice'], ['zh', '简体中文', '简体中文'], ['zht', '繁體中文', '繁體中文'], ['en', 'English', 'English']].map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join('');
+      q('#setStartView').value = SET.startView; q('#setLang').value = SET.lang;
+      q('#setAutoMs').innerHTML = [[1000, '1 秒', '1 s'], [2000, '2 秒', '2 s'], [5000, '5 秒', '5 s']].map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join('');
+      q('#setAutoMs').value = SET.autoMs;
+      q('#setAutoTarget').innerHTML = [['both', '服务器 + 本机', 'Server + local'], ['server', '仅服务器', 'Server only'], ['local', '仅本机', 'Local only']].map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join('');
+      q('#setAutoTarget').value = SET.autoTarget; q('#setAutoKeep').value = SET.autoKeep;
+      q('#setUndo').innerHTML = [50, 100, 150, 300].map(v => `<option value="${v}">${v}</option>`).join(''); q('#setUndo').value = SET.undoLimit;
+      q('#setDefScale').innerHTML = [[0, '适应窗口', 'Fit window'], [50, '1:50', '1:50'], [60, '1:60', '1:60'], [100, '1:100', '1:100']].map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join(''); q('#setDefScale').value = SET.defScale;
+      q('#setRightTab').innerHTML = [['prop', '属性', 'Properties'], ['obj', '对象列表', 'Objects']].map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join(''); q('#setRightTab').value = SET.rightTab;
+      q('#setUiScale').innerHTML = [[80, '80%'], [90, '90%'], [100, '100%'], [110, '110%'], [125, '125%']].map(([v, label]) => `<option value="${v}">${label}</option>`).join(''); q('#setUiScale').value = SET.uiScale;
+      q('#setWalkSpeed').value = SET.opt.walkSpeed; q('#setEyeHeight').value = SET.opt.eyeHeight; q('#setMaxDist').value = SET.opt.maxDist; q('#setExportW').value = SET.exportW;
+      q('#setDefaultLayers').innerHTML = [
+        ['dims', '尺寸', 'Dimensions'], ['labels', '房间名', 'Room labels'], ['furn', '家具', 'Furniture'], ['links', '关联线', 'Switch links'], ['lightRadius', '灯光半径', 'Light radius'], ['grid', '网格', 'Grid'], ['axis', '坐标轴', 'Axes'],
+        ['bearing', '承重墙', 'Bearing walls'], ['wallSnap', '贴墙吸附', 'Wall snap'], ['notes', '标注', 'Notes'], ['ghost', '下层参照', 'Below reference'], ['ghostUp', '上层参照', 'Above reference'], ['slab', '楼板', 'Slab']
+      ].map(([k, zh, en]) => `<label><input type="checkbox" data-layer="${k}" ${SET.defaultLayers[k] ? 'checked' : ''}><span>${tr(zh, en)}</span></label>`).join('');
+      q('#setDrawGroups').innerHTML = [['stair', '楼梯', 'Stairs'], ['rail', '栏杆', 'Railing'], ['beam', '梁', 'Beam'], ['parapet', '女儿墙', 'Parapet'], ['canopy', '雨棚', 'Canopy'], ['pillar', '柱子', 'Column'], ['tiecol', '构造柱', 'Tie column']].map(([dt, zh, en]) => {
+        const fields = drawPresetFields(dt).filter(f => DRAW_DEF_RANGES[dt]?.[f.k]);
+        if (!fields.length) return '';
+        const inputs = fields.map(f => {
+          const v = SET.drawDef?.[dt]?.[f.k] ?? f.def;
+          return `<label><span>${tr(f.zh, f.en)}</span><input type="number" data-dt="${dt}" data-k="${f.k}" value="${v}" min="${f.min}" max="${f.max}" step="${f.step}"></label>`;
+        }).join('');
+        return `<div class="set-group">${tr(zh, en)}</div><div class="set-grid">${inputs}</div>`;
+      }).join('');
       const ph = tr('0 = 跟随层高', '0 = follow floor');
       q('#setWallH').placeholder = ph; q('#setWinH').placeholder = ph;
       syncColorUI();
@@ -20870,12 +21363,45 @@
     }
     window.saveAppSettings = persistSettings;
     window.save3DPrefs = p => { SET.opt = { ...SET.opt, ...p }; persistSettings(); };   // 3D 开关 / 剖切 / 日照变化时由 3D 模块回写
+    function applyTheme() {                                       // 强调色 + 界面缩放：从 SET 一次性套到 CSS 变量
+      const r = document.documentElement.style;
+      r.setProperty('--accent', SET.accent);
+      r.setProperty('--ui-scale', (SET.uiScale / 100).toFixed(2));
+      const n = parseInt(SET.accent.slice(1), 16), mix = c => Math.round(c + (255 - c) * .9);
+      r.setProperty('--accent-soft', `rgb(${mix(n >> 16 & 255)},${mix(n >> 8 & 255)},${mix(n & 255)})`);
+    }
+    function applyAccent(v) {                                     // 界面强调色：CSS 变量即时生效，浅色底按比例混白
+      if (!/^#[0-9a-f]{6}$/i.test(v || '')) return;
+      SET.accent = v.toLowerCase(); applyTheme(); syncColorUI(); persistSettings();
+    }
+    function applyUiScale(v) {                                    // 界面缩放：改根字号，按百分比换算成 13px 基准
+      SET.uiScale = Math.max(80, Math.min(125, Math.round(v)));
+      document.documentElement.style.setProperty('--ui-scale', (SET.uiScale / 100).toFixed(2));
+      persistSettings();
+    }
+    function resetLayout() {                                      // 重置左右侧栏开合与绘制属性窗位置
+      try { localStorage.removeItem(PANES); localStorage.removeItem(TP_POS); } catch (e) { /* 禁用存储：仅内存生效 */ }
+      Object.keys(panes).forEach(k => delete panes[k]);
+      drawer(null, true); syncPaneBtns();
+      if (tpPanel) { tpPanel.style.left = ''; tpPanel.style.top = ''; }
+      toast(tr('布局已重置', 'Layout reset'));
+    }
+    async function clearLocalCache() {                            // 清除本机缓存：设置 / 语言 / 高亮色 / 布局 / 自动保存备份
+      const ok = await uiConfirm(tr('清除本机缓存？\n包括设置、语言、高亮色、布局与本地自动保存备份；服务器上的方案与设置不受影响。', 'Clear local cache?\nIncludes settings, language, colours, layout and local autosave backups. Server plans and settings are not affected.'), tr('清除', 'Clear'));
+      if (!ok) return;
+      try {
+        [SET_KEY, LANG_KEY, HI_COLOR_KEY, PANES, TP_POS].forEach(k => localStorage.removeItem(k));
+        Object.keys(localStorage).filter(k => k.startsWith(AUTO_LOCAL_PREFIX)).forEach(k => localStorage.removeItem(k));
+      } catch (e) { /* 禁用存储：忽略 */ }
+      toast(tr('本机缓存已清除，刷新页面后生效', 'Local cache cleared — refresh to apply'));
+    }
     function resetSettings() {
       SET = sanitizeSettings(null);
-      SET.opt = { furn: true, labels: true, hi: true, slabs: true, full: true, night: false, hour: 10, cut: 2.8, idleSpin: true };
       window.appSettings = SET;
       hiColor = SET.hiColor; selColor = SET.selColor; marqColor = SET.marqueeColor;
-      fillSetForm(); renderAll(); window.View3D?.applyColors?.(); persistSettings();
+      ui.drawPresets = {};                                         // 清掉本次会话的绘制预设，让默认尺寸立即生效
+      applyTheme(); setRightTab(SET.rightTab);
+      fillSetForm(); renderAll(); window.View3D?.applyColors?.(); window.View3D?.applyPrefs?.(); persistSettings();
       toast(tr('已恢复默认设置', 'Settings reset to defaults'));
     }
     async function loadSettingsFromServer() {                    // 启动时读服务器设置；服务器上还没有就先把本机设置推上去
@@ -20886,10 +21412,18 @@
         const s = sanitizeSettings(raw);
         SET = s; window.appSettings = SET;
         hiColor = SET.hiColor; selColor = SET.selColor; marqColor = SET.marqueeColor;
+        applyTheme();
+        if (SET.lang !== 'last' && LANGS.includes(SET.lang) && SET.lang !== LANG) {
+          LANG = SET.lang; try { localStorage.setItem(LANG_KEY, LANG); } catch (e) { /* 忽略 */ }
+          applyStaticLang();
+        }
         syncColorUI(); renderAll(); window.View3D?.applyColors?.();
         if (!raw || !Object.keys(raw).length) persistSettings();
-        if (SET.mode === '3d') restore3D();                       // 记住上次停在 3D
       } catch (e) { /* 离线 / 静态托管：沿用本机缓存 */ }
+      finally { applyStartView(); }                                // 固定 2D / 固定 3D / 记住上次
+    }
+    function applyStartView() {
+      if (SET.startView === '3d' || (SET.startView === 'last' && SET.mode === '3d')) restore3D();
     }
     function restore3D() {                                       // 3D 引擎是异步模块：等它挂到 window 后再切过去
       let tries = 0;
@@ -20901,14 +21435,13 @@
     function openSettings() {
       const mask = settingsMask();
       mask.querySelector('#setTitle').textContent = tr('设置', 'Settings');
-      mask.querySelector('#setSub').textContent = tr('颜色与新建对象默认值，保存到服务器（离线时暂存本机）', 'Colours and defaults for new objects, saved on the server (cached locally when offline)');
-      SET_LABELS.forEach(([id, zh, en]) => { const el = mask.querySelector('#' + id); if (el) el.textContent = tr(zh, en); });
-      mask.querySelector('#setReset').textContent = tr('恢复默认', 'Reset');
-      mask.querySelector('#setClose').textContent = tr('完成', 'Done');
+      applySetLabels();
+      mask.querySelector('#setAboutVer').textContent = 'v' + APP_VER;
       mask.querySelector('#setBox').setAttribute('aria-label', tr('设置', 'Settings'));
       fillSetForm();
+      setSetTab(setTabCur);
       mask.classList.add('open');
-      mask.querySelector('#setHiColor').focus();
+      (mask.querySelector('.set-pane:not([hidden]) input, .set-pane:not([hidden]) select') || mask.querySelector('#setTabs .btn.on'))?.focus();
     }
     $('#settingsBtn').onclick = openSettings;
     loadSettingsFromServer();                                    // 打开页面即从服务器同步设置（取不到就沿用本机缓存）
@@ -21041,6 +21574,7 @@
       if ((planName || state.furniture.length || state.walls.length || Object.keys(state.rooms).length) &&
         !await uiConfirm(tr('关闭当前方案并回到空白画板？\n服务器上已保存的方案不受影响；尚未保存的修改会丢失。', 'Close the current plan and return to a blank canvas?\nSaved plans on the server are not affected; unsaved changes will be lost.'))) return;
       state = fixState(blankState());
+      resetLayersToDefault();
       ui.sel = null;
       undoStack.length = 0; redoStack.length = 0;   // 关闭后无可撤销内容，撤销栈清空
       window.stateRev++;                            // 整体替换 state 没走 commit：bump 版本号让 3D 场景重建为空白
@@ -21105,20 +21639,26 @@
         };
         plansEl.appendChild(card);
       }
-      const localRaw = (() => { try { return localStorage.getItem(localKey(AUTO_NAME)); } catch (e) { return null; } })();
-      if (localRaw) {                                               // 服务器不可达时写入的本地自动保存，始终在方案列表里可恢复
+      const localVersions = [];                                    // 本地自动保存：主 key 是最新，#1/#2… 是更早的备份
+      try {
+        const main = localStorage.getItem(localKey(AUTO_NAME));
+        if (main) localVersions.push(main);
+        const keep = Math.max(1, Math.min(5, SET.autoKeep || 1));
+        for (let i = 1; i < keep; i++) { const v = localStorage.getItem(localKey(AUTO_NAME) + '#' + i); if (v) localVersions.push(v); }
+      } catch (e) { /* 忽略 */ }
+      localVersions.forEach((raw, idx) => {
         const card = document.createElement('div'); card.className = 'plan-card';
         card.innerHTML = `<div class="pc-thumb"><span>${tr('本地', 'Local')}</span></div><div class="pc-nm"></div><div class="pc-tm"></div>`;
-        card.querySelector('.pc-nm').textContent = tr('本地自动保存', 'Local autosave');
-        card.querySelector('.pc-tm').textContent = serverOK ? tr('服务器未连接时保存的备份', 'Backup written while the server was unreachable') : tr('服务器未启动，可从这里恢复', 'Server unavailable — restore from here');
+        card.querySelector('.pc-nm').textContent = tr('本地自动保存', 'Local autosave') + (localVersions.length > 1 ? ' ' + (idx + 1) : '');
+        card.querySelector('.pc-tm').textContent = idx > 0 ? tr('较早备份', 'Older backup') : (serverOK ? tr('服务器未连接时保存的备份', 'Backup written while the server was unreachable') : tr('服务器未启动，可从这里恢复', 'Server unavailable — restore from here'));
         card.onclick = () => {
           try {
-            const s = JSON.parse(localRaw); if (!Array.isArray(s.furniture)) throw 0;
+            const s = JSON.parse(raw); if (!Array.isArray(s.furniture)) throw 0;
             cloudLoad(s, AUTO_NAME); mask.classList.remove('open'); toast(tr('已恢复本地自动保存', 'Local autosave restored'));
           } catch (e) { toast(tr('本地自动保存数据损坏', 'Local autosave data is invalid')); }
         };
         plansEl.appendChild(card);
-      }
+      });
       searchEl.oninput = () => {
         const q = searchEl.value.trim().toLocaleLowerCase();
         let visible = 0;
@@ -21171,7 +21711,8 @@
     }).observe(svg);
 
     function setLang(l) {
-      LANG = l; try { localStorage.setItem(LANG_KEY, l); } catch (e) { console.warn('语言偏好写入 localStorage 失败', e); }
+      LANG = l; SET.lang = l; try { localStorage.setItem(LANG_KEY, l); } catch (e) { console.warn('语言偏好写入 localStorage 失败', e); }
+      persistSettings();                                           // 语言也进设置并同步服务器
       applyStaticLang(); syncFullscreen(); syncModeHint(); syncPaneBtns();
       syncLibSearch();   // 搜索框占位文字跟随语言，关键词保留
       buildLib(); renderOpenings(); renderAll();
@@ -21180,6 +21721,7 @@
     }
     $('#langSel').onclick = e => { const l = e.target.closest('[data-lang]')?.dataset.lang; if (l && l !== LANG) setLang(l); };
 
+    applyTheme(); setRightTab(SET.rightTab);
     applyStaticLang(); syncFullscreen();
     buildDefs(); buildLib(); renderOpenings(); renderDims();
     syncLibSearch();   // 初始化搜索框文案（语言偏好可能在刷新后仍是 English）
@@ -21227,6 +21769,10 @@
       ['furn', 'labels', 'hi', 'slabs', 'full', 'night'].forEach(k => { if (typeof p[k] === 'boolean') opt[k] = p[k]; });
       if (Number.isFinite(+p.hour)) opt.hour = Math.max(7, Math.min(18, +p.hour));
       if (Number.isFinite(+p.cut)) opt.cut = Math.max(.5, Math.min(6, +p.cut));
+      if (Number.isFinite(+p.walkSpeed)) WALK_V = Math.max(.4, Math.min(4, +p.walkSpeed));
+      if (Number.isFinite(+p.walkSpeed)) { RUN_V = WALK_V * 3; CROUCH_V = WALK_V * .5; PRONE_V = WALK_V * .25; PRONE_RUN_V = WALK_V * .57; }
+      if (Number.isFinite(+p.eyeHeight)) EYE_STAND = Math.max(1.2, Math.min(2, +p.eyeHeight));
+      if (orbit && Number.isFinite(+p.maxDist)) { orbit.maxDistance = Math.max(20, Math.min(200, +p.maxDist)); }
       document.querySelectorAll('#toggles3d .btn, #sunPad .btn').forEach(b => { const k = b.dataset.t; if (k && k in opt) b.classList.toggle('on', !!opt[k]); });
       syncCutBtns();
       const sl = $('#sun'); if (sl) sl.value = opt.hour;
@@ -33587,7 +34133,8 @@
       const radius = Math.max(1.5, sz.length() / 2);                 // 包围球半径：斜视角下任意朝向都装得下
       const vFov = camera.fov * Math.PI / 180;
       const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-      const dist = THREE.MathUtils.clamp(radius / Math.sin(Math.min(vFov, hFov) / 2) * 1.15, 20, 115);   // 留一点余量，上限在 orbit.maxDistance(120) 内
+      const maxD = Math.max(20, Math.min(200, +(appSet().opt?.maxDist || 120)));
+      const dist = THREE.MathUtils.clamp(radius / Math.sin(Math.min(vFov, hFov) / 2) * 1.15, 20, maxD - 5);   // 留一点余量，上限跟随设置里的相机最远距离
       const dir = new THREE.Vector3(5.5, 15.5, 10).normalize();
       return pose(c, c.clone().addScaledVector(dir, dist));
     }
@@ -34509,7 +35056,8 @@
     let ladderOn = null;                                         // 攀梯状态：正在攀爬的那架梯子（null = 未攀爬）
     let proneOn = false;                                         // 趴下开关状态（Z 键切换：再按一次起身）
     let runAmt = 0, bobT = 0, bobY = 0;                          // 跑动效果：跑动强度 0~1（控 FOV 扩张与起伏幅度）/ 起伏相位 / 头部起伏高度（脚步节奏视感）
-    const EYE_STAND = 1.6, EYE_CROUCH = .9, EYE_PRONE = .45;     // 站立视高 / 蹲下视高 / 趴下视高
+    let EYE_STAND = 1.6; const EYE_CROUCH = .9, EYE_PRONE = .45; // 站立视高可在设置里改；蹲下 / 趴下按比例跟随
+    let WALK_V = 1.4, RUN_V = 4.2, CROUCH_V = .7, PRONE_V = .35, PRONE_RUN_V = .8;   // 漫游速度（m/s），设置里按倍率调整
     const HEAD_CROUCH = 1.15, HEAD_PRONE = .4;                   // 蹲下头顶高 / 趴下头顶高（站立头顶 1.6m）
     let eyeH = EYE_STAND, headH = EYE_STAND;                     // 当前视高 / 头顶高（随姿态插值，blocked() 判头高用）
     function postureHeights(t) {                                 // 姿态 → 视高 / 头顶高：0~1 站→蹲，1~2 蹲→趴
@@ -35051,7 +35599,7 @@
       }
       const shift = keys.ShiftLeft || keys.ShiftRight;
       const wantRun = (shift || (touchWalk && Math.hypot(joy.x, joy.y) > .92)) && crouchT < .5;   // 跑动意图：站立时按住 Shift；触屏摇杆推到底也算跑
-      const sp = (crouchT >= 1.5 ? (shift ? .8 : .35) : crouchT > .5 ? .7 : wantRun ? 4.2 : 1.4) * dt, mv = _wmv.set(0, 0, 0);   // 趴下最慢（Shift 爬行加速）、蹲下次之、站立 Shift 全速跑；复用向量须先清零
+      const sp = (crouchT >= 1.5 ? (shift ? PRONE_RUN_V : PRONE_V) : crouchT > .5 ? CROUCH_V : wantRun ? RUN_V : WALK_V) * dt, mv = _wmv.set(0, 0, 0);   // 趴下最慢（Shift 爬行加速）、蹲下次之、站立 Shift 全速跑；复用向量须先清零
       const right = _wright.set(-fwd.z, 0, fwd.x);
       if (keys.KeyW || keys.ArrowUp) mv.add(fwd); if (keys.KeyS || keys.ArrowDown) mv.sub(fwd);
       if (keys.KeyD || keys.ArrowRight) mv.add(right); if (keys.KeyA || keys.ArrowLeft) mv.sub(right);
@@ -36240,7 +36788,16 @@
       flagAnims.set(ex.id, { from: ex.flagY ?? Math.round(top * .9), to: up ? 800 : top - 500, top, t0: performance.now(), dur: 900 });
     }
 
-    function shot() { const a = document.createElement('a'); a.download = tr('户型装修方案', 'floor-plan-design') + '-3D.png'; a.href = renderer.domElement.toDataURL('image/png'); a.click(); }
+    function shot() {                                             // 按设置里的导出宽度临时调高像素比，导出后还原，避免影响实时渲染性能
+      const a = document.createElement('a'); a.download = tr('户型装修方案', 'floor-plan-design') + '-3D.png';
+      const target = Math.max(1600, Math.min(6400, +(appSet().exportW || 3200)));
+      const prev = renderer.getPixelRatio();
+      const want = Math.max(.5, Math.min(10, target / Math.max(1, SW()), 8000 / Math.max(1, SH())));
+      if (Math.abs(want - prev) > .01) { renderer.setPixelRatio(want); renderer.render(scene, camera); }
+      a.href = renderer.domElement.toDataURL('image/png');
+      if (Math.abs(want - prev) > .01) { renderer.setPixelRatio(prev); renderer.render(scene, camera); }
+      a.click();
+    }
 
     function relang() { syncWalkTexts(); if (inited) buildLabels(); }
     function getAllFloors() { return !!opt.allFloors; }
@@ -36286,7 +36843,7 @@
       return box.isEmpty() ? .9 : box.getCenter(new THREE.Vector3()).y;
     };
     window.View3D = {
-      enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk', applyColors,
+      enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk', applyColors, applyPrefs: () => inited && applyPrefs(),
       zoomBy: k => {                                               // 3D 缩放按钮：沿视线方向拉近 / 拉远相机（与滚轮一致）
         if (!active || opt.mode === 'walk') return false;
         const off = camera.position.clone().sub(orbit.target);
