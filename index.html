@@ -4553,6 +4553,9 @@
             <button class="btn chip" data-dt="north" title="指南针：点击放置或移动位置，朝向角度可在右侧改"
               data-en-title="Compass: click to place or move; angle editable in the panel" data-en="Compass"><i
                 data-lucide="compass"></i>指南针</button>
+            <button class="btn chip" data-dt="sheetInfo" title="图纸信息表：点击图纸放置或移动；图纸名称 / 图号 / 页码按当前楼层自动生成且只读，其余信息自动填入或双击修改，跨所有楼层显示"
+              data-en-title="Title block: click to place or move; drawing title, no. and sheet no. are auto-generated from the active floor (read-only), other fields auto-filled or double-click to edit, shown on every floor"
+              data-en="Title block"><i data-lucide="file-text"></i>图纸信息表</button>
             <button class="btn chip" data-dt="axisOrigin"
               title="坐标轴：仅本工具可选中并拖动原点 / X、Y 轴圆点（选择工具不能选中坐标轴）；点击图纸设置原点与 X 轴方向，调整时图纸位置不变；打开图纸时按基准定位到左下角并摆正"
               data-en-title="Datum axes: only this tool can select and drag the origin / X & Y axis dots (the select tool ignores the axes); click the plan to set the origin and X direction; the drawing stays put while adjusting"
@@ -5633,6 +5636,11 @@
         <input id="noteEditorInput" type="text" maxlength="60"
           style="border:none;outline:none;background:transparent;font-size:13px;min-width:120px;max-width:300px;padding:2px 0;color:inherit;">
       </div>
+      <div id="sheetInfoEditor"
+        style="display:none;position:absolute;z-index:21;background:#fffdf9;border:1.5px solid var(--accent);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.15);padding:3px 5px;">
+        <input id="sheetInfoEditorInput" type="text" maxlength="200"
+          style="border:none;outline:none;background:transparent;font-size:13px;min-width:150px;max-width:360px;padding:2px 0;color:inherit;">
+      </div>
       <div class="grp" id="tools">
         <button class="btn on" data-tool="select" title="预览：浏览方案，不可编辑 (V)" data-en-title="Preview: browse only (V)"
           data-en="Preview">预览</button>
@@ -5795,6 +5803,7 @@
       document.title = shown + ' · ' + tr('户型装修设计', 'Floor Plan Designer');
       const tag = $('#planTag');
       if (tag) { tag.textContent = shown; tag.title = tr('当前方案：', 'Current plan: ') + shown; }
+      refreshSheetInfo2();                                        // 图纸信息表工程名称随方案名同步
     }
 
     /* ============================================================
@@ -6012,10 +6021,57 @@
     };
     const BOX_ARR = { pbox: 'powerBoxes', wbox: 'weakBoxes' };
     /* 整体拖动类 drag.kind 白名单（svg pointermove 的轴锁判定用） */
-    const MOVE_DRAG_KINDS = new Set(['move', 'multiMove', 'noteMove', 'dimMove', 'railMove', 'beamMove', 'levelMove', 'liftMove', 'northMove', 'axisOriginMove', 'slabMove', 'stairMove', 'pillarMove']);
+    const MOVE_DRAG_KINDS = new Set(['move', 'multiMove', 'noteMove', 'dimMove', 'railMove', 'beamMove', 'levelMove', 'liftMove', 'northMove', 'axisOriginMove', 'slabMove', 'stairMove', 'pillarMove', 'sheetInfoMove']);
     /* 2D 落点处「创建新构件」的绘制工具白名单（onSvgPointerDown 用）：提为 Set 常量，避免每次点击重建 130+ 项数组字面量；新增点式 / 绘制工具记得同步补进来 */
-    const DRAW_PLACE_TOOLS = new Set(['wall', 'door', 'win', 'louver', 'cwin', 'bay', 'lbay', 'cornerwin', 'roller', 'elev', 'fwin', 'slid', 'sd', 'fold', 'yak', 'arch', 'niche', 'dble', 'zimu', 'hwin', 'dwin', 'hole', 'swin', 'room', 'entry', 'pillar', 'stair', 'stair2', 'stair3', 'stair3s', 'spiral', 'ramp', 'steps', 'esc', 'ladder', 'rail', 'part', 'drain', 'beam', 'level', 'slab', 'ceil', 'farea', 'topslab', 'stairwell', 'liftwell', 'slabhole', 'parapet', 'halfwall', 'canopy', 'balcony', 'ac', 'planter', 'well', 'flue', 'north', 'axisOrigin', 'lift', 'text', 'dim', 'paint', 'axgrid', 'arcwall', 'roof', 'pergola', 'deck', 'pool', 'gate', 'park', 'pavilion', 'apron', 'retain', 'skylight', 'gutter', 'spout', 'drainpipe', 'dpTee', 'dpE45', 'dpE90', 'dpTrap', 'dpRoute', 'dpCross', 'dpReducer', 'dpCoupling', 'dpCleanout', 'dpExpansion', 'dpValve', 'dpMeter', 'rainInlet', 'waterRiser', 'hydrantIn', 'sprinkler', 'manifold', 'venthole', 'sqventhole', 'tiecol', 'lintel', 'seam', 'shaft', 'eave', 'sill', 'tree', 'path', 'lawn', 'well2', 'dormer', 'chimney', 'hatch', 'solar', 'equip', 'leader', 'section', 'auto', 'revolve', 'strip', 'seal', 'thresh', 'flash', 'band', 'signbd', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'serverrack', 'carport', 'lampCh', 'lampCeil', 'lampDown', 'lampSpot', 'lampFloor', 'lampWall', 'lampTube', 'lampBulb', 'lampSocket', 'lampNetwork', 'lampFloorSock', 'lampTrackSock', 'lampDeskSock', 'lampWallSw', 'lampSw', 'lampFloorSw', 'pbox', 'wbox', 'fuelCanopy', 'fuelTank', 'dpCheck', 'dpButterfly', 'dpGate', 'dpPressure', 'dpFilter', 'dpBackflow', 'dpHammer', 'dpRubber', 'dpFlow', 'dpSanTee', 'dpObliqueTee', 'dpCap', 'dpFlange', 'dpUnion', 'firePumpAdapter', 'floorDrain', 'ventCap', 'dpTerminal']);
+    const DRAW_PLACE_TOOLS = new Set(['wall', 'door', 'win', 'louver', 'cwin', 'bay', 'lbay', 'cornerwin', 'roller', 'elev', 'fwin', 'slid', 'sd', 'fold', 'yak', 'arch', 'niche', 'dble', 'zimu', 'hwin', 'dwin', 'hole', 'swin', 'room', 'entry', 'pillar', 'stair', 'stair2', 'stair3', 'stair3s', 'spiral', 'ramp', 'steps', 'esc', 'ladder', 'rail', 'part', 'drain', 'beam', 'level', 'slab', 'ceil', 'farea', 'topslab', 'stairwell', 'liftwell', 'slabhole', 'parapet', 'halfwall', 'canopy', 'balcony', 'ac', 'planter', 'well', 'flue', 'north', 'sheetInfo', 'axisOrigin', 'lift', 'text', 'dim', 'paint', 'axgrid', 'arcwall', 'roof', 'pergola', 'deck', 'pool', 'gate', 'park', 'pavilion', 'apron', 'retain', 'skylight', 'gutter', 'spout', 'drainpipe', 'dpTee', 'dpE45', 'dpE90', 'dpTrap', 'dpRoute', 'dpCross', 'dpReducer', 'dpCoupling', 'dpCleanout', 'dpExpansion', 'dpValve', 'dpMeter', 'rainInlet', 'waterRiser', 'hydrantIn', 'sprinkler', 'manifold', 'venthole', 'sqventhole', 'tiecol', 'lintel', 'seam', 'shaft', 'eave', 'sill', 'tree', 'path', 'lawn', 'well2', 'dormer', 'chimney', 'hatch', 'solar', 'equip', 'leader', 'section', 'auto', 'revolve', 'strip', 'seal', 'thresh', 'flash', 'band', 'signbd', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'serverrack', 'carport', 'lampCh', 'lampCeil', 'lampDown', 'lampSpot', 'lampFloor', 'lampWall', 'lampTube', 'lampBulb', 'lampSocket', 'lampNetwork', 'lampFloorSock', 'lampTrackSock', 'lampDeskSock', 'lampWallSw', 'lampSw', 'lampFloorSw', 'pbox', 'wbox', 'fuelCanopy', 'fuelTank', 'dpCheck', 'dpButterfly', 'dpGate', 'dpPressure', 'dpFilter', 'dpBackflow', 'dpHammer', 'dpRubber', 'dpFlow', 'dpSanTee', 'dpObliqueTee', 'dpCap', 'dpFlange', 'dpUnion', 'firePumpAdapter', 'floorDrain', 'ventCap', 'dpTerminal']);
     const BOX_NAME = { pbox: ['强电箱', 'Power box'], wbox: ['弱电箱', 'Weak-current box'] };
+    /* 图纸信息表（整栋共享、跨所有楼层显示）：字段键 / 中文 / 英文，供 2D 图签与属性面板共用 */
+    const SHEET_FIELDS = [
+      ['project', '工程名称', 'Project'], ['title', '图纸名称', 'Drawing title'], ['drawingNo', '图号', 'Drawing no.'],
+      ['designer', '设计师', 'Designer'], ['checker', '校对', 'Checked by'], ['reviewer', '审核', 'Reviewed by'],
+      ['approver', '审定', 'Approved by'], ['scale', '比例', 'Scale'], ['date', '日期', 'Date'],
+      ['revision', '版本', 'Revision'], ['stage', '阶段', 'Stage'], ['unit', '单位', 'Unit'],
+      ['sheetNo', '页码', 'Sheet no.'], ['remark', '备注', 'Remarks']
+    ];
+    const SHEET_LOCKED = new Set(['title', 'drawingNo', 'sheetNo']);   // 图纸名称 / 图号 / 页码由当前楼层自动生成，只读不可改
+    const SHEET_DEF_FIELDS = () => ({ project: '', title: '', drawingNo: '', designer: '', checker: '', reviewer: '', approver: '',
+      scale: '1:100', date: new Date().toISOString().slice(0, 10), revision: 'A', stage: tr('施工图', 'Construction'), unit: 'mm', sheetNo: '', remark: '' });
+    /* 图纸信息表自动字段：从方案名 / 当前楼层 / 视图比例 / 日期自动填入；未手改的字段随上下文实时同步 */
+    function autoSheetFields() {
+      const fs = state?.floors || [], idx = fs.findIndex(f => f.id === state.activeFloor), no = idx >= 0 ? idx + 1 : 1;
+      const fl = fs[idx], pname = planName && !isAutoDraft(planName) ? planName : tr('未命名方案', 'Untitled plan');
+      const ratio = Math.round(1 / ((view?.s || .06) * PX_MM));
+      return {
+        project: pname,
+        title: (fl?.name || no + 'F') + tr(' 平面图', ' floor plan'),
+        drawingNo: 'A-' + String(no).padStart(2, '0'),
+        scale: '1:' + ratio,
+        date: new Date().toISOString().slice(0, 10),
+        revision: 'A', stage: tr('施工图', 'Construction'), unit: 'mm',
+        sheetNo: no + '/' + Math.max(1, fs.length)
+      };
+    }
+    function sheetFieldValues(o) {
+      const auto = autoSheetFields(), def = SHEET_DEF_FIELDS(), man = o?.manual || {}, f = o?.fields || {}, out = {};
+      SHEET_FIELDS.forEach(([k]) => {
+        out[k] = SHEET_LOCKED.has(k) ? (auto[k] ?? def[k] ?? '')
+          : (man[k] ? (f[k] ?? '') : (auto[k] !== undefined ? auto[k] : (f[k] ?? def[k] ?? '')));
+      });
+      return out;
+    }
+    function syncAutoSheetFields() {
+      const o = state?.sheetInfo; if (!o) return;
+      const vals = sheetFieldValues(o);
+      o.fields = o.fields || {};
+      SHEET_FIELDS.forEach(([k]) => o.fields[k] = vals[k]);
+    }
+    function makeSheetInfo(x, y) {
+      const p = ui.drawPresets?.sheetInfo || SET.drawDef?.sheetInfo || {};   // 绘制属性窗口预设的图签宽 / 深
+      return { x: Math.round(x / 10) * 10, y: Math.round(y / 10) * 10,
+        w: Math.max(2000, Math.min(30000, Math.round(+p.w || 6000))),
+        d: Math.max(1200, Math.min(20000, Math.round(+p.d || 3000))),
+        fields: { ...SHEET_DEF_FIELDS(), ...autoSheetFields() }, manual: {} };
+    }
     const SOCKET_STYLES = {
       dual: ['二三插（五孔）', '2+3 pin (5-hole)'], two: ['二插（两孔）', '2 pin'], three: ['三插 10A', '3 pin 10A'],
       three16: ['三插 16A', '3 pin 16A'], dualSwitch: ['二三插带开关', '2+3 pin with switch'],
@@ -6139,7 +6195,7 @@
 
     function defaultState() {
       const rooms = {}; ROOMS.forEach(r => rooms[r.id] = { name: r.name, mat: r.mat });
-      return { furniture: defaultFurniture(), rooms, demolished: [], measures: [], walls: [], openings: [], deletedWalls: [], removedB: [], bover: {}, wallMats: {}, wallColors: {}, wallTileStyles: {}, wallStoneStyles: {}, wallBrickStyles: {}, roomsExtra: [], notes: [], dims: [], rails: [], beams: [], levels: [], slabs: [], parapets: [], canopies: [], north: null, axisOrigin: null, lifts: [], balconies: [], planters: [], flues: [], axes: [], arcWalls: [], roofs: [], pools: [], decks: [], pergolas: [], gates: [], extras: [], leaders: [], lamps: [], powerBoxes: [], weakBoxes: [], stairs: [], pillars: [], wallH: {}, entryDoor: null, floors: [newFloor('f1', '1F', SET.defFloorH)], activeFloor: 'f1', byFloor: {} };
+      return { furniture: defaultFurniture(), rooms, demolished: [], measures: [], walls: [], openings: [], deletedWalls: [], removedB: [], bover: {}, wallMats: {}, wallColors: {}, wallTileStyles: {}, wallStoneStyles: {}, wallBrickStyles: {}, roomsExtra: [], notes: [], dims: [], rails: [], beams: [], levels: [], slabs: [], parapets: [], canopies: [], north: null, sheetInfo: null, axisOrigin: null, lifts: [], balconies: [], planters: [], flues: [], axes: [], arcWalls: [], roofs: [], pools: [], decks: [], pergolas: [], gates: [], extras: [], leaders: [], lamps: [], powerBoxes: [], weakBoxes: [], stairs: [], pillars: [], wallH: {}, entryDoor: null, floors: [newFloor('f1', '1F', SET.defFloorH)], activeFloor: 'f1', byFloor: {} };
     }
 
     /* 完全空白方案：隐藏全部内置房间 / 墙体 / 门窗，家具清零（启动默认与「新建空方案」共用） */
@@ -6186,6 +6242,13 @@
       s.canopies = Array.isArray(s.canopies) ? s.canopies : [];           // 雨棚
       s.north = (s.north && typeof s.north === 'object' && !Array.isArray(s.north)) ? s.north : null;   // 指南针（全局唯一）
       if (s.north) s.north.label = s.north.label === 'zh' ? 'zh' : 'en';   // 罗盘方位字：中文（北/东/南/西）/ 英文（N/E/S/W）
+      if (s.sheetInfo && typeof s.sheetInfo === 'object' && !Array.isArray(s.sheetInfo)
+        && Number.isFinite(+s.sheetInfo.x) && Number.isFinite(+s.sheetInfo.y)) {
+        const def = SHEET_DEF_FIELDS(), f = s.sheetInfo.fields && typeof s.sheetInfo.fields === 'object' && !Array.isArray(s.sheetInfo.fields) ? s.sheetInfo.fields : {};
+        const fields = {}, manual = {}, m0 = s.sheetInfo.manual;
+        SHEET_FIELDS.forEach(([k]) => { fields[k] = f[k] != null ? String(f[k]).slice(0, 200) : def[k]; if (m0 && m0[k] && !SHEET_LOCKED.has(k)) manual[k] = true; });
+        s.sheetInfo = { x: Math.round(+s.sheetInfo.x), y: Math.round(+s.sheetInfo.y), w: Math.max(2000, Math.min(30000, Math.round(+s.sheetInfo.w || 6000))), d: Math.max(1200, Math.min(20000, Math.round(+s.sheetInfo.d || 3000))), fields, manual };
+      } else s.sheetInfo = null;                                              // 图纸信息表（整栋唯一，跨所有楼层显示）
       s.axisOrigin = (s.axisOrigin && typeof s.axisOrigin === 'object' && !Array.isArray(s.axisOrigin)
         && Number.isFinite(+s.axisOrigin.x) && Number.isFinite(+s.axisOrigin.y))
         ? { x: Math.round(+s.axisOrigin.x), y: Math.round(+s.axisOrigin.y), angle: ((Math.round(+s.axisOrigin.angle || 0) % 360) + 360) % 360 }
@@ -6339,6 +6402,12 @@
         if (hit) s.north = hit.north;
       }
       Object.values(s.byFloor).forEach(d => { if (d) delete d.north; });
+      // 图纸信息表整栋共享：旧方案各层可能各存一份，取当前层（或首个非空）并清掉各层副本
+      if (!s.sheetInfo) {
+        const hit = [s.byFloor[s.activeFloor], ...Object.values(s.byFloor)].find(d => d && d.sheetInfo);
+        if (hit) s.sheetInfo = hit.sheetInfo;
+      }
+      Object.values(s.byFloor).forEach(d => { if (d) delete d.sheetInfo; });
       // 旧方案兼容：上层还没有房间划分时，从紧邻下层继承一次（只继承一次，用户之后清空不会再次被覆盖）
       let activeRoomMigrated = false;
       for (let i = 1; i < s.floors.length; i++) {
@@ -6625,7 +6694,11 @@
       'roof.rise': ['起坡高度 (mm)', 'Roof rise (mm)'], 'north.r': ['指南针半径 (mm)', 'Compass radius (mm)']
     };
     const setPresetLabel = (tools, k, zh, en) => tools.forEach(t => { PRESET_LABELS[t + '.' + k] = [zh, en]; });
-    const PRESET_FIELD_OVERRIDE = { 'facStackPark.col': ['列数', 'Stalls', 1, 6, 1] };   // 升降横移车库 col 是车位列数，不是通用柱距（80~6000mm）
+    const PRESET_FIELD_OVERRIDE = {
+      'facStackPark.col': ['列数', 'Stalls', 1, 6, 1],   // 升降横移车库 col 是车位列数，不是通用柱距（80~6000mm）
+      'sheetInfo.w': ['图签宽度 (mm)', 'Title block width (mm)', 2000, 30000, 100],
+      'sheetInfo.d': ['图签高度 (mm)', 'Title block height (mm)', 1200, 20000, 100]
+    };
     const PRESET_HIDE = {};                                            // 某些弹层字段在对象上并不生效或没有对应面板，按工具隐藏
     setPresetLabel(['facAccessStall', 'facEvStall', 'facEntrySign'], 'd', '长度 (mm)', 'Length (mm)');
     setPresetLabel(['facGroundArrow', 'facRoadMark', 'facDrain', 'wtCompactor', 'wtBox', 'facCarWash', 'wtScale', 'wtWash', 'pbox', 'wbox'], 'w', '长度 (mm)', 'Length (mm)');
@@ -6660,7 +6733,8 @@
       roof: () => ({ rise: 1200, overhang: 500, hz: 2800 }), pergola: () => ({ h: 2600, post: 150 }),
       deck: () => ({ thick: 150, z: 0 }), pool: () => ({ depth: 1500, coping: 300 }),
       flue: () => ({ w: 300, d: 300, h: 2800, z: 0 }), pbox: () => ({ w: 600, d: 150, h: 320, z: 1500 }), wbox: () => ({ w: 450, d: 150, h: 260, z: 1500 }),
-      gate: () => ({ h: 1800, ang: 30 }), dim: () => ({ off: 140 }), level: () => ({ z: 0 }), north: () => ({ r: 380 }), text: () => ({ size: 300 })
+      gate: () => ({ h: 1800, ang: 30 }), dim: () => ({ off: 140 }), level: () => ({ z: 0 }), north: () => ({ r: 380 }), text: () => ({ size: 300 }),
+      sheetInfo: () => ({ w: 6000, d: 3000 })
     };
     ['stair', 'stair2', 'stair3', 'stair3s'].forEach(t => CORE_DRAW_DEF[t] = () => ({ w: 1000, len: 4000, rise: 2800, dir: 0 }));
     const clampPreset = (v, min, max, step) => Number.isFinite(+v) ? Math.max(min, Math.min(max, Math.round(+v / step) * step)) : min;
@@ -6733,8 +6807,8 @@
     let view = { x0: 0, y0: 0, s: .06, rot: 0 };
     const undoStack = [], redoStack = [];
 
-    const snap = () => { packActiveFloor(); return JSON.stringify(state); };   // 快照前归档当前层，保证顶层视图与 byFloor 一致（撤销 / 重做反序列化后引用会断开，靠这一步重新对齐）
-    const serializePlan = (pretty) => { packActiveFloor(); return JSON.stringify({ ...state, layers: ui.layers, wallFree: !!ui.wallFree }, null, pretty ? 2 : undefined); };   // 保存 / 导出前统一归档当前层，图层开关与直角/自由模式随方案一起存服务器
+    const snap = () => { packActiveFloor(); syncAutoSheetFields(); return JSON.stringify(state); };   // 快照前归档当前层，保证顶层视图与 byFloor 一致（撤销 / 重做反序列化后引用会断开，靠这一步重新对齐）
+    const serializePlan = (pretty) => { packActiveFloor(); syncAutoSheetFields(); return JSON.stringify({ ...state, layers: ui.layers, wallFree: !!ui.wallFree }, null, pretty ? 2 : undefined); };   // 保存 / 导出前统一归档当前层，图层开关与直角/自由模式随方案一起存服务器
     function commit(before) { undoStack.push(before); if (undoStack.length > (SET.undoLimit || 150)) undoStack.shift(); redoStack.length = 0; window.stateRev++; scheduleAutoSave(); }
     const keepOneUndo = () => { if (undoStack.length > 1) undoStack.splice(0, undoStack.length - 1); };   // 打开 / 导入 / 新建方案时：只保留最近一步撤销（本方案 → 新方案），清掉上一个方案的旧历史
     /* 绘制前设置的基础属性：mutate 前后对比集合，把设置值写到本次新建的对象上（2D 画板 / 3D 绘制共用同一个 mutate） */
@@ -6812,6 +6886,7 @@
       else if (ui.sel?.kind === 'gate' && !(state.gates || []).find(x => x.id === ui.sel.id)) ui.sel = null;
       else if (ui.sel?.kind === 'north' && !state.north) ui.sel = null;
       else if (ui.sel?.kind === 'axisOrigin' && !state.axisOrigin && !(ui.tool === 'draw' && ui.drawTool === 'axisOrigin')) ui.sel = null;
+      else if (ui.sel?.kind === 'sheetInfo' && !state.sheetInfo) ui.sel = null;
       const alive = s => cross(s) ? true                             // 跨层多选不做当前层校验
         : s.kind === 'furn' ? !!state.furniture.find(f => f.id === s.id)
           : s.kind === 'stair' ? !!(state.stairs || []).find(x => x.id === s.id)
@@ -7155,18 +7230,18 @@
       if (!data) { clear(); return; }
 
       const saved = {}; GHOST_2D_KEYS.forEach(k => saved[k] = state[k]);
-      const savedLifts = state.lifts, savedNorth = state.north;   // 电梯 / 指南针是整栋共享（不在 FLOOR_KEYS），借出期间清空，避免幽灵层重复画
+      const savedLifts = state.lifts, savedNorth = state.north, savedSheet = state.sheetInfo;   // 电梯 / 指南针 / 图纸信息表是整栋共享（不在 FLOOR_KEYS），借出期间清空，避免幽灵层重复画
       let s = '';
       try {
         // 临时换入参照层数据，复用当前层的全部 2D 渲染函数，把各组内容借入幽灵层（state 恢复后由 renderAll 的后续调用还原各组）
         GHOST_2D_KEYS.forEach(k => { state[k] = data[k] !== undefined ? data[k] : Array.isArray(saved[k]) ? [] : (k === 'bover' || k === 'roomsExtra' ? {} : saved[k]); });
-        state.lifts = []; state.north = null;
+        state.lifts = []; state.north = null; state.sheetInfo = null;
         renderRooms(); renderFurn(); renderWalls(); renderOpenings(); renderPillars(); renderStairs(); renderNotes();
         const inner = ['gFarea', 'gWells', 'gRooms', 'gFurn', 'gWalls', 'gOpen', 'gPillars', 'gStairs', 'gNotes'].map(id => { const el = $('#' + id); return el ? el.innerHTML : ''; }).join('');
         s = up ? `<g opacity=".28" style="filter:hue-rotate(150deg)">${inner}</g>` : `<g opacity=".3">${inner}</g>`;
       } finally {
         GHOST_2D_KEYS.forEach(k => { state[k] = saved[k]; });
-        state.lifts = savedLifts; state.north = savedNorth;
+        state.lifts = savedLifts; state.north = savedNorth; state.sheetInfo = savedSheet;
         renderRooms();                                           // 房间层在 renderAll 里排在本函数之前，借出后要立刻还原
         const gfa = $('#gFarea'); if (gfa) gfa.innerHTML = '';    // gFarea 由 renderNotes 在后面重画，这里先清空避免借出内容残留
       }
@@ -12093,6 +12168,58 @@
         ${northGlyph(n, n.x, n.y, R, +n.angle || 0, col, northCol, on)}
       </g>`;
     }
+    const SHEET_LAYOUT = [
+      [{ k: 'project', span: 1 }],
+      [{ k: 'title', span: .55 }, { k: 'drawingNo', span: .45 }],
+      [{ label: 'designer', span: .15 }, { k: 'designer', span: .35 }, { label: 'checker', span: .15 }, { k: 'checker', span: .35 }],
+      [{ label: 'reviewer', span: .15 }, { k: 'reviewer', span: .35 }, { label: 'approver', span: .15 }, { k: 'approver', span: .35 }],
+      [{ label: 'scale', span: .15 }, { k: 'scale', span: .35 }, { label: 'date', span: .15 }, { k: 'date', span: .35 }],
+      [{ label: 'stage', span: .15 }, { k: 'stage', span: .35 }, { label: 'revision', span: .15 }, { k: 'revision', span: .35 }],
+      [{ label: 'unit', span: .15 }, { k: 'unit', span: .35 }, { label: 'sheetNo', span: .15 }, { k: 'sheetNo', span: .35 }],
+      [{ k: 'remark', span: 1 }]
+    ];
+    const SHEET_ROW_H = [0.15, 0.15, 0.12, 0.12, 0.12, 0.12, 0.12, 0.10];
+    function sheetLabel(key) { const f = SHEET_FIELDS.find(x => x[0] === key); return f ? tr(f[1], f[2]) : ''; }
+    function renderSheetInfo2() {                                 // 图纸信息表：整栋共享、跨所有楼层显示的 CAD 图签；双击字段可直接输入
+      const o = state.sheetInfo; if (!o) return '';
+      const on = ui.sel?.kind === 'sheetInfo';
+      const C = on ? selColor : '#2f5d62', k = 1 / view.s;
+      const w = Math.max(2000, +o.w || 6000), d = Math.max(1200, +o.d || 3000);
+      const x0 = o.x - w / 2, y0 = o.y - d / 2, pad = 60;
+      const fs = Math.max(110, Math.min(240, w / 34)), lfs = Math.max(90, Math.min(180, w / 45));
+      const fields = sheetFieldValues(o);
+      let s = `<g data-sheetinfo="1" style="cursor:move">
+        <rect x="${x0 - 20 * k}" y="${y0 - 20 * k}" width="${w + 40 * k}" height="${d + 40 * k}" fill="transparent"/>
+        <rect x="${x0}" y="${y0}" width="${w}" height="${d}" fill="#fffdf9" fill-opacity=".96" stroke="${C}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+      let y = y0;
+      SHEET_LAYOUT.forEach((cells, ri) => {
+        const h = d * SHEET_ROW_H[ri];
+        let x = x0;
+        cells.forEach(c => {
+          const cw = w * c.span, cy = y + h / 2;
+          s += `<rect x="${x}" y="${y}" width="${cw}" height="${h}" fill="none" stroke="${C}" stroke-width="0.8" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+          const fk = c.k || c.label, lbl = sheetLabel(fk);
+          if (c.k && (ri === 0 || ri === 1)) {
+            s += `<text x="${x + pad}" y="${cy + fs * .36}" font-size="${fs}" fill="${C}" font-weight="${ri === 0 ? 700 : 600}" pointer-events="none">${esc(lbl)}：${esc(fields[c.k] || '')}</text>`;
+          } else if (c.k) {
+            s += `<text x="${x + pad}" y="${cy + lfs * .35}" font-size="${lfs}" fill="#2b2824" pointer-events="none">${esc(fields[c.k] || '')}</text>`;
+          } else {
+            s += `<text x="${x + pad}" y="${cy + lfs * .35}" font-size="${lfs}" fill="${C}" font-weight="600" pointer-events="none">${esc(lbl)}</text>`;
+          }
+          s += SHEET_LOCKED.has(fk)
+            ? `<rect x="${x}" y="${y}" width="${cw}" height="${h}" fill="transparent"><title>${tr('自动生成，不可修改', 'Auto-generated, read-only')}</title></rect>`
+            : `<rect data-sheetfield="${fk}" x="${x}" y="${y}" width="${cw}" height="${h}" fill="transparent"><title>${tr('双击输入', 'Double-click to edit')}${esc(lbl)}</title></rect>`;
+          x += cw;
+        });
+        y += h;
+      });
+      return s + '</g>';
+    }
+    function refreshSheetInfo2() {                                // 仅替换图签节点，用于方案名 / 比例等自动字段变化时局部刷新
+      try { if (!state?.sheetInfo || ui?.layers?.notes === false) return; } catch (e) { return; }
+      const old = document.querySelector('#gNotes [data-sheetinfo]');
+      if (old) old.outerHTML = renderSheetInfo2();
+    }
     window.renderNorth3D = function (fx, fz) {                    // 3D 视图指南针：由相机水平朝向算出北方在屏幕上的方向，方位字仍保持正向
       const el = $('#north3d'); if (!el) return;
       if (!state.north || !is3D()) { el.hidden = true; return; }
@@ -12120,8 +12247,8 @@
         <text x="${n.x}" y="${n.y + fs * .36}" font-size="${fs}" text-anchor="middle" fill="#2b2824" font-weight="600"
         stroke="#fbf9f4" stroke-width="${fs * .16}" paint-order="stroke" pointer-events="none">${esc(n.text)}</text></g>`;
       }).join('') : '') + (ann ? renderDims2() : '') + renderRails2() + renderBeams2() + (ann ? renderLevels2() : '') + renderSlabs2() + renderParapets2() + renderCanopies2()
-        + renderGates2() + renderOutdoor2() + renderExtras2(false) + (ann ? renderLeaders2() : '') + renderAxesNet2() + renderBalconies2() + renderPlanters2() + renderFlues2() + (ann ? renderNorth2() : '') + renderPending2();
-      updateNoteEditorPos();
+        + renderGates2() + renderOutdoor2() + renderExtras2(false) + (ann ? renderLeaders2() : '') + renderAxesNet2() + renderBalconies2() + renderPlanters2() + renderFlues2() + (ann ? renderNorth2() : '') + (ann ? renderSheetInfo2() : '') + renderPending2();
+      updateNoteEditorPos(); updateSheetEditorPos();
     }
     /* ---------- 旋转：选中对象 → 显示双环 gizmo → 按住拖拽 / 松手保持 ---------- */
     const ROT_LINEAR = { rail: 'rails', beam: 'beams', parapet: 'parapets', canopy: 'canopies', dim: 'dims' };
@@ -12409,6 +12536,16 @@
         [[hx, hy], [vx, vy]].forEach(([x, y]) => {
           s += `<circle data-handle="axisOriginRot" cx="${x}" cy="${y}" r="${hit}" fill="transparent"/>
             <circle data-handle="axisOriginRot" cx="${x}" cy="${y}" r="${6 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动旋转坐标轴（Shift 自由角度）', 'Drag to rotate the axes (Shift for free angle)')}</title></circle>`;
+        });
+      }
+      if (ui.sel?.kind === 'sheetInfo' && state.sheetInfo) {      // 图纸信息表：橙色虚线选框 + 四角方块手柄（对角固定缩放）
+        const o = state.sheetInfo, A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`;
+        const hs = COARSE ? 1.7 : 1, hit = (COARSE ? 26 : 13) * k;
+        const x0 = o.x - o.w / 2, y0 = o.y - o.d / 2, x1 = x0 + o.w, y1 = y0 + o.d;
+        s += `<rect x="${x0}" y="${y0}" width="${o.w}" height="${o.d}" fill="${selColor}" fill-opacity=".05" ${A} stroke-width="1.6" stroke-dasharray="6 3" pointer-events="none"/>`;
+        [['nw', x0, y0], ['ne', x1, y0], ['sw', x0, y1], ['se', x1, y1]].forEach(([corner, hx, hy]) => {
+          s += `<rect data-handle="sheetCorner" data-corner="${corner}" x="${hx - hit}" y="${hy - hit}" width="${hit * 2}" height="${hit * 2}" fill="transparent"/>
+          <rect data-handle="sheetCorner" data-corner="${corner}" x="${hx - 6 * hs * k}" y="${hy - 6 * hs * k}" width="${12 * hs * k}" height="${12 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整信息表大小（对角固定）', 'Drag to resize title block (opposite corner fixed)')}</title></rect>`;
         });
       }
       if (ui.sel?.kind === 'furn') {
@@ -13784,6 +13921,7 @@
       if (ui.sel?.kind === 'lift') { const l = (state.lifts || []).find(x => x.id === ui.sel.id); if (l) { p.innerHTML = liftPanel(l); bindLiftPanel(l.id); return; } }
       if (BOX_ARR[ui.sel?.kind]) { const b = (state[BOX_ARR[ui.sel.kind]] || []).find(x => x.id === ui.sel.id); if (b) { p.innerHTML = boxPanel(ui.sel.kind, b); bindBoxPanel(ui.sel.kind, b.id); return; } }
       if (ui.sel?.kind === 'north' && state.north) { p.innerHTML = northPanel(state.north); bindNorthPanel(); return; }
+      if (ui.sel?.kind === 'sheetInfo' && state.sheetInfo) { p.innerHTML = sheetInfoPanel(state.sheetInfo); bindSheetInfoPanel(); return; }
       if (ui.sel?.kind === 'axisOrigin') { p.innerHTML = axisOriginPanel(axisDatum()); bindAxisOriginPanel(); return; }
       if (ui.sel?.kind === 'slab') { const s = (state.slabs || []).find(x => x.id === ui.sel.id); if (s) { p.innerHTML = slabPanel(s); bindSlabPanel(s.id); return; } }
       if (ui.sel?.kind === 'parapet') { const q = (state.parapets || []).find(x => x.id === ui.sel.id); if (q) { p.innerHTML = parapetPanel(q); bindParapetPanel(q.id); return; } }
@@ -15140,6 +15278,41 @@
       $('#back').onclick = () => { ui.sel = null; renderSel(); renderPanel(); };
     }
 
+    function sheetInfoPanel(o) {
+      const f = sheetFieldValues(o), manual = o.manual || {};
+      return `<section><h3>${tr('图纸信息表', 'Title block')}</h3>
+    <div class="form">
+      <label>X (mm)<input type="number" id="siX" value="${Math.round(o.x)}" step="10"></label>
+      <label>Y (mm)<input type="number" id="siY" value="${Math.round(o.y)}" step="10"></label>
+      <label>${tr('宽 (mm)', 'Width (mm)')}<input type="number" id="siW" value="${Math.round(o.w)}" min="2000" step="100"></label>
+      <label>${tr('深 (mm)', 'Depth (mm)')}<input type="number" id="siD" value="${Math.round(o.d)}" min="1200" step="100"></label>
+    </div>
+    <div class="muted" style="margin:10px 0 6px">${tr('图纸信息（标 * 为手动填写）', 'Drawing information (* = manually edited)')}</div>
+    <div class="form">
+      ${SHEET_FIELDS.map(([k, zh, en]) => `<label>${tr(zh, en)}${SHEET_LOCKED.has(k) ? ` (${tr('自动', 'Auto')})` : manual[k] ? ' *' : ''}<input type="text" id="si_${k}" maxlength="200" value="${esc(f[k] || '')}"${SHEET_LOCKED.has(k) ? ' disabled' : ''}></label>`).join('')}
+    </div>
+    <div class="muted" style="margin-top:8px">${tr('图纸名称、图号与页码按当前楼层自动生成、只读不可修改；工程名称、比例、日期、版本、阶段、单位自动读取方案名 / 视图比例并实时同步，手改某字段后不再自动覆盖，点「恢复自动填入」可交回自动。图纸信息表整栋唯一、跨所有楼层显示，双击表格可编辑字段可直接输入，打印每层自动带上。', 'Drawing title, drawing no. and sheet no. are auto-generated from the active floor and read-only; project, scale, date, revision, stage and unit are auto-filled and stay in sync. Editing a field pins it manually; click "Restore auto-fill" to hand fields back. One title block per building across all floors, double-click other table fields to type, included on every printed sheet.')}</div>
+    <div class="actions"><button class="btn" id="siAuto">${tr('恢复自动填入', 'Restore auto-fill')}</button><button class="btn danger" id="aDel">${tr('删除', 'Delete')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
+    }
+    function bindSheetInfoPanel() {
+      const num = (id, fn) => {
+        const el = $('#' + id); if (!el) return;
+        el.onchange = e => { const v = parseFloat(e.target.value); if (isNaN(v)) return; mutate(() => { if (state.sheetInfo) fn(state.sheetInfo, Math.round(v)); }); };
+      };
+      num('siX', (o, v) => o.x = v);
+      num('siY', (o, v) => o.y = v);
+      num('siW', (o, v) => o.w = Math.max(2000, Math.min(30000, v)));
+      num('siD', (o, v) => o.d = Math.max(1200, Math.min(20000, v)));
+      SHEET_FIELDS.forEach(([k]) => {
+        if (SHEET_LOCKED.has(k)) return;
+        const el = $('#si_' + k); if (!el) return;
+        el.onchange = e => { const v = e.target.value.slice(0, 200); mutate(() => { if (state.sheetInfo) { state.sheetInfo.fields[k] = v; (state.sheetInfo.manual || (state.sheetInfo.manual = {}))[k] = true; } }); };
+      });
+      $('#siAuto').onclick = () => { mutate(() => { if (state.sheetInfo) { state.sheetInfo.manual = {}; syncAutoSheetFields(); } }); toast(tr('已恢复自动填入', 'Auto-fill restored')); };
+      $('#aDel').onclick = () => { ui.sel = { kind: 'sheetInfo', id: 'sheetInfo' }; deleteSel(); };
+      $('#back').onclick = () => { ui.sel = null; renderSel(); renderPanel(); };
+    }
+
     function multiPanel() {
       const rows = ui.multi.map(s => {
         let label, kind;
@@ -15177,7 +15350,7 @@
         }
         else {
           const M = {
-            note: ['文字标注', 'Note'], dim: ['尺寸标注', 'Dimension'], rail: ['栏杆', 'Railing'], beam: ['梁', 'Beam'],
+            note: ['文字标注', 'Note'], sheetInfo: ['图纸信息表', 'Title block'], dim: ['尺寸标注', 'Dimension'], rail: ['栏杆', 'Railing'], beam: ['梁', 'Beam'],
             level: ['标高', 'Level'], slab: ['楼板 / 挑板', 'Slab'], parapet: ['女儿墙 / 矮墙', 'Parapet'], canopy: ['雨棚', 'Canopy'],
             balcony: ['阳台', 'Balcony'], planter: ['花坛', 'Planter'], flue: ['烟道', 'Flue'], lift: ['电梯', 'Lift'],
             pbox: BOX_NAME.pbox, wbox: BOX_NAME.wbox,
@@ -16735,6 +16908,10 @@
         const r = Math.max(180, +n.r || 380) * 1.5;                 // 覆盖罗盘外圈与方位字
         return [n.x - r, n.y - r, n.x + r, n.y + r];
       }
+      if (it.kind === 'sheetInfo') {
+        const o = state.sheetInfo; if (!o) return null;
+        return [o.x - o.w / 2, o.y - o.d / 2, o.x + o.w / 2, o.y + o.d / 2];
+      }
       if (it.kind === 'furn') {
         const f = getF(it.id, it.floor); if (!f) return null;
         const { hw, hh } = aabb(f); return [f.cx - hw, f.cy - hh, f.cx + hw, f.cy + hh];
@@ -16847,6 +17024,7 @@
       state.walls.forEach(w => { const it = { kind: 'wall', id: 'CW' + w.id }; if (hit(it)) out.push(it); });
       WALLS.forEach((_, i) => { const id = 'w' + i; if (state.deletedWalls.includes(id) || state.demolished.includes(id)) return; const it = { kind: 'wall', id }; if (hit(it)) out.push(it); });
       const add = (kind, arr) => (arr || []).forEach(o => { const it = { kind, id: o.id }; if (hit(it)) out.push(it); });
+      if (state.sheetInfo && hit({ kind: 'sheetInfo', id: 'sheetInfo' })) out.push({ kind: 'sheetInfo', id: 'sheetInfo' });
       add('note', state.notes); add('dim', state.dims); add('rail', state.rails); add('beam', state.beams);
       add('level', state.levels); add('slab', state.slabs); add('parapet', state.parapets); add('canopy', state.canopies);
       add('balcony', state.balconies); add('planter', state.planters); add('flue', state.flues); add('lift', state.lifts);
@@ -16867,7 +17045,7 @@
       return out;
     }
     const MULTI_ATTR = [['fid', 'furn'], ['stair', 'stair'], ['pillar', 'pillar'], ['room', 'room'], ['wall', 'wall'], ['open', 'open'], ['bopen', 'bopen'],
-    ['note', 'note'], ['dim', 'dim'], ['rail', 'rail'], ['beam', 'beam'], ['level', 'level'], ['slab', 'slab'],
+    ['note', 'note'], ['sheetinfo', 'sheetInfo'], ['dim', 'dim'], ['rail', 'rail'], ['beam', 'beam'], ['level', 'level'], ['slab', 'slab'],
     ['parapet', 'parapet'], ['canopy', 'canopy'], ['balcony', 'balcony'], ['planter', 'planter'], ['flue', 'flue'],
     ['lift', 'lift'], ['gate', 'gate'], ['arcwall', 'arcwall'], ['axgrid', 'axgrid'], ['lamp', 'lamp'],
     ['pbox', 'pbox'], ['wbox', 'wbox'],
@@ -16879,7 +17057,8 @@
       const d = el.dataset;
       for (const [k, kind] of MULTI_ATTR) {
         if (!d[k]) continue;
-        return ui.multi.some(s => s.kind === kind && s.id === d[k]) ? { kind, id: d[k] } : null;
+        const id = kind === 'sheetInfo' ? 'sheetInfo' : d[k];
+        return ui.multi.some(s => s.kind === kind && s.id === id) ? { kind, id } : null;
       }
       return null;
     }
@@ -16915,6 +17094,7 @@
       const LIN = { dim: 'dims', rail: 'rails', beam: 'beams', parapet: 'parapets', canopy: 'canopies', gate: 'gates', arcwall: 'arcWalls' };
       const BOX = { note: 'notes', level: 'levels', slab: 'slabs', balcony: 'balconies', planter: 'planters', flue: 'flues', lift: 'lifts', axgrid: 'axes', lamp: 'lamps', ...BOX_ARR };
       return sels.map(s => {
+        if (s.kind === 'sheetInfo') return state.sheetInfo ? { ...s, x: state.sheetInfo.x, y: state.sheetInfo.y } : null;
         if (s.kind === 'furn') { const f = getF(s.id); return f && { ...s, cx: f.cx, cy: f.cy }; }
         if (s.kind === 'stair') { const s0 = getS(s.id); return s0 && { ...s, x: s0.x, y: s0.y }; }
         if (s.kind === 'wall') { const w = getW(s.id); return w && { ...s, a0: [...w.a], b0: [...w.b] }; }
@@ -16970,6 +17150,9 @@
           const o = (state.extras || []).find(x => x.id === it.id);
           if (o) { if (it.a0 && it.b0) { o.a = [it.a0[0] + dx, it.a0[1] + dy]; o.b = [it.b0[0] + dx, it.b0[1] + dy]; if (it.pts0) o.pts = it.pts0.map(p => [p[0] + dx, p[1] + dy]); } else { o.x = it.x + dx; o.y = it.y + dy; } stickDrainpipe(o); if (DP_LINK_TARGETS[o.type]) o.linkId = dpAutoLink(o.type, o.x, o.y); }
         }
+        else if (it.kind === 'sheetInfo') {                   // 图纸信息表：整栋共享对象，不走数组查找
+          if (state.sheetInfo) { state.sheetInfo.x = it.x + dx; state.sheetInfo.y = it.y + dy; }
+        }
         else if (it.a0 && it.b0) {                            // 线状构件：尺寸 / 栏杆 / 梁 / 矮墙 / 雨棚 / 院门 / 弧形墙
           const key = { dim: 'dims', rail: 'rails', beam: 'beams', parapet: 'parapets', canopy: 'canopies', gate: 'gates', arcwall: 'arcWalls' }[it.kind];
           const o = (state[key] || []).find(x => x.id === it.id);
@@ -17010,6 +17193,7 @@
           (state.pillars || []).map(c => ({ kind: 'pillar', id: c.id })),
           state.walls.map(w => ({ kind: 'wall', id: 'CW' + w.id })));
       const addAll = (kind, arr) => (arr || []).forEach(o => all.push({ kind, id: o.id }));
+      if (state.sheetInfo) all.push({ kind: 'sheetInfo', id: 'sheetInfo' });
       addAll('note', state.notes); addAll('dim', state.dims); addAll('rail', state.rails); addAll('beam', state.beams);
       addAll('level', state.levels); addAll('slab', state.slabs); addAll('parapet', state.parapets); addAll('canopy', state.canopies);
       addAll('balcony', state.balconies); addAll('planter', state.planters); addAll('flue', state.flues); addAll('lift', state.lifts);
@@ -17027,7 +17211,7 @@
     function deleteSel() {
       if (ui.multi.length === 1 && !ui.sel) { ui.sel = ui.multi[0]; ui.multi = []; }
       if (ui.multi.length > 1) {                                    // 多选：一次删掉
-        const n = ui.multi.length;
+        const n = ui.multi.length, hasSheet = ui.multi.some(s => s.kind === 'sheetInfo');
         const fids = new Set(ui.multi.filter(s => s.kind === 'furn').map(s => s.id));
         const sids = new Set(ui.multi.filter(s => s.kind === 'stair').map(s => s.id));
         const pids = new Set(ui.multi.filter(s => s.kind === 'pillar').map(s => s.id));
@@ -17045,6 +17229,7 @@
         const oids = new Set(ui.multi.filter(s => s.kind === 'open').map(s => s.id));
         ui.sel = null; ui.multi = [];
         mutate(() => {
+          if (hasSheet) state.sheetInfo = null;
           state.furniture = state.furniture.filter(f => !fids.has(f.id));
           state.stairs = (state.stairs || []).filter(x => !sids.has(x.id));
           state.pillars = (state.pillars || []).filter(x => !pids.has(x.id));
@@ -17121,6 +17306,7 @@
         toast(tr(`已删除${l && l.sym === 'section' ? '剖切符号' : '引线标注'} · Ctrl+Z 可撤销`, 'Deleted · Ctrl+Z to undo'));
       }
       else if (ui.sel?.kind === 'north') { ui.sel = null; mutate(() => state.north = null); toast(tr('已删除指南针 · Ctrl+Z 可撤销', 'Compass deleted · Ctrl+Z to undo')); }
+      else if (ui.sel?.kind === 'sheetInfo') { ui.sel = null; mutate(() => state.sheetInfo = null); cancelSheetEditor(); toast(tr('已删除图纸信息表 · Ctrl+Z 可撤销', 'Title block deleted · Ctrl+Z to undo')); }
       else if (ui.sel?.kind === 'axisOrigin') { ui.sel = null; mutate(() => state.axisOrigin = null); fitDatumView(); toast(tr('已删除自定义坐标基准线，恢复自动定位 · Ctrl+Z 可撤销', 'Custom datum axes removed, back to auto · Ctrl+Z to undo')); }
       else if (ui.sel?.kind === 'room') {
         const id = ui.sel.id; ui.sel = null;
@@ -17165,6 +17351,7 @@
         }
         return true;
       }
+      if (kind === 'sheetInfo') { if (!state.sheetInfo) return false; mutate(() => { state.sheetInfo.x += dx; state.sheetInfo.y += dy; }); return true; }
       const arr = state[NUDGE_ARRS[kind]];
       const o = arr && arr.find(x => String(x.id) === String(id)); if (!o) return false;
       mutate(() => {
@@ -17320,6 +17507,7 @@
       let wallSkipped = 0, openSkipped = 0;
       mutate(() => {
         items.forEach(s => {
+          if (s.kind === 'sheetInfo') return;                   // 图纸信息表整栋唯一，不复制
           if (s.kind === 'furn') { const f = getF(s.id); if (!f) return; const n = { ...f, id: uid(), cx: f.cx + 200, cy: f.cy + 200 }; state.furniture.push(n); added.push({ kind: 'furn', id: n.id }); }
           else if (s.kind === 'stair') { const s0 = getS(s.id); if (!s0) return; const n = { ...s0, id: uid(), x: s0.x + 200, y: s0.y + 200 }; state.stairs.push(n); added.push({ kind: 'stair', id: n.id }); }
           else if (s.kind === 'wall' && isBuiltinWall(s.id)) {   // 原始墙复制后升级为可编辑的自画墙
@@ -17521,6 +17709,8 @@
       $('#sbBar').style.width = nice * view.s + 'px';
       $('#sbText').textContent = nice >= 1000 ? `${nice / 1000} m` : `${nice} mm`;
       renderSel(); renderMeasure(); renderAxes();                   // 缩放 / 旋转后按新的 px 比例重画基准轴刻度
+      refreshSheetInfo2();                                        // 图签自动比例随缩放实时刷新
+      updateSheetEditorPos();
     }
     const rotRad = () => (view.rot || 0) * Math.PI / 180;
     // 当前方案实际内容的包围盒 [x0,y0,x1,y1]（世界 mm）；固定 BOUNDS 只框住内置默认方案，自画方案会偏出屏幕，故按真实内容算
@@ -17686,6 +17876,66 @@
       const ed = $('#noteEditor');
       if (!ed.contains(e.target)) commitNoteEditor();
     }, true);
+
+    /* ======================= 图纸信息表字段内联编辑 ======================= */
+    let sheetEditKey = null;
+    function startSheetEditor(key) {
+      const o = state.sheetInfo; if (!o || SHEET_LOCKED.has(key)) return;
+      sheetEditKey = key;
+      const ed = $('#sheetInfoEditor'), input = $('#sheetInfoEditorInput');
+      input.value = o.fields?.[key] || '';
+      ed.style.display = 'block';
+      updateSheetEditorPos();
+      requestAnimationFrame(() => { input.focus(); input.select(); });
+    }
+    function updateSheetEditorPos() {
+      if (!sheetEditKey) return;
+      const o = state.sheetInfo;
+      if (!o || !ui.layers.notes) { cancelSheetEditor(); return; }
+      const ed = $('#sheetInfoEditor'); if (!ed) return;
+      const w = Math.max(2000, +o.w || 6000), d = Math.max(1200, +o.d || 3000);
+      let cy = o.y - d / 2, rx = 0, rw = 0, rh = 0;
+      for (let ri = 0; ri < SHEET_LAYOUT.length; ri++) {
+        const h = d * SHEET_ROW_H[ri];
+        let cx = o.x - w / 2;
+        for (const c of SHEET_LAYOUT[ri]) {
+          const cw = w * c.span;
+          if ((c.k || c.label) === sheetEditKey) { rx = cx + cw * .55; rw = cw; rh = h; }
+          cx += cw;
+        }
+        if (rw) { cy += h / 2; break; }
+        cy += h;
+      }
+      if (!rw) { cancelSheetEditor(); return; }
+      const pos = noteScreenPos(rx, cy);
+      ed.style.left = Math.max(4, pos.x - Math.min(rw * view.s / 2, 80)) + 'px';
+      ed.style.top = Math.max(4, pos.y - Math.max(10, rh * view.s / 2)) + 'px';
+    }
+    function commitSheetEditor() {
+      if (!sheetEditKey || SHEET_LOCKED.has(sheetEditKey)) return;
+      const key = sheetEditKey, v = $('#sheetInfoEditorInput').value.slice(0, 200);
+      sheetEditKey = null;
+      $('#sheetInfoEditor').style.display = 'none';
+      if (state.sheetInfo) mutate(() => { state.sheetInfo.fields[key] = v; (state.sheetInfo.manual || (state.sheetInfo.manual = {}))[key] = true; });
+    }
+    function cancelSheetEditor() {
+      sheetEditKey = null;
+      const ed = $('#sheetInfoEditor'); if (ed) ed.style.display = 'none';
+    }
+    $('#sheetInfoEditorInput')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); commitSheetEditor(); }
+      else if (e.key === 'Escape') { e.preventDefault(); cancelSheetEditor(); }
+    });
+    document.addEventListener('pointerdown', e => {
+      if (!sheetEditKey) return;
+      const ed = $('#sheetInfoEditor');
+      if (!ed.contains(e.target)) commitSheetEditor();
+    }, true);
+    svg.addEventListener('dblclick', e => {
+      if (ui.tool !== 'draw' || ui.sel?.kind !== 'sheetInfo' || !state.sheetInfo) return;
+      const f = e.target.closest && e.target.closest('[data-sheetfield]');
+      if (f && f.dataset.sheetfield) startSheetEditor(f.dataset.sheetfield);
+    });
 
     /* ======================= 吸附 ======================= */
     const grid = () => 10;
@@ -18905,6 +19155,15 @@
           toast(tr('已放置指南针 · 拖动可移动，朝向角度在右侧改', 'Compass placed · drag to move, set the angle in the panel'));
           renderNotes(); return;
         }
+        if (ui.drawTool === 'sheetInfo') {                           // 图纸信息表：点击放置 / 移动（整栋唯一、跨所有楼层）
+          const q = snapPoint(p, e.shiftKey);
+          const x = Math.round(q.x / 10) * 10, y = Math.round(q.y / 10) * 10;
+          if (state.sheetInfo) mutate(() => { state.sheetInfo.x = x; state.sheetInfo.y = y; });
+          else mutate(() => state.sheetInfo = makeSheetInfo(x, y));
+          setSubTool('select'); select({ kind: 'sheetInfo', id: 'sheetInfo' });
+          toast(tr('已放置图纸信息表 · 双击表格字段可直接输入，四角可拖大小，移动工具可整体拖动，右侧可改全部信息', 'Title block placed · double-click a field to type, drag corners to resize, use Move to reposition, edit all fields in the panel'));
+          renderNotes(); return;
+        }
         if (ui.drawTool === 'axisOrigin') {                           // 坐标轴：点击设置坐标基准轴原点（全局唯一），可拖动 / 旋转
           const q = snapPoint(p, e.shiftKey);
           const x = Math.round(q.x / 10) * 10, y = Math.round(q.y / 10) * 10;
@@ -19490,6 +19749,9 @@
       } else if (h && ['roof', 'pergola', 'deck', 'pool'].includes(ui.sel?.kind) && h.dataset.handle === 'outCorner') {
         const it = outArr(ui.sel.kind).find(x => x.id === ui.sel.id);
         if (it) drag = { kind: 'outCorner', objKind: ui.sel.kind, id: ui.sel.id, corner: h.dataset.corner, x0: it.x, y0: it.y, w0: it.w, d0: it.d, px: p.x, py: p.y, sx: e.clientX, sy: e.clientY, before: snap(), moved: false };
+      } else if (edit && h && ui.sel?.kind === 'sheetInfo' && h.dataset.handle === 'sheetCorner' && state.sheetInfo) {
+        const o = state.sheetInfo;
+        drag = { kind: 'sheetCorner', corner: h.dataset.corner, x0: o.x, y0: o.y, w0: o.w, d0: o.d, px: p.x, py: p.y, sx: e.clientX, sy: e.clientY, before: snap(), moved: false };
       } else if (edit && multiHit(t)) {                             // 多选状态下按住其中任一对象 → 整体拖动
         drag = { kind: 'multiMove', sx: e.clientX, sy: e.clientY, px: p.x, py: p.y, before: snap(), moved: false, items: startMultiDrag() };
       } else if (edit && t.closest('[data-note]')) {
@@ -19520,6 +19782,11 @@
         if (state.north) {
           selectCtrl({ kind: 'north' }, e);
           drag = { kind: 'northMove', sx: e.clientX, sy: e.clientY, px: p.x, py: p.y, x0: state.north.x, y0: state.north.y, before: snap(), moved: false };
+        }
+      } else if (edit && t.closest('[data-sheetinfo]')) {
+        if (state.sheetInfo) {
+          selectCtrl({ kind: 'sheetInfo', id: 'sheetInfo' }, e);
+          drag = { kind: 'sheetInfoMove', sx: e.clientX, sy: e.clientY, px: p.x, py: p.y, x0: state.sheetInfo.x, y0: state.sheetInfo.y, before: snap(), moved: false };
         }
       } else if (edit && t.closest('[data-slab]')) {
         const id = t.closest('[data-slab]').dataset.slab, s0 = (state.slabs || []).find(x => x.id === id);
@@ -19941,6 +20208,34 @@
         drag.moved = true;
         state.north.x = drag.x0 + Math.round((p.x - drag.px) / 10) * 10;
         state.north.y = drag.y0 + Math.round((p.y - drag.py) / 10) * 10;
+        renderNotes(); renderSel(); return;
+      }
+      if (drag.kind === 'sheetInfoMove') {                     // 图纸信息表：整体拖动，图纸位置不变
+        if (!drag.moved && !far) return;
+        drag.moved = true;
+        state.sheetInfo.x = drag.x0 + Math.round((p.x - drag.px) / 10) * 10;
+        state.sheetInfo.y = drag.y0 + Math.round((p.y - drag.py) / 10) * 10;
+        renderNotes(); renderSel(); return;
+      }
+      if (drag.kind === 'sheetCorner') {                       // 图纸信息表：四角手柄缩放（对角固定、设置最小尺寸）
+        if (!drag.moved && !far) return;
+        drag.moved = true;
+        const MINW = 2000, MIND = 1200, c = drag.corner;
+        const q = axisLock({
+          x: drag.x0 + (c.includes('e') ? drag.w0 / 2 : -drag.w0 / 2),
+          y: drag.y0 + (c.includes('s') ? drag.d0 / 2 : -drag.d0 / 2)
+        }, p, e.shiftKey);
+        let x0 = drag.x0 - drag.w0 / 2, y0 = drag.y0 - drag.d0 / 2, x1 = drag.x0 + drag.w0 / 2, y1 = drag.y0 + drag.d0 / 2;
+        if (c.includes('w')) x0 = q.x;
+        if (c.includes('e')) x1 = q.x;
+        if (c.includes('n')) y0 = q.y;
+        if (c.includes('s')) y1 = q.y;
+        if (x1 - x0 < MINW) { if (c.includes('w')) x0 = x1 - MINW; else x1 = x0 + MINW; }
+        if (y1 - y0 < MIND) { if (c.includes('n')) y0 = y1 - MIND; else y1 = y0 + MIND; }
+        state.sheetInfo.w = Math.round((x1 - x0) / 10) * 10;
+        state.sheetInfo.d = Math.round((y1 - y0) / 10) * 10;
+        state.sheetInfo.x = Math.round((x0 + x1) / 2 / 10) * 10;
+        state.sheetInfo.y = Math.round((y0 + y1) / 2 / 10) * 10;
         renderNotes(); renderSel(); return;
       }
       if (drag.kind === 'axisOriginMove') {                    // 坐标基准线：拖动原点只移动坐标轴，图纸位置不变
@@ -20973,6 +21268,7 @@
       if (dt === 'parapet') toast(tr('女儿墙：点起点，再点终点；厚 / 高 / 底标高在右侧改', 'Parapet: click start, then end. Edit thickness / height / elevation in the panel'));
       if (dt === 'canopy') toast(tr('雨棚：点击墙上的位置放置，朝点击的一侧挑出；长度 / 挑出 / 厚度 / 底标高在右侧改', 'Canopy: click a position on a wall; it projects to the clicked side. Edit length / projection / thickness / elevation in the panel'));
       if (dt === 'north') toast(tr('指南针：点击放置 / 移动，朝向角度在右侧改', 'Compass: click to place / move; set the angle in the panel'));
+      if (dt === 'sheetInfo') toast(tr('图纸信息表：点击图纸放置或移动；图纸名称 / 图号 / 页码按楼层自动生成只读，其余自动填入或双击修改，跨所有楼层显示', 'Title block: click to place or move; drawing title / no. / sheet no. are auto-generated and read-only, other fields auto-filled or double-click to edit, shown on every floor'));
       if (dt === 'axisOrigin') toast(tr('坐标轴：点击图纸设置原点与 X 轴方向，拖动原点 / X、Y 轴圆点或右侧精确输入；调整时图纸位置不变，打开图纸时按基准摆正', 'Datum axes: click to set the origin and X direction, drag the handles or edit exact values; the drawing stays put while adjusting, and plans open aligned to the datum'));
       if (dt === 'lift') toast(tr('电梯：点位置放置；3D 里进门后按门旁面板选层 / 开关门，电梯外部靠建筑工具「电梯门」门洞上的呼叫按钮呼梯，宽 / 深 / 停靠高度 / 门宽 / 门高 / 门位置 / 开门方向在右侧改', 'Elevator: click to place; inside the car use the panel beside the door to pick floors or open/close, and call it from the elevator door opening placed with the Building tools'));
       if (dt === 'balcony') toast(tr('阳台：点击墙上的位置放置（自动贴墙，靠墙边不做栏板）；厚度 / 栏板高 / 样式与栏板边在右侧改', 'Balcony: click a position on a wall (it snaps to the wall; the wall side has no parapet). Edit slab / parapet / sides in the panel'));
@@ -21082,7 +21378,7 @@
         scheduleAutoSave();                                                // 图层改动随方案自动保存到服务器
         if (k === 'dims') $('#gDims').setAttribute('display', ui.layers.dims ? 'inline' : 'none');
         else if (k !== 'wallSnap') {
-          if (k === 'notes' && !ui.layers.notes && ui.sel && ['note', 'dim', 'level', 'leader', 'north'].includes(ui.sel.kind)) { ui.sel = null; const ne = $('#noteEditor'); if (ne) ne.style.display = 'none'; }   // 隐藏标注层时取消标注类选中，避免残留选中框 / 编辑框
+          if (k === 'notes' && !ui.layers.notes && ui.sel && ['note', 'dim', 'level', 'leader', 'north', 'sheetInfo'].includes(ui.sel.kind)) { ui.sel = null; const ne = $('#noteEditor'); if (ne) ne.style.display = 'none'; cancelSheetEditor(); }   // 隐藏标注层时取消标注类选中，避免残留选中框 / 编辑框
           renderAll();
         }
         if (k === 'ghost') toast(tr(ui.layers.ghost ? '下层参照：开' : '下层参照：关', ui.layers.ghost ? 'Below reference: on' : 'Below reference: off'));
@@ -21164,6 +21460,7 @@
       const annos = [
         ...(state.axes || []).map(g => ({ kind: 'axgrid', id: g.id, name: g.name || tr('轴网', 'Axis grid') + ' ' + objNo(state.axes, g), sub: rectSub(g), sec: secOf('axgrid') })),
         ...(state.north ? [{ kind: 'north', id: 'north', name: tr('指南针', 'Compass'), sub: '', sec: secOf('north') }] : []),
+        ...(state.sheetInfo ? [{ kind: 'sheetInfo', id: 'sheetInfo', name: sheetFieldValues(state.sheetInfo).title || tr('图纸信息表', 'Title block'), sub: tr('图纸信息表', 'Title block'), sec: secOf('sheetInfo') }] : []),
         ...(state.notes || []).map(n => ({ kind: 'note', id: n.id, name: n.text || tr('文字标注', 'Note'), sub: tr('文字标注', 'Note'), sec: secOf('text') })),
         ...(state.dims || []).map(d => ({ kind: 'dim', id: d.id, name: tr('尺寸标注', 'Dimension'), sub: segLen(d), sec: secOf('dim') })),
         ...(state.levels || []).map(l => ({ kind: 'level', id: l.id, name: tr('标高', 'Level'), sub: l.text || (Math.round((l.z ?? 0) / 10) / 100).toFixed(3), sec: secOf('level') })),
