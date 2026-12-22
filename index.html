@@ -4380,6 +4380,7 @@
               <button class="btn" id="exportJson" data-en="Export plan JSON">导出方案 JSON</button>
               <button class="btn" id="exportPng" data-en="Export image">导出图片</button>
               <div class="sep"></div>
+              <button class="btn" id="printCurrent" data-en="Print Current Floor">打印当前楼层</button>
               <button class="btn" id="printPlan" data-en="Print All Floors">打印所有楼层</button>
               <div class="sep"></div>
               <button class="btn danger" id="reset" data-en="Reset to default">重置为默认方案</button>
@@ -21332,13 +21333,15 @@
     M_LAYOUT.addEventListener('change', e => { placePaneBtns(); if (!e.matches) setMore(false); });
     drawer(null);                                  // 恢复上次的面板收起状态
     $('#exportPng').onclick = exportPNG;
-    $('#printPlan').onclick = () => window.print();
+    let printScope = 'all';                                        // all = 逐层 + 全楼层总览；current = 只打印当前层
+    $('#printPlan').onclick = () => { printScope = 'all'; window.print(); };
+    $('#printCurrent').onclick = () => { printScope = 'current'; window.print(); };
     /* 2D 打印：逐层渲染快照，一层一页 A3 横向、按内容边界铺满、正向打印；打印后完全还原当前层与屏幕视口 */
     let printCleanup = null;
-    function buildPrintPages() {
+    function buildPrintPages(onlyId) {
       const host = $('#printPages'); if (!host) return false;
-      const fs = state.floors || []; if (!fs.length) return false;
       packActiveFloor();                                             // 归档当前层，保证 byFloor 最新
+      const fs = onlyId ? (state.floors || []).filter(f => f.id === onlyId) : (state.floors || []); if (!fs.length) return false;
       const saved = { active: state.activeFloor, rot: view.rot, sel: ui.sel, multi: ui.multi, folder: FLOOR_KEYS.map(k => state[k]), mA: ui.mA, mCur: ui.mCur };
       const target = 400 / 277;                                      // A3 横向可用区宽高比
       const renderLayer = () => {
@@ -21386,10 +21389,10 @@
       renderAll();
       return pages > 0;
     }
-    function buildPrintPages3D() {
+    function buildPrintPages3D(onlyCurrent) {
       const host = $('#printPages'); if (!host) return false;
       let imgs = [];
-      try { imgs = window.View3D?.captureFloors?.() || []; } catch (e) { console.error(e); return false; }
+      try { imgs = window.View3D?.captureFloors?.(onlyCurrent) || []; } catch (e) { console.error(e); return false; }
       if (!imgs.length) return false;                                // 抓图失败时回退到原来的 3D 单页画布打印
       host.innerHTML = '';
       imgs.forEach(x => {
@@ -21401,14 +21404,15 @@
       return true;
     }
     function printFit() {
+      const currentOnly = printScope === 'current';
       const threeD = is3D();
-      const ok = threeD ? buildPrintPages3D() : buildPrintPages();
+      const ok = threeD ? buildPrintPages3D(currentOnly) : buildPrintPages(currentOnly ? state.activeFloor : null);
       const cls = threeD ? 'print-3d' : 'print-2d';
       document.body.classList.toggle(cls, !!ok);
       if (ok) printCleanup = () => { document.body.classList.remove(cls); $('#printPages').innerHTML = ''; };
     }
     addEventListener('beforeprint', printFit);
-    addEventListener('afterprint', () => { if (printCleanup) { printCleanup(); printCleanup = null; } });
+    addEventListener('afterprint', () => { if (printCleanup) { printCleanup(); printCleanup = null; } printScope = 'all'; });
     $('#exportJson').onclick = () => download((planName && !isAutoDraft(planName) ? planName : tr('户型装修方案', 'floor-plan-design')) + '.json',
       new Blob([serializePlan(true)], { type: 'application/json' }));   // 与服务器保存一致带上图层开关，导入时可还原；文件名带方案名
     $('#importJson').onclick = () => $('#fileIn').click();
@@ -37437,7 +37441,7 @@
       a.click();
     }
 
-    function captureFloors() {                                     // 逐层静默抓图：单层模式按各层内容自动取景，打印后完整恢复原状态
+    function captureFloors(onlyCurrent = false) {                  // 逐层静默抓图：单层模式按各层内容自动取景，打印后完整恢复原状态
       if (!inited || !active) return [];
       const saved = {
         active: state.activeFloor, folder: FLOOR_KEYS.map(k => state[k]),
@@ -37449,12 +37453,13 @@
       const target = Math.max(1600, Math.min(6400, +(appSet().exportW || 3200)));
       const want = Math.max(.5, Math.min(10, target / Math.max(1, SW()), 8000 / Math.max(1, SH())));
       const imgs = [];
+      const floors = onlyCurrent ? (state.floors || []).filter(f => f.id === saved.active) : (state.floors || []);
       try {
         opt.allFloors = false;
         ui.layers.ghost = ui.layers.ghostUp = false;                // 打印只输出当前层，不带上下层参照
         if (opt.mode === 'walk') opt.mode = 'orbit';               // 漫游态按鸟瞰打印，避免贴地视角
         if (Math.abs(want - saved.ratio) > .01) renderer.setPixelRatio(want);
-        (state.floors || []).forEach(f => {
+        floors.forEach(f => {
           const d = state.byFloor?.[f.id]; if (!d) return;
           packActiveFloor();
           FLOOR_KEYS.forEach(k => { state[k] = d[k]; });
@@ -37467,7 +37472,7 @@
           shot.getContext('2d').drawImage(renderer.domElement, 0, 0, shot.width, shot.height);
           imgs.push({ name: f.name || '', canvas: shot });
         });
-        if ((state.floors || []).length) {                          // 额外抓一张整栋总览，放在最前面
+        if (!onlyCurrent && floors.length) {                        // 额外抓一张整栋总览，放在最前面
           FLOOR_KEYS.forEach((k, i) => { state[k] = saved.folder[i]; });
           state.activeFloor = saved.active;
           opt.allFloors = true;
