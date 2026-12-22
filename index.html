@@ -33990,9 +33990,10 @@
     }
 
     // 只重建变化的部分
-    let sigRevLast = null, curA = '', curF = '', curL = '', curSF = '', curFN = '';
+    let sigRevLast = null, curA = '', curF = '', curL = '', curSF = '', curFN = '', sigNorthAngle = null;
     function sync(force) {
       if (!inited || (!active && !force)) return;
+      if (state.north?.angle !== sigNorthAngle) { sigNorthAngle = state.north?.angle; updateSunDir(); }   // 指南针转向：光照方位即时跟随北方
       H = currentFloorH() / 1000;                                  // 当前层高（米）：墙体 / 天花 / 剖切都跟着层高
       if (opt.full && Math.abs(opt.cut - H) > 1e-6) { opt.cut = H; syncCutBtns(); }   // 全高墙模式：剖切高度始终贴当前楼层高度
       const revKey = window.stateRev + ' ' + opt.cut + ' ' + opt.slabs + ' ' + opt.allFloors + ' ' + ui.layers.ghost + ' ' + ui.layers.ghostUp;
@@ -34251,9 +34252,19 @@
     }
 
     /* ======================= 日照 / 夜景 ======================= */
+    /* 太阳方位相对指南针北方计算：正午在正南、影子朝北；指南针转向时光照同步跟随 */
+    function updateSunDir() {
+      if (!sun) return;
+      const t = (opt.hour - 6) / 12, bearing = Math.PI * (.65 + t * .7);   // 7 点约 127°（东南）→ 12 点 180°（正南）→ 18 点约 243°（西南）
+      const a = ((+state.north?.angle || 0) * Math.PI / 180);
+      const nx = Math.sin(a), nz = -Math.cos(a), ex = Math.cos(a), ez = Math.sin(a);   // 北方 / 东方在世界 XZ 平面的单位向量
+      const el = Math.sin(Math.PI * t) * 1.05 + .15;
+      sun.position.set((nx * Math.cos(bearing) + ex * Math.sin(bearing)) * 18, Math.sin(el) * 20 + 3, (nz * Math.cos(bearing) + ez * Math.sin(bearing)) * 18);
+      sun.target.position.set(0, 0, 0);
+    }
     function applyLight() {
-      const t = (opt.hour - 6) / 12, az = Math.PI * (.15 + t * .7), el = Math.sin(Math.PI * t) * 1.05 + .15, warm = 1 - Math.sin(Math.PI * t);
-      sun.position.set(Math.cos(az) * 18, Math.sin(el) * 20 + 3, -Math.sin(az) * 10 + 8); sun.target.position.set(0, 0, 0);
+      const t = (opt.hour - 6) / 12, warm = 1 - Math.sin(Math.PI * t);
+      updateSunDir();
       sun.color.setHSL(.09, .5 + warm * .4, .92 - warm * .12);
       sun.intensity = opt.night ? .05 : 1.4 + Math.sin(Math.PI * t) * 1.6;
       hemi.intensity = opt.night ? .12 : 1.1;
