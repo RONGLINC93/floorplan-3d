@@ -4225,12 +4225,14 @@
       /* 弹窗 / 菜单 / 提示等页面级浮层 */
       /* 2D / 3D：每层一张快照或抓图，一页一层 */
       body.print-2d .app,
-      body.print-3d .app {
+      body.print-3d .app,
+      body.print-all .app {
         display: none !important;
       }
 
       body.print-2d #printPages,
-      body.print-3d #printPages {
+      body.print-3d #printPages,
+      body.print-all #printPages {
         display: block !important;
       }
 
@@ -4274,18 +4276,18 @@
       }
 
       /* 3D 单页兜底：逐层抓图失败时仍打印当前画布，避免空白 */
-      body:not(.print-2d):not(.print-3d) .app {
+      body:not(.print-2d):not(.print-3d):not(.print-all) .app {
         display: block !important;
         height: auto !important;
       }
 
-      body:not(.print-2d):not(.print-3d) .app>header,
-      body:not(.print-2d):not(.print-3d) .app>aside,
-      body:not(.print-2d):not(.print-3d) .app>footer {
+      body:not(.print-2d):not(.print-3d):not(.print-all) .app>header,
+      body:not(.print-2d):not(.print-3d):not(.print-all) .app>aside,
+      body:not(.print-2d):not(.print-3d):not(.print-all) .app>footer {
         display: none !important;
       }
 
-      body:not(.print-2d):not(.print-3d) #stage {
+      body:not(.print-2d):not(.print-3d):not(.print-all) #stage {
         position: static !important;
         width: 400mm !important;
         height: 276mm !important;
@@ -4294,19 +4296,19 @@
         background: #fff !important;
       }
 
-      body:not(.print-2d):not(.print-3d) #plan {
+      body:not(.print-2d):not(.print-3d):not(.print-all) #plan {
         width: 100% !important;
         height: 100% !important;
       }
 
-      body:not(.print-2d):not(.print-3d) #stage> :not(#plan):not(#view3d) {
+      body:not(.print-2d):not(.print-3d):not(.print-all) #stage> :not(#plan):not(#view3d) {
         display: none !important;
       }
 
-      body:not(.print-2d):not(.print-3d) #gSel,
-      body:not(.print-2d):not(.print-3d) #gDraw,
-      body:not(.print-2d):not(.print-3d) #gGrid,
-      body:not(.print-2d):not(.print-3d) #gAxis {
+      body:not(.print-2d):not(.print-3d):not(.print-all) #gSel,
+      body:not(.print-2d):not(.print-3d):not(.print-all) #gDraw,
+      body:not(.print-2d):not(.print-3d):not(.print-all) #gGrid,
+      body:not(.print-2d):not(.print-3d):not(.print-all) #gAxis {
         display: none !important;
       }
 
@@ -4371,19 +4373,20 @@
           <details class="menu">
             <summary class="btn" data-en="File ▾"><i data-lucide="folder"></i>文件 ▾</summary>
             <div class="menu-pop">
-              <button class="btn" id="newPlan" data-en="New empty plan">新建空方案</button>
-              <button class="btn" id="openPlan" data-en="Open plan…">打开方案…</button>
-              <button class="btn" id="cloudSave" data-en="Save plan">保存方案</button>
-              <button class="btn" id="closePlan" data-en="Close plan">关闭方案</button>
+              <button class="btn" id="newPlan" title="清空当前布置，新建空白方案（可撤销）" data-en-title="Clear the current layout and start a blank plan (undoable)" data-en="New empty plan">新建空方案</button>
+              <button class="btn" id="openPlan" title="打开服务器上已保存的方案" data-en-title="Open a plan saved on the server" data-en="Open plan…">打开方案…</button>
+              <button class="btn" id="cloudSave" title="保存到服务器；点击已有方案可覆盖" data-en-title="Save to the server; click an existing plan to overwrite" data-en="Save plan">保存方案</button>
+              <button class="btn" id="closePlan" title="回到空白画板；未保存的修改会丢失" data-en-title="Return to a blank canvas; unsaved changes are lost" data-en="Close plan">关闭方案</button>
               <div class="sep"></div>
-              <button class="btn" id="importJson" data-en="Import plan">导入方案</button>
-              <button class="btn" id="exportJson" data-en="Export plan JSON">导出方案 JSON</button>
-              <button class="btn" id="exportPng" data-en="Export image">导出图片</button>
+              <button class="btn" id="importJson" title="从本地 JSON 文件导入方案（覆盖当前方案）" data-en-title="Import a plan from a local JSON file (overwrites the current plan)" data-en="Import plan">导入方案</button>
+              <button class="btn" id="exportJson" title="把当前方案导出为 JSON 文件" data-en-title="Export the current plan as a JSON file" data-en="Export plan JSON">导出方案 JSON</button>
+              <button class="btn" id="exportPng" title="导出当前视图图片（2D 图纸或 3D 场景）" data-en-title="Export the current view as an image (2D plan or 3D scene)" data-en="Export image">导出图片</button>
               <div class="sep"></div>
-              <button class="btn" id="printCurrent" data-en="Print Current Floor">打印当前楼层</button>
-              <button class="btn" id="printPlan" data-en="Print All Floors">打印所有楼层</button>
+              <button class="btn" id="printCurrent" title="只打印当前楼层一页（2D 图纸或 3D 当前层）" data-en-title="Print only the current floor on one page" data-en="Print Current Floor">打印当前楼层</button>
+              <button class="btn" id="printPlan" title="打印当前视图的全部楼层（3D 含全楼层总览）" data-en-title="Print all floors in the current view (3D includes the all-floors overview)" data-en="Print All Floors">打印所有楼层</button>
+              <button class="btn" id="printAllDrawings" title="一次打印 2D 全部楼层 + 3D 全楼层总览与各层" data-en-title="Print all 2D floors plus the 3D all-floors overview and every floor" data-en="Print All Drawings">打印全部图纸</button>
               <div class="sep"></div>
-              <button class="btn danger" id="reset" data-en="Reset to default">重置为默认方案</button>
+              <button class="btn danger" id="reset" title="恢复为默认设计方案（可撤销）" data-en-title="Restore the default design (undoable)" data-en="Reset to default">重置为默认方案</button>
             </div>
           </details>
           <button class="btn" id="quickSave" title="保存方案 (Ctrl+S)" data-en="Save"><i data-lucide="save"></i>保存</button>
@@ -21334,12 +21337,31 @@
     drawer(null);                                  // 恢复上次的面板收起状态
     $('#exportPng').onclick = exportPNG;
     let printScope = 'all';                                        // all = 逐层 + 全楼层总览；current = 只打印当前层
+    let printPrepared = false, printPreparedClass = null, printPreparing = false;
     $('#printPlan').onclick = () => { printScope = 'all'; window.print(); };
     $('#printCurrent').onclick = () => { printScope = 'current'; window.print(); };
+    $('#printAllDrawings').onclick = () => prepareAllDrawings();
     /* 2D 打印：逐层渲染快照，一层一页 A3 横向、按内容边界铺满、正向打印；打印后完全还原当前层与屏幕视口 */
     let printCleanup = null;
-    function buildPrintPages(onlyId) {
-      const host = $('#printPages'); if (!host) return false;
+    async function prepareAllDrawings() {                           // 2D 全部楼层 + 3D 全楼层总览 / 逐层，一次打印
+      if (printPreparing || switching) return;
+      printPreparing = true; document.body.classList.add('busy');
+      const was3D = is3D(), d2 = document.createElement('div'), d3 = document.createElement('div');
+      try {
+        if (was3D) { buildPrintPages3D(false, d3); await setView('2d'); buildPrintPages(null, d2); }
+        else { buildPrintPages(null, d2); await setView('3d'); buildPrintPages3D(false, d3); }
+        const host = $('#printPages'); host.innerHTML = '';
+        [...d2.children, ...d3.children].forEach(p => host.appendChild(p));
+        if (!host.children.length) return toast(tr('没有可打印的图纸', 'Nothing to print'));
+        printPrepared = true; printPreparedClass = 'print-all';
+        window.print();
+      } finally {
+        printPreparing = false; document.body.classList.remove('busy');
+        if (is3D() !== was3D) await setView(was3D ? '3d' : '2d');
+      }
+    }
+    function buildPrintPages(onlyId, hostOverride) {
+      const host = hostOverride || $('#printPages'); if (!host) return false;
       packActiveFloor();                                             // 归档当前层，保证 byFloor 最新
       const fs = onlyId ? (state.floors || []).filter(f => f.id === onlyId) : (state.floors || []); if (!fs.length) return false;
       const saved = { active: state.activeFloor, rot: view.rot, sel: ui.sel, multi: ui.multi, folder: FLOOR_KEYS.map(k => state[k]), mA: ui.mA, mCur: ui.mCur };
@@ -21389,8 +21411,8 @@
       renderAll();
       return pages > 0;
     }
-    function buildPrintPages3D(onlyCurrent) {
-      const host = $('#printPages'); if (!host) return false;
+    function buildPrintPages3D(onlyCurrent, hostOverride) {
+      const host = hostOverride || $('#printPages'); if (!host) return false;
       let imgs = [];
       try { imgs = window.View3D?.captureFloors?.(onlyCurrent) || []; } catch (e) { console.error(e); return false; }
       if (!imgs.length) return false;                                // 抓图失败时回退到原来的 3D 单页画布打印
@@ -21404,6 +21426,12 @@
       return true;
     }
     function printFit() {
+      if (printPrepared) {                                          // 「打印全部图纸」已提前备好 2D + 3D 页面，这里只切换打印样式
+        const cls = printPreparedClass || 'print-all';
+        document.body.classList.add(cls);
+        printCleanup = () => { document.body.classList.remove(cls); $('#printPages').innerHTML = ''; };
+        return;
+      }
       const currentOnly = printScope === 'current';
       const threeD = is3D();
       const ok = threeD ? buildPrintPages3D(currentOnly) : buildPrintPages(currentOnly ? state.activeFloor : null);
@@ -21412,7 +21440,10 @@
       if (ok) printCleanup = () => { document.body.classList.remove(cls); $('#printPages').innerHTML = ''; };
     }
     addEventListener('beforeprint', printFit);
-    addEventListener('afterprint', () => { if (printCleanup) { printCleanup(); printCleanup = null; } printScope = 'all'; });
+    addEventListener('afterprint', () => {
+      if (printCleanup) { printCleanup(); printCleanup = null; }
+      printScope = 'all'; printPrepared = false; printPreparedClass = null;
+    });
     $('#exportJson').onclick = () => download((planName && !isAutoDraft(planName) ? planName : tr('户型装修方案', 'floor-plan-design')) + '.json',
       new Blob([serializePlan(true)], { type: 'application/json' }));   // 与服务器保存一致带上图层开关，导入时可还原；文件名带方案名
     $('#importJson').onclick = () => $('#fileIn').click();
