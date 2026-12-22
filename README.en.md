@@ -116,8 +116,8 @@ Ambulance medical cabin: open the rear doors to see the full-height cabinets, in
 The following features are all added on top of the original project (which is a single `index.html` with CDN dependencies):
 
 - **Python local server** (`app.py`, pure Python standard library, zero third-party dependencies; static assets are gzip-compressed): hosts the web UI so any device on the same network — phones, tablets, computers — can access it from a browser (`http://<your-ip>:8765`)
-- **Server-side plan storage**: plans are saved as JSON in the server's `plans/` directory with save / open / delete support, plus automatic saving to the server (`autosave.json`); writes use "temp file + atomic replace" to prevent corruption. Plans no longer rely only on browser localStorage and survive device changes
-- **Fully localized dependencies**: Three.js and the icon library are now loaded from the local `libs/` directory instead of the jsDelivr CDN — **all features work offline**
+- **Server-side plan storage**: plans are saved as JSON in the server's `plans/` directory with save / open / delete support, plus automatic saving to a per-device server draft slot (`Autosave-<device-id>.json`); writes use "temp file + atomic replace" to prevent corruption. All plans, settings and "last language / last view" preferences live on the server (`plans/_clients/` per device) with no browser-local storage, so they survive device changes and drafts from different devices never overwrite each other
+- **Fully localized dependencies**: Three.js and the icon library are now loaded from the local `libs/` directory instead of the jsDelivr CDN — no internet access needed to load the UI and 3D engine (saving / autosaving still requires the Python server)
 - **One-click launch**: on Windows, double-click `启动服务器.bat` to start the server (requires only Python installed, no other dependencies)
 - **Mobile support**: on phones / small tablets (≤820px) the top bar collapses into an "⋯ Tools" menu and the side panels become drawers with a mask; floating widgets are re-staggered to avoid overlap, touch targets are enlarged, and wall-length input gains an "Apply" button; a "Landscape" button enters fullscreen and locks orientation (phones keep the collapsible mobile layout in landscape)
 
@@ -137,14 +137,14 @@ The browser opens `http://localhost:8765` automatically; other devices on the sa
 
 ### Option 2: Pure front-end
 
-Simply open `index.html` in your browser — but plans can then only be saved in the browser's local storage. Alternatively, start a local static server:
+Simply open `index.html` in your browser to view and edit — but without the server API, saving and autosaving are unavailable (use Import / Export JSON to transfer plans manually). For normal use, start the Python server above:
 
 ```bash
 python3 -m http.server 8000
 # Visit http://localhost:8000
 ```
 
-> Three.js and other dependencies are bundled locally in the `libs/` directory — all features work without an internet connection.
+> Three.js and other dependencies are bundled locally in the `libs/` directory — no internet connection is needed to load the page and 3D engine; saving / autosaving still requires the Python server above.
 
 ## Keyboard Shortcuts
 

@@ -3,7 +3,7 @@
 # 启动：python app.py [--port 8765] [--data-dir plans]
 #       飞牛 fnOS 原生应用由 cmd/main 传入 --port 与 --data-dir（应用数据目录）
 """Floor-plan app: stdlib-only server hosting the web UI and plan storage API."""
-import argparse, gzip, json, socket, sys, threading, time, webbrowser
+import argparse, gzip, hashlib, json, socket, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -13,7 +13,10 @@ BASE = Path(__file__).resolve().parent
 WWW = BASE if (BASE / "index.html").exists() else BASE / "www"
 LIBS = WWW / "libs"
 DATA_DIR = BASE / "plans"          # 可被 --data-dir 覆盖
-SETTINGS_NAME = "_settings.json"   # 应用设置（与方案同目录，方案列表里不显示）
+SETTINGS_STEM = "_settings"        # 全局应用设置（与方案同目录，方案列表里不显示）
+SETTINGS_NAME = SETTINGS_STEM + ".json"
+CLIENTS_DIR = "_clients"           # 按设备隔离的客户端偏好（上次语言 / 上次视图），不依赖浏览器本地存储
+LEGACY_SETTINGS_KEYS = ("autoTarget", "autoKeep", "mode", "lastLang")
 
 CTYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
           ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -32,10 +35,21 @@ def plan_path(name: str) -> Path:
     # 拦 / \ ..、Windows 盘符冒号（PureWindowsPath 遇 'C:x' 会整体换盘符逃出数据目录）、
     # 控制字符与 Windows 保留设备名（con / nul / com1 …）
     if (not name or len(name) > 80 or "/" in name or "\\" in name or ":" in name
-            or name in {".", ".."} or any(ord(c) < 32 for c in name)
+            or name in {".", "..", SETTINGS_STEM} or any(ord(c) < 32 for c in name)
             or name.split(".")[0].lower() in _WINDOWS_RESERVED):
         raise ValueError("方案名不合法")
     return DATA_DIR / (name + ".json")
+
+
+def client_id(handler) -> str:
+    """由 IP + User-Agent 生成稳定的客户端标识：同一设备重开仍一致，且无需任何浏览器本地存储。"""
+    ip = handler.client_address[0] if handler.client_address else "unknown"
+    ua = handler.headers.get("User-Agent") or ""
+    return hashlib.sha256((ip + "|" + ua).encode("utf-8")).hexdigest()[:12]
+
+
+def client_prefs_path(cid: str) -> Path:
+    return DATA_DIR / CLIENTS_DIR / (cid + ".json")
 
 
 _PLAN_LOCKS = {}                     # 方案写入锁：同名方案并发保存互斥（固定 .tmp 文件名下必须串行）
@@ -120,6 +134,19 @@ class Handler(BaseHTTPRequestHandler):
                 data = {}
             self._reply(200, data if isinstance(data, dict) else {})
             return
+        if path == "/api/client":
+            cid = client_id(self)
+            try:
+                prefs = json.loads(client_prefs_path(cid).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                prefs = {}
+            if not isinstance(prefs, dict):
+                prefs = {}
+            self._reply(200, {"id": cid, "prefs": {
+                "lastLang": prefs.get("lastLang") if prefs.get("lastLang") in ("zh", "zht", "en") else "zh",
+                "mode": "3d" if prefs.get("mode") == "3d" else "2d"
+            }})
+            return
         if path == "/api/plans":
             DATA_DIR.mkdir(parents=True, exist_ok=True)
             items = []
@@ -160,6 +187,41 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         path = urlsplit(self.path).path
+        if path == "/api/client":
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                n = 0
+            if n <= 0 or n > 4096:
+                self._reply(400, {"detail": "请求体大小异常"}); return
+            try:
+                data = json.loads(self.rfile.read(n).decode("utf-8"))
+            except Exception:
+                self._reply(400, {"detail": "请求体不是合法 JSON"}); return
+            if not isinstance(data, dict):
+                self._reply(400, {"detail": "客户端偏好格式不正确"}); return
+            cid = client_id(self)
+            f = client_prefs_path(cid)
+            try:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                with _plan_lock(f):
+                    prev = {}
+                    try:
+                        old = json.loads(f.read_text(encoding="utf-8"))
+                        if isinstance(old, dict):
+                            prev = old
+                    except (OSError, ValueError):
+                        pass
+                    if data.get("lastLang") in ("zh", "zht", "en"):
+                        prev["lastLang"] = data["lastLang"]
+                    if data.get("mode") in ("2d", "3d"):
+                        prev["mode"] = data["mode"]
+                    tmp = f.with_suffix(".json.tmp")
+                    tmp.write_text(json.dumps(prev, ensure_ascii=False, indent=2), encoding="utf-8")
+                    tmp.replace(f)
+            except OSError:
+                self._reply(500, {"detail": "客户端偏好写入失败（磁盘 / 权限）"}); return
+            self._reply(200, {"ok": True, "id": cid}); return
         if path == "/api/settings":
             try:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -185,6 +247,8 @@ class Handler(BaseHTTPRequestHandler):
                     except (OSError, ValueError):
                         pass
                     prev.update(data)                      # 合并写入：旧版本客户端只推局部字段时不会抹掉其它设置
+                    for k in LEGACY_SETTINGS_KEYS:         # 清掉旧版全局设置里的本地保存偏好与客户端状态，避免残留
+                        prev.pop(k, None)
                     tmp = f.with_suffix(".json.tmp")
                     tmp.write_text(json.dumps(prev, ensure_ascii=False, indent=2), encoding="utf-8")
                     tmp.replace(f)
