@@ -6811,7 +6811,7 @@
       else if (['roof', 'pergola', 'deck', 'pool'].includes(ui.sel?.kind) && !outArr(ui.sel.kind).find(x => x.id === ui.sel.id)) ui.sel = null;
       else if (ui.sel?.kind === 'gate' && !(state.gates || []).find(x => x.id === ui.sel.id)) ui.sel = null;
       else if (ui.sel?.kind === 'north' && !state.north) ui.sel = null;
-      else if (ui.sel?.kind === 'axisOrigin' && !state.axisOrigin) ui.sel = null;
+      else if (ui.sel?.kind === 'axisOrigin' && !state.axisOrigin && !(ui.tool === 'draw' && ui.drawTool === 'axisOrigin')) ui.sel = null;
       const alive = s => cross(s) ? true                             // 跨层多选不做当前层校验
         : s.kind === 'furn' ? !!state.furniture.find(f => f.id === s.id)
           : s.kind === 'stair' ? !!(state.stairs || []).find(x => x.id === s.id)
@@ -8239,7 +8239,7 @@
       const EXT = Math.hypot(svg.clientWidth, svg.clientHeight) * k;   // 延长到画布边缘（超出部分由视口裁掉）
       const an = axisAnchorPx(), sr = svg.getBoundingClientRect();
       const away = !o.fallback && Math.hypot(o.screen.x - (sr.left + an.px), o.screen.y - (sr.top + an.py)) > 6;
-      const ext = custom && away ? `<line x1="${A}" y1="0" x2="${EXT}" y2="0" stroke="#d64545" stroke-width="0.8" vector-effect="non-scaling-stroke" fill="none" pointer-events="none"/>
+      const ext = away ? `<line x1="${A}" y1="0" x2="${EXT}" y2="0" stroke="#d64545" stroke-width="0.8" vector-effect="non-scaling-stroke" fill="none" pointer-events="none"/>
         <line x1="0" y1="${-A}" x2="0" y2="${-EXT}" stroke="#2f9e44" stroke-width="0.8" vector-effect="non-scaling-stroke" fill="none" pointer-events="none"/>` : '';
       const ST = `stroke="${C}" stroke-width="1.4" vector-effect="non-scaling-stroke" fill="none" stroke-linecap="square"`;
       const TXT = (x, y, str) => `<text x="${x}" y="${y}" font-size="${12 * k}" text-anchor="middle" fill="${C}" font-weight="600"
@@ -8251,7 +8251,7 @@
         <line x1="${S / 2}" y1="0" x2="${A}" y2="0" ${ST}/>                             <!-- X 轴 -->
         <line x1="0" y1="${-S / 2}" x2="0" y2="${-A}" ${ST}/>                           <!-- Y 轴 -->
         ${TXT(A + 20 * k, 4.5 * k, 'X')}${TXT(0, -A - 20 * k, 'Y')}
-        ${custom ? `<circle cx="0" cy="0" r="${hit}" fill="transparent"/>
+        ${custom || (ui.tool === 'draw' && ui.drawTool === 'axisOrigin') ? `<circle cx="0" cy="0" r="${hit}" fill="transparent"/>
         <line x1="0" y1="0" x2="${A}" y2="0" stroke="transparent" stroke-width="${hit}"/>
         <line x1="0" y1="0" x2="0" y2="${-A}" stroke="transparent" stroke-width="${hit}"/>` : ''}
       </g>`;
@@ -12398,7 +12398,7 @@
           stroke="${selColor}" stroke-width="1.4" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
         }
       }
-      if (state.axisOrigin && ui.tool === 'draw' && ui.drawTool === 'axisOrigin') {   // 坐标基准线：仅在专属工具下显示原点、X / Y 轴高亮句柄
+      if (ui.tool === 'draw' && ui.drawTool === 'axisOrigin') {   // 坐标基准线：仅在专属工具下显示原点、X / Y 轴高亮句柄（自动基准也可直接编辑）
         const d = axisDatum(), ang = d.angle * Math.PI / 180, A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`;
         const m = axisMarkerPos(), o = { x: m.x, y: m.y };
         const hs = COARSE ? 1.7 : 1, hit = (COARSE ? 24 : 12) * k, L = 40 * k;
@@ -13784,7 +13784,7 @@
       if (ui.sel?.kind === 'lift') { const l = (state.lifts || []).find(x => x.id === ui.sel.id); if (l) { p.innerHTML = liftPanel(l); bindLiftPanel(l.id); return; } }
       if (BOX_ARR[ui.sel?.kind]) { const b = (state[BOX_ARR[ui.sel.kind]] || []).find(x => x.id === ui.sel.id); if (b) { p.innerHTML = boxPanel(ui.sel.kind, b); bindBoxPanel(ui.sel.kind, b.id); return; } }
       if (ui.sel?.kind === 'north' && state.north) { p.innerHTML = northPanel(state.north); bindNorthPanel(); return; }
-      if (ui.sel?.kind === 'axisOrigin' && state.axisOrigin) { p.innerHTML = axisOriginPanel(state.axisOrigin); bindAxisOriginPanel(); return; }
+      if (ui.sel?.kind === 'axisOrigin') { p.innerHTML = axisOriginPanel(axisDatum()); bindAxisOriginPanel(); return; }
       if (ui.sel?.kind === 'slab') { const s = (state.slabs || []).find(x => x.id === ui.sel.id); if (s) { p.innerHTML = slabPanel(s); bindSlabPanel(s.id); return; } }
       if (ui.sel?.kind === 'parapet') { const q = (state.parapets || []).find(x => x.id === ui.sel.id); if (q) { p.innerHTML = parapetPanel(q); bindParapetPanel(q.id); return; } }
       if (ui.sel?.kind === 'canopy') { const c = (state.canopies || []).find(x => x.id === ui.sel.id); if (c) { p.innerHTML = canopyPanel(c); bindCanopyPanel(c.id); return; } }
@@ -15123,11 +15123,11 @@
       <label>Y (mm)<input type="number" id="aoY" value="${Math.round(o.y)}" step="10"></label>
       <label>${tr('X 轴朝向角', 'X-axis angle')} (°)<input type="number" id="aoA" value="${Math.round(o.angle || 0)}" min="-360" max="360" step="15"></label>
     </div>
-    <div class="muted" style="margin-top:8px">${tr('坐标基准线定义图纸的 X / Y 方向：0° 为 X 向右、Y 向上，角度按顺时针增加；坐标轴随图纸一起平移 / 缩放，调整坐标轴时图纸位置不变，打开图纸时视图按基准定位到左下角并摆正。在「坐标轴」工具下可拖动原点方块或 X / Y 轴圆点调整基准（默认 15° 吸附，按住 Shift 自由角度），选择工具不能选中或拖动坐标轴。点「恢复自动」回到默认方向。', 'The datum axes define the drawing X / Y direction: 0° = X right, Y up, clockwise positive; axes move with the drawing on pan / zoom, while redefining the axes leaves the drawing in place; plans open aligned to the datum at the bottom-left. Drag the origin square or X-axis dot to adjust (15° snap, Shift for free angle), or use the datum axes tool to pick an origin on the plan. Click "Reset to auto" for the default orientation.')}</div>
+    <div class="muted" style="margin-top:8px">${tr('坐标基准线定义图纸的 X / Y 方向：0° 为 X 向右、Y 向上，角度按顺时针增加；坐标轴随图纸一起平移 / 缩放，调整坐标轴时图纸位置不变，打开图纸时视图按基准定位到左下角并摆正。在「坐标轴」工具下可拖动原点方块或 X / Y 轴圆点调整基准（默认 15° 吸附，按住 Shift 自由角度），选择工具不能选中或拖动坐标轴；自动基准下拖动或输入数值即转为自定义。点「恢复自动」回到默认方向。', 'The datum axes define the drawing X / Y direction: 0° = X right, Y up, clockwise positive; axes move with the drawing on pan / zoom, while redefining the axes leaves the drawing in place; plans open aligned to the datum at the bottom-left. Drag the origin square or X-axis dot to adjust (15° snap, Shift for free angle), or use the datum axes tool to pick an origin on the plan; dragging or entering values while on auto promotes it to a custom datum. Click "Reset to auto" for the default orientation.')}</div>
     <div class="actions"><button class="btn danger" id="aDel">${tr('恢复自动', 'Reset to auto')}</button><button class="btn" id="aoFit">${tr('按基准摆正', 'Align view')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
     }
     function bindAxisOriginPanel() {
-      const setO = fn => mutate(() => { if (state.axisOrigin) fn(state.axisOrigin); });
+      const setO = fn => mutate(() => fn(ensureAxisOrigin()));
       const num = (id, fn) => {
         const el = $('#' + id); if (!el) return;
         el.onchange = e => { const v = parseFloat(e.target.value); if (isNaN(v)) return; setO(o => fn(o, Math.round(v))); };
@@ -17584,6 +17584,11 @@
       const b = contentBounds() || [BOUNDS.x, BOUNDS.y, BOUNDS.x + BOUNDS.w, BOUNDS.y + BOUNDS.h];
       return { x: b[0], y: b[3], angle: 0 };
     }
+    // 自动基准首次被编辑时按当前值固化为自定义基准（调用方须在 mutate / 撤销快照之后调用）
+    function ensureAxisOrigin() {
+      if (!state.axisOrigin) { const d = axisDatum(); state.axisOrigin = { x: Math.round(d.x), y: Math.round(d.y), angle: d.angle || 0 }; }
+      return state.axisOrigin;
+    }
     // 把图纸基准原点按当前视图旋转 / 比例钉到左下角锚点
     function pinDatumAtAnchor() {
       const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
@@ -18738,15 +18743,14 @@
         rotConfirm(rotAngleAt(q, e.shiftKey));
         return;
       }
-      if (ui.tool === 'draw' && ui.drawTool === 'axisOrigin' && state.axisOrigin) {   // 仅「坐标轴」工具可拖原点 / X、Y 轴圆点；选择工具不能移动坐标轴
+      if (ui.tool === 'draw' && ui.drawTool === 'axisOrigin') {   // 仅「坐标轴」工具可拖原点 / X、Y 轴圆点；选择工具不能移动坐标轴
         const ah = t.closest('[data-handle]');
-        if (ah?.dataset.handle === 'axisOriginMove') {
-          drag = { kind: 'axisOriginMove', sx: e.clientX, sy: e.clientY, px: p.x, py: p.y, x0: state.axisOrigin.x, y0: state.axisOrigin.y, before: snap(), moved: false };
-          svg.setPointerCapture(e.pointerId); return;
-        }
-        if (ah?.dataset.handle === 'axisOriginRot') {
+        if (ah?.dataset.handle === 'axisOriginMove' || ah?.dataset.handle === 'axisOriginRot') {
           const o = axisDatum();
-          drag = { kind: 'axisOriginRot', sx: e.clientX, sy: e.clientY, a0: Math.atan2(p.y - o.y, p.x - o.x) * 180 / Math.PI, angle0: o.angle, before: snap(), moved: false };
+          drag = ah.dataset.handle === 'axisOriginMove'
+            ? { kind: 'axisOriginMove', sx: e.clientX, sy: e.clientY, px: p.x, py: p.y, x0: o.x, y0: o.y, before: snap(), moved: false }
+            : { kind: 'axisOriginRot', sx: e.clientX, sy: e.clientY, a0: Math.atan2(p.y - o.y, p.x - o.x) * 180 / Math.PI, angle0: o.angle, before: snap(), moved: false };
+          select({ kind: 'axisOrigin' });                         // 轻点手柄即可打开右侧精确输入；真正拖动时才固化为自定义
           svg.setPointerCapture(e.pointerId); return;
         }
       }
@@ -19942,19 +19946,20 @@
       if (drag.kind === 'axisOriginMove') {                    // 坐标基准线：拖动原点只移动坐标轴，图纸位置不变
         if (!drag.moved && !far) return;
         drag.moved = true;
-        state.axisOrigin.x = drag.x0 + Math.round((p.x - drag.px) / 10) * 10;
-        state.axisOrigin.y = drag.y0 + Math.round((p.y - drag.py) / 10) * 10;
+        const o = ensureAxisOrigin();                          // 自动基准首次拖动时固化为自定义（撤销可回到自动）
+        o.x = drag.x0 + Math.round((p.x - drag.px) / 10) * 10;
+        o.y = drag.y0 + Math.round((p.y - drag.py) / 10) * 10;
         renderAxes(); renderSel(); return;
       }
       if (drag.kind === 'axisOriginRot') {                     // 坐标基准线：拖 X 轴圆点只旋转坐标轴（默认 15° 吸附，Shift 自由角度），图纸不动
         if (!drag.moved && !far) return;
         drag.moved = true;
-        const o = axisDatum();
+        const o = ensureAxisOrigin();
         let delta = Math.atan2(p.y - o.y, p.x - o.x) * 180 / Math.PI - drag.a0;
         while (delta > 180) delta -= 360;
         while (delta < -180) delta += 360;
         const d = e.shiftKey ? delta : Math.round(delta / 15) * 15;
-        state.axisOrigin.angle = ((drag.angle0 + d) % 360 + 360) % 360;
+        o.angle = ((drag.angle0 + d) % 360 + 360) % 360;
         renderAxes(); renderSel(); return;
       }
       if (drag.kind === 'boxSize') {                          // 电箱：局部坐标角手柄改宽 / 进深，沿墙偏移同步调整
