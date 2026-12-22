@@ -836,11 +836,11 @@
       margin-top: 3px
     }
 
-    /* 画板左下角楼层水印：大号半透明字，不挡操作 */
+    /* 画板左上角楼层水印：大号半透明字，不挡操作 */
     #floorWatermark {
       position: absolute;
       left: 18px;
-      bottom: 100px;
+      top: 56px;
       z-index: 3;
       font-size: 88px;
       font-weight: 800;
@@ -857,6 +857,18 @@
       color: var(--ink);
       opacity: .28;
       text-shadow: 0 1px 1px rgba(255, 255, 255, .75), 0 0 12px rgba(255, 255, 255, .4)
+    }
+
+    /* 3D 视图指南针：左下比例尺上方，跟随相机朝向 */
+    #north3d {
+      position: absolute;
+      left: 18px;
+      bottom: 96px;
+      width: 76px;
+      height: 76px;
+      z-index: 3;
+      pointer-events: none;
+      user-select: none
     }
 
     .modehint {
@@ -3893,8 +3905,15 @@
 
       #floorWatermark {
         left: 10px;
-        bottom: 105px;
+        top: 52px;
         font-size: 56px
+      }
+
+      #north3d {
+        left: 10px;
+        bottom: 96px;
+        width: 60px;
+        height: 60px
       }
 
       #fab {
@@ -4160,8 +4179,8 @@
             <button class="btn chip on" data-layer="wallSnap" title="拖动家具时贴墙吸附"
               data-en-title="Snap furniture to walls while dragging" data-en="Wall snap"><i
                 data-lucide="magnet"></i>贴墙吸附</button>
-            <button class="btn chip on" data-layer="notes" title="显示 / 隐藏手动放置的标注（文字标注、手动尺寸、标高、引线 / 剖切符号、指北针）"
-              data-en-title="Show / hide manually placed annotations (text notes, manual dims, levels, leaders / section marks, north arrow)"
+            <button class="btn chip on" data-layer="notes" title="显示 / 隐藏手动放置的标注（文字标注、手动尺寸、标高、引线 / 剖切符号、指南针）"
+              data-en-title="Show / hide manually placed annotations (text notes, manual dims, levels / section marks, compass)"
               data-en="Notes"><i data-lucide="tags"></i>标注</button>
           </div>
           <div class="grp" id="ghostGrp">
@@ -4281,6 +4300,33 @@
             <button class="btn chip" data-dt="paint" title="材质刷：先用「选择」点一个房间作为样板（或在右侧选好材料），再点其他房间逐个刷地面材料"
               data-en-title="Material brush: pick a sample room with Select (or choose the material on the right), then click other rooms to apply the flooring one by one"
               data-en="Paint"><i data-lucide="paint-bucket"></i>材质刷</button>
+          </div>
+          <div class="dtg">
+            <div class="dth" data-en="Annotations">标注</div>
+            <button class="btn chip" data-dt="dim" title="尺寸标注：第一次点起点，第二次点终点，自动标出两点距离；可选中拖动 / 删除"
+              data-en-title="Dimension: click start then end to mark the distance automatically; select to drag / delete"
+              data-en="Dimension"><i data-lucide="ruler"></i>尺寸标注</button>
+            <button class="btn chip" data-dt="level" title="标高：点击位置放一个标高符号，可改标高值与文字；可拖动 / 删除"
+              data-en-title="Level: click to place a level marker; value and text editable, draggable / deletable"
+              data-en="Level"><i data-lucide="triangle"></i>标高</button>
+            <button class="btn chip" data-dt="text" title="点击平面图放置文字标注；选中后可在右侧改文字、字号与位置"
+              data-en-title="Click the plan to place a text note; text / size / position editable in the panel"
+              data-en="Note"><i data-lucide="type"></i>文字标注</button>
+            <button class="btn chip" data-dt="north" title="指南针：点击放置或移动位置，朝向角度可在右侧改"
+              data-en-title="Compass: click to place or move; angle editable in the panel" data-en="Compass"><i
+                data-lucide="compass"></i>指南针</button>
+            <button class="btn chip" data-dt="axisOrigin" title="坐标轴：仅本工具可选中并拖动原点 / X、Y 轴圆点（选择工具不能选中坐标轴）；点击图纸设置原点与 X 轴方向，调整时图纸位置不变；打开图纸时按基准定位到左下角并摆正"
+              data-en-title="Datum axes: only this tool can select and drag the origin / X & Y axis dots (the select tool ignores the axes); click the plan to set the origin and X direction; the drawing stays put while adjusting"
+              data-en="Datum axes"><i data-lucide="crosshair"></i>坐标轴</button>
+            <button class="btn chip" data-dt="axgrid" title="轴网：两次点击对角点生成建筑轴网与轴号（默认轴距 3000，可在右侧改轴距 / 外延，2D 专用）"
+              data-en-title="Axis grid: click two opposite corners to generate grid lines and bubbles (spacing 3000 by default; spacing / extension editable, 2D only)"
+              data-en="Axes"><i data-lucide="layout-grid"></i>轴网</button>
+            <button class="btn chip" data-dt="leader" title="引线标注：先点锚点，再点文字位置；文字可在右侧改，两端手柄可拖动调整"
+              data-en-title="Leader: click the anchor point, then the text position; text editable, both end handles draggable"
+              data-en="Leader"><i data-lucide="type"></i>引线标注</button>
+            <button class="btn chip" data-dt="section" title="剖切符号：先点剖切起点，再点终点；自动编号，粗剖切线加两端短划，编号在右侧可改"
+              data-en-title="Section mark: click start then end of the section line; auto-numbered, bold line with end ticks, number editable"
+              data-en="Section"><i data-lucide="milestone"></i>剖切符号</button>
           </div>
           <div class="dtg">
             <div class="dth" data-en="Architecture">建筑主体</div>
@@ -5301,30 +5347,6 @@
               data-en-title="Monitor: click to place (800×450, center 400 by default); the 3D screen shows live feeds from the connected NVR's cameras with split-screen and channel/time OSD"
               data-en="Monitor"><i data-lucide="monitor"></i>监控显示器</button>
           </div>
-          <div class="dtg">
-            <div class="dth" data-en="Annotations">标注</div>
-            <button class="btn chip" data-dt="dim" title="尺寸标注：第一次点起点，第二次点终点，自动标出两点距离；可选中拖动 / 删除"
-              data-en-title="Dimension: click start then end to mark the distance automatically; select to drag / delete"
-              data-en="Dimension"><i data-lucide="ruler"></i>尺寸标注</button>
-            <button class="btn chip" data-dt="level" title="标高：点击位置放一个标高符号，可改标高值与文字；可拖动 / 删除"
-              data-en-title="Level: click to place a level marker; value and text editable, draggable / deletable"
-              data-en="Level"><i data-lucide="triangle"></i>标高</button>
-            <button class="btn chip" data-dt="text" title="点击平面图放置文字标注；选中后可在右侧改文字、字号与位置"
-              data-en-title="Click the plan to place a text note; text / size / position editable in the panel"
-              data-en="Note"><i data-lucide="type"></i>文字标注</button>
-            <button class="btn chip" data-dt="north" title="指北针：点击放置或移动位置，朝向角度可在右侧改"
-              data-en-title="North arrow: click to place or move; angle editable in the panel" data-en="North"><i
-                data-lucide="compass"></i>指北针</button>
-            <button class="btn chip" data-dt="axgrid" title="轴网：两次点击对角点生成建筑轴网与轴号（默认轴距 3000，可在右侧改轴距 / 外延，2D 专用）"
-              data-en-title="Axis grid: click two opposite corners to generate grid lines and bubbles (spacing 3000 by default; spacing / extension editable, 2D only)"
-              data-en="Axes"><i data-lucide="layout-grid"></i>轴网</button>
-            <button class="btn chip" data-dt="leader" title="引线标注：先点锚点，再点文字位置；文字可在右侧改，两端手柄可拖动调整"
-              data-en-title="Leader: click the anchor point, then the text position; text editable, both end handles draggable"
-              data-en="Leader"><i data-lucide="type"></i>引线标注</button>
-            <button class="btn chip" data-dt="section" title="剖切符号：先点剖切起点，再点终点；自动编号，粗剖切线加两端短划，编号在右侧可改"
-              data-en-title="Section mark: click start then end of the section line; auto-numbered, bold line with end ticks, number editable"
-              data-en="Section"><i data-lucide="milestone"></i>剖切符号</button>
-          </div>
         </div>
 
     </aside>
@@ -5394,6 +5416,7 @@
         <div class="bar" id="sbBar"></div>
       </div>
       <div id="floorWatermark"></div>
+      <div id="north3d" class="only3d" hidden title="指南针"></div>
       <div class="modehint" id="modehint"></div>
       <div id="toast"></div>
       <div id="floorBar" title="楼层管理：切换 / 新增 / 重命名 / 复制 / 删除楼层，设置每层高度"></div>
@@ -5732,9 +5755,9 @@
     };
     const BOX_ARR = { pbox: 'powerBoxes', wbox: 'weakBoxes' };
     /* 整体拖动类 drag.kind 白名单（svg pointermove 的轴锁判定用） */
-    const MOVE_DRAG_KINDS = new Set(['move', 'multiMove', 'noteMove', 'dimMove', 'railMove', 'beamMove', 'levelMove', 'liftMove', 'northMove', 'slabMove', 'stairMove', 'pillarMove']);
+    const MOVE_DRAG_KINDS = new Set(['move', 'multiMove', 'noteMove', 'dimMove', 'railMove', 'beamMove', 'levelMove', 'liftMove', 'northMove', 'axisOriginMove', 'slabMove', 'stairMove', 'pillarMove']);
     /* 2D 落点处「创建新构件」的绘制工具白名单（onSvgPointerDown 用）：提为 Set 常量，避免每次点击重建 130+ 项数组字面量；新增点式 / 绘制工具记得同步补进来 */
-    const DRAW_PLACE_TOOLS = new Set(['wall', 'door', 'win', 'louver', 'cwin', 'bay', 'lbay', 'cornerwin', 'roller', 'elev', 'fwin', 'slid', 'sd', 'fold', 'yak', 'arch', 'niche', 'dble', 'zimu', 'hwin', 'dwin', 'hole', 'swin', 'room', 'entry', 'pillar', 'stair', 'stair2', 'stair3', 'stair3s', 'spiral', 'ramp', 'steps', 'esc', 'ladder', 'rail', 'part', 'drain', 'beam', 'level', 'slab', 'ceil', 'farea', 'topslab', 'stairwell', 'liftwell', 'slabhole', 'parapet', 'halfwall', 'canopy', 'balcony', 'ac', 'planter', 'well', 'flue', 'north', 'lift', 'text', 'dim', 'paint', 'axgrid', 'arcwall', 'roof', 'pergola', 'deck', 'pool', 'gate', 'park', 'pavilion', 'apron', 'retain', 'skylight', 'gutter', 'spout', 'drainpipe', 'dpTee', 'dpE45', 'dpE90', 'dpTrap', 'dpRoute', 'dpCross', 'dpReducer', 'dpCoupling', 'dpCleanout', 'dpExpansion', 'dpValve', 'dpMeter', 'rainInlet', 'waterRiser', 'hydrantIn', 'sprinkler', 'manifold', 'venthole', 'sqventhole', 'tiecol', 'lintel', 'seam', 'shaft', 'eave', 'sill', 'tree', 'path', 'lawn', 'well2', 'dormer', 'chimney', 'hatch', 'solar', 'equip', 'leader', 'section', 'auto', 'revolve', 'strip', 'seal', 'thresh', 'flash', 'band', 'signbd', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'serverrack', 'carport', 'lampCh', 'lampCeil', 'lampDown', 'lampSpot', 'lampFloor', 'lampWall', 'lampTube', 'lampBulb', 'lampSocket', 'lampNetwork', 'lampFloorSock', 'lampTrackSock', 'lampDeskSock', 'lampWallSw', 'lampSw', 'lampFloorSw', 'pbox', 'wbox', 'fuelCanopy', 'fuelTank', 'dpCheck', 'dpButterfly', 'dpGate', 'dpPressure', 'dpFilter', 'dpBackflow', 'dpHammer', 'dpRubber', 'dpFlow', 'dpSanTee', 'dpObliqueTee', 'dpCap', 'dpFlange', 'dpUnion', 'firePumpAdapter', 'floorDrain', 'ventCap', 'dpTerminal']);
+    const DRAW_PLACE_TOOLS = new Set(['wall', 'door', 'win', 'louver', 'cwin', 'bay', 'lbay', 'cornerwin', 'roller', 'elev', 'fwin', 'slid', 'sd', 'fold', 'yak', 'arch', 'niche', 'dble', 'zimu', 'hwin', 'dwin', 'hole', 'swin', 'room', 'entry', 'pillar', 'stair', 'stair2', 'stair3', 'stair3s', 'spiral', 'ramp', 'steps', 'esc', 'ladder', 'rail', 'part', 'drain', 'beam', 'level', 'slab', 'ceil', 'farea', 'topslab', 'stairwell', 'liftwell', 'slabhole', 'parapet', 'halfwall', 'canopy', 'balcony', 'ac', 'planter', 'well', 'flue', 'north', 'axisOrigin', 'lift', 'text', 'dim', 'paint', 'axgrid', 'arcwall', 'roof', 'pergola', 'deck', 'pool', 'gate', 'park', 'pavilion', 'apron', 'retain', 'skylight', 'gutter', 'spout', 'drainpipe', 'dpTee', 'dpE45', 'dpE90', 'dpTrap', 'dpRoute', 'dpCross', 'dpReducer', 'dpCoupling', 'dpCleanout', 'dpExpansion', 'dpValve', 'dpMeter', 'rainInlet', 'waterRiser', 'hydrantIn', 'sprinkler', 'manifold', 'venthole', 'sqventhole', 'tiecol', 'lintel', 'seam', 'shaft', 'eave', 'sill', 'tree', 'path', 'lawn', 'well2', 'dormer', 'chimney', 'hatch', 'solar', 'equip', 'leader', 'section', 'auto', 'revolve', 'strip', 'seal', 'thresh', 'flash', 'band', 'signbd', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'serverrack', 'carport', 'lampCh', 'lampCeil', 'lampDown', 'lampSpot', 'lampFloor', 'lampWall', 'lampTube', 'lampBulb', 'lampSocket', 'lampNetwork', 'lampFloorSock', 'lampTrackSock', 'lampDeskSock', 'lampWallSw', 'lampSw', 'lampFloorSw', 'pbox', 'wbox', 'fuelCanopy', 'fuelTank', 'dpCheck', 'dpButterfly', 'dpGate', 'dpPressure', 'dpFilter', 'dpBackflow', 'dpHammer', 'dpRubber', 'dpFlow', 'dpSanTee', 'dpObliqueTee', 'dpCap', 'dpFlange', 'dpUnion', 'firePumpAdapter', 'floorDrain', 'ventCap', 'dpTerminal']);
     const BOX_NAME = { pbox: ['强电箱', 'Power box'], wbox: ['弱电箱', 'Weak-current box'] };
     const SOCKET_STYLES = {
       dual: ['二三插（五孔）', '2+3 pin (5-hole)'], two: ['二插（两孔）', '2 pin'], three: ['三插 10A', '3 pin 10A'],
@@ -5822,8 +5845,8 @@
     });
     const LAMP_TYPES = Object.keys(LAMP_NAMES);
 
-    /* 多层楼：每个楼层独立保存的字段（轴网 / 电梯为整栋共享，不在此列） */
-    const FLOOR_KEYS = ['furniture', 'rooms', 'demolished', 'measures', 'walls', 'openings', 'deletedWalls', 'removedB', 'bover', 'wallMats', 'wallColors', 'wallTileStyles', 'wallStoneStyles', 'wallBrickStyles', 'roomsExtra', 'notes', 'dims', 'rails', 'beams', 'levels', 'slabs', 'parapets', 'canopies', 'north', 'balconies', 'planters', 'flues', 'arcWalls', 'roofs', 'pools', 'decks', 'pergolas', 'gates', 'extras', 'leaders', 'lamps', 'powerBoxes', 'weakBoxes', 'stairs', 'pillars', 'wallH', 'entryDoor'];
+    /* 多层楼：每个楼层独立保存的字段（轴网 / 电梯 / 指南针为整栋共享，不在此列） */
+    const FLOOR_KEYS = ['furniture', 'rooms', 'demolished', 'measures', 'walls', 'openings', 'deletedWalls', 'removedB', 'bover', 'wallMats', 'wallColors', 'wallTileStyles', 'wallStoneStyles', 'wallBrickStyles', 'roomsExtra', 'notes', 'dims', 'rails', 'beams', 'levels', 'slabs', 'parapets', 'canopies', 'balconies', 'planters', 'flues', 'arcWalls', 'roofs', 'pools', 'decks', 'pergolas', 'gates', 'extras', 'leaders', 'lamps', 'powerBoxes', 'weakBoxes', 'stairs', 'pillars', 'wallH', 'entryDoor'];
     const deepCopy = v => JSON.parse(JSON.stringify(v));
     function newFloor(id, name, h) { return { id: id || uid(), name: name || '', z: 0, h: Math.max(1200, Math.min(12000, Math.round(+h || SET.defFloorH))) }; }
     function recalcFloors(s) { let z = 0; (s.floors || []).forEach(f => { f.z = z; z += f.h; }); return z; }
@@ -5859,7 +5882,7 @@
 
     function defaultState() {
       const rooms = {}; ROOMS.forEach(r => rooms[r.id] = { name: r.name, mat: r.mat });
-      return { furniture: defaultFurniture(), rooms, demolished: [], measures: [], walls: [], openings: [], deletedWalls: [], removedB: [], bover: {}, wallMats: {}, wallColors: {}, wallTileStyles: {}, wallStoneStyles: {}, wallBrickStyles: {}, roomsExtra: [], notes: [], dims: [], rails: [], beams: [], levels: [], slabs: [], parapets: [], canopies: [], north: null, lifts: [], balconies: [], planters: [], flues: [], axes: [], arcWalls: [], roofs: [], pools: [], decks: [], pergolas: [], gates: [], extras: [], leaders: [], lamps: [], powerBoxes: [], weakBoxes: [], stairs: [], pillars: [], wallH: {}, entryDoor: null, floors: [newFloor('f1', '1F', SET.defFloorH)], activeFloor: 'f1', byFloor: {} };
+      return { furniture: defaultFurniture(), rooms, demolished: [], measures: [], walls: [], openings: [], deletedWalls: [], removedB: [], bover: {}, wallMats: {}, wallColors: {}, wallTileStyles: {}, wallStoneStyles: {}, wallBrickStyles: {}, roomsExtra: [], notes: [], dims: [], rails: [], beams: [], levels: [], slabs: [], parapets: [], canopies: [], north: null, axisOrigin: null, lifts: [], balconies: [], planters: [], flues: [], axes: [], arcWalls: [], roofs: [], pools: [], decks: [], pergolas: [], gates: [], extras: [], leaders: [], lamps: [], powerBoxes: [], weakBoxes: [], stairs: [], pillars: [], wallH: {}, entryDoor: null, floors: [newFloor('f1', '1F', SET.defFloorH)], activeFloor: 'f1', byFloor: {} };
     }
 
     /* 完全空白方案：隐藏全部内置房间 / 墙体 / 门窗，家具清零（启动默认与「新建空方案」共用） */
@@ -5904,7 +5927,12 @@
       s.wallStoneStyles = (s.wallStoneStyles && typeof s.wallStoneStyles === 'object' && !Array.isArray(s.wallStoneStyles)) ? s.wallStoneStyles : {};   // 石材墙样式（按完整墙 id）
       s.wallBrickStyles = (s.wallBrickStyles && typeof s.wallBrickStyles === 'object' && !Array.isArray(s.wallBrickStyles)) ? s.wallBrickStyles : {};   // 砖砌墙样式（按完整墙 id）
       s.canopies = Array.isArray(s.canopies) ? s.canopies : [];           // 雨棚
-      s.north = (s.north && typeof s.north === 'object' && !Array.isArray(s.north)) ? s.north : null;   // 指北针（全局唯一）
+      s.north = (s.north && typeof s.north === 'object' && !Array.isArray(s.north)) ? s.north : null;   // 指南针（全局唯一）
+      if (s.north) s.north.label = s.north.label === 'zh' ? 'zh' : 'en';   // 罗盘方位字：中文（北/东/南/西）/ 英文（N/E/S/W）
+      s.axisOrigin = (s.axisOrigin && typeof s.axisOrigin === 'object' && !Array.isArray(s.axisOrigin)
+        && Number.isFinite(+s.axisOrigin.x) && Number.isFinite(+s.axisOrigin.y))
+        ? { x: Math.round(+s.axisOrigin.x), y: Math.round(+s.axisOrigin.y), angle: ((Math.round(+s.axisOrigin.angle || 0) % 360) + 360) % 360 }
+        : null;                                                                                       // 自定义坐标基准轴原点（全局唯一，旧方案为 null = 自动定位）
       s.lifts = Array.isArray(s.lifts) ? s.lifts : [];                    // 电梯
       s.lifts.forEach(l => {                                              // 楼层数据：老方案只有 stop，派生为单层；floors 为各层停靠高度（mm，升序），cur 为当前楼层索引
         const fs = Array.isArray(l.floors) && l.floors.length ? l.floors.map(v => Math.max(0, Math.round(+v || 0))) : [Math.max(0, Math.round(+l.stop || 0))];
@@ -6048,6 +6076,12 @@
       if (!s.byFloor[s.activeFloor]) {
         const d = {}; FLOOR_KEYS.forEach(k => d[k] = s[k]); s.byFloor[s.activeFloor] = d;
       }
+      // 指南针整栋共享：旧方案各层可能各存一份，取当前层（或首个非空）的指南针，清掉各层副本只留一个
+      if (!s.north) {
+        const hit = [s.byFloor[s.activeFloor], ...Object.values(s.byFloor)].find(d => d && d.north);
+        if (hit) s.north = hit.north;
+      }
+      Object.values(s.byFloor).forEach(d => { if (d) delete d.north; });
       // 旧方案兼容：上层还没有房间划分时，从紧邻下层继承一次（只继承一次，用户之后清空不会再次被覆盖）
       let activeRoomMigrated = false;
       for (let i = 1; i < s.floors.length; i++) {
@@ -6331,7 +6365,7 @@
       'rail.h': ['高度 (mm)', 'Height (mm)'], 'part.h': ['高度 (mm)', 'Height (mm)'],
       'parapet.h': ['高度 (mm)', 'Height (mm)'], 'gate.h': ['高度 (mm)', 'Height (mm)'],
       'lift.dh': ['门高 (mm)', 'Door height (mm)'],
-      'roof.rise': ['起坡高度 (mm)', 'Roof rise (mm)'], 'north.r': ['指北针半径 (mm)', 'North arrow radius (mm)']
+      'roof.rise': ['起坡高度 (mm)', 'Roof rise (mm)'], 'north.r': ['指南针半径 (mm)', 'Compass radius (mm)']
     };
     const setPresetLabel = (tools, k, zh, en) => tools.forEach(t => { PRESET_LABELS[t + '.' + k] = [zh, en]; });
     const PRESET_FIELD_OVERRIDE = { 'facStackPark.col': ['列数', 'Stalls', 1, 6, 1] };   // 升降横移车库 col 是车位列数，不是通用柱距（80~6000mm）
@@ -6520,6 +6554,7 @@
       else if (['roof', 'pergola', 'deck', 'pool'].includes(ui.sel?.kind) && !outArr(ui.sel.kind).find(x => x.id === ui.sel.id)) ui.sel = null;
       else if (ui.sel?.kind === 'gate' && !(state.gates || []).find(x => x.id === ui.sel.id)) ui.sel = null;
       else if (ui.sel?.kind === 'north' && !state.north) ui.sel = null;
+      else if (ui.sel?.kind === 'axisOrigin' && !state.axisOrigin) ui.sel = null;
       const alive = s => cross(s) ? true                             // 跨层多选不做当前层校验
         : s.kind === 'furn' ? !!state.furniture.find(f => f.id === s.id)
           : s.kind === 'stair' ? !!(state.stairs || []).find(x => x.id === s.id)
@@ -6855,7 +6890,7 @@
     }
 
     /* 2D 下层参照：半透明显示紧邻下方一层的全部对象（地板 / 房间 / 墙 / 门窗 / 柱 / 楼梯 / 家具 / 井洞 / 栏杆梁板 / 阳台花池 / 屋顶泳池 / 电箱灯具 / 标注等），作为当前层对位参照；只画不参与拾取 / 编辑 */
-    const GHOST_2D_KEYS = ['walls', 'arcWalls', 'openings', 'deletedWalls', 'removedB', 'demolished', 'bover', 'wallH', 'rooms', 'roomsExtra', 'pillars', 'stairs', 'furniture', 'extras', 'lamps', 'wells', 'rails', 'beams', 'parapets', 'canopies', 'balconies', 'planters', 'flues', 'gates', 'slabs', 'levels', 'leaders', 'notes', 'dims', 'powerBoxes', 'weakBoxes', 'roofs', 'pools', 'decks', 'pergolas', 'axes', 'north', 'entryDoor'];
+    const GHOST_2D_KEYS = ['walls', 'arcWalls', 'openings', 'deletedWalls', 'removedB', 'demolished', 'bover', 'wallH', 'rooms', 'roomsExtra', 'pillars', 'stairs', 'furniture', 'extras', 'lamps', 'wells', 'rails', 'beams', 'parapets', 'canopies', 'balconies', 'planters', 'flues', 'gates', 'slabs', 'levels', 'leaders', 'notes', 'dims', 'powerBoxes', 'weakBoxes', 'roofs', 'pools', 'decks', 'pergolas', 'axes', 'entryDoor'];
     function renderGhostLayer2(groupId, refFloor, up) {
       const g = $('#' + groupId); if (!g) return;
       const clear = () => { g.innerHTML = ''; g.removeAttribute('data-ghost-of'); };
@@ -6863,18 +6898,18 @@
       if (!data) { clear(); return; }
 
       const saved = {}; GHOST_2D_KEYS.forEach(k => saved[k] = state[k]);
-      const savedLifts = state.lifts;                            // 电梯是整栋共享（不在 FLOOR_KEYS），借出期间清空，避免画出当前层的电梯
+      const savedLifts = state.lifts, savedNorth = state.north;   // 电梯 / 指南针是整栋共享（不在 FLOOR_KEYS），借出期间清空，避免幽灵层重复画
       let s = '';
       try {
         // 临时换入参照层数据，复用当前层的全部 2D 渲染函数，把各组内容借入幽灵层（state 恢复后由 renderAll 的后续调用还原各组）
         GHOST_2D_KEYS.forEach(k => { state[k] = data[k] !== undefined ? data[k] : Array.isArray(saved[k]) ? [] : (k === 'bover' || k === 'roomsExtra' ? {} : saved[k]); });
-        state.lifts = [];
+        state.lifts = []; state.north = null;
         renderRooms(); renderFurn(); renderWalls(); renderOpenings(); renderPillars(); renderStairs(); renderNotes();
         const inner = ['gFarea', 'gWells', 'gRooms', 'gFurn', 'gWalls', 'gOpen', 'gPillars', 'gStairs', 'gNotes'].map(id => { const el = $('#' + id); return el ? el.innerHTML : ''; }).join('');
         s = up ? `<g opacity=".28" style="filter:hue-rotate(150deg)">${inner}</g>` : `<g opacity=".3">${inner}</g>`;
       } finally {
         GHOST_2D_KEYS.forEach(k => { state[k] = saved[k]; });
-        state.lifts = savedLifts;
+        state.lifts = savedLifts; state.north = savedNorth;
         renderRooms();                                           // 房间层在 renderAll 里排在本函数之前，借出后要立刻还原
         const gfa = $('#gFarea'); if (gfa) gfa.innerHTML = '';    // gFarea 由 renderNotes 在后面重画，这里先清空避免借出内容残留
       }
@@ -7905,29 +7940,63 @@
       $('#gGrid').innerHTML = `<rect x="-20000" y="-20000" width="55000" height="55000" fill="${ui.layers.grid ? 'url(#grid)' : 'transparent'}" data-bg="1"/>`;
     }
 
-    // 坐标基准轴原点：图纸内容（墙 + 房间地面）的左下角；renderAxes 与「打开方案定位到原点」共用
-    function axesOrigin() {
-      let x0 = Infinity, y1 = -Infinity;
-      const add = (x, y) => { if (x < x0) x0 = x; if (y > y1) y1 = y; };
-      state.walls.forEach(w => { add(w.a[0], w.a[1]); add(w.b[0], w.b[1]); });
-      allRooms().forEach(r => r.poly.forEach(p => add(p[0], p[1])));
-      if (!isFinite(x0)) { x0 = 0; y1 = 0; }
-      return { x: x0, y: y1 };
+    // 坐标基准X轴朝向角（度，0° = X 向右、Y 向上，顺时针为正）
+    const axisAngle = () => state.axisOrigin ? ((+state.axisOrigin.angle || 0) % 360 + 360) % 360 : 0;
+    // 打开 / 重定义基准时，把基准原点对到画布左下角（楼层水印左下角、比例尺上方）的像素锚点
+    function axisAnchorPx() {
+      const sr = svg.getBoundingClientRect(), sb = $('.scalebar');
+      const br = sb ? sb.getBoundingClientRect() : null;
+      let px = br && br.width ? (br.left - sr.left) + 4 : 18;
+      let py = br && br.height ? (br.top - sr.top) - 16 : svg.clientHeight - 100;
+      // 旋转后按 X / Y 轴的屏幕方向把标记往画布内挪，留出标签与线段的可见空间（CAD UCSICON 同样会避让）
+      const r = (axisAngle() + (view.rot || 0)) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+      const padX = 90, padTop = 90, padBottom = 170;   // 底部有比例尺 / 楼层条，向下要留更多空间
+      [[c, s], [s, -c]].forEach(([dx, dy]) => {
+        if (Math.abs(dx) > 1e-6) px = dx < 0 ? Math.max(px, padX) : Math.min(px, svg.clientWidth - padX);
+        if (Math.abs(dy) > 1e-6) py = dy < 0 ? Math.max(py, padTop) : Math.min(py, svg.clientHeight - padBottom);
+      });
+      return { px, py };
     }
-    // 坐标基准轴：贴在图纸左下角（跟着图纸平移 / 缩放 / 旋转），原点小方框 + 向右的 X 轴、向上的 Y 轴
+    // 坐标轴标记位置：基准原点在画布内就贴着原点（随图纸走），移出画布则退回左下角锚点（同 CAD UCSICON 原点模式）
+    function axisMarkerPos() {
+      const d = axisDatum(), g = $('#gAxis'), pt = svg.createSVGPoint();
+      pt.x = d.x; pt.y = d.y;
+      const sp = g ? pt.matrixTransform(g.getScreenCTM()) : null;
+      const sr = svg.getBoundingClientRect(), an = axisAnchorPx();
+      const sx = sp ? sp.x - sr.left : 0, sy = sp ? sp.y - sr.top : 0;
+      if (!sp || sx < 0 || sy < 0 || sx > svg.clientWidth || sy > svg.clientHeight) {
+        const k = 1 / view.s, r = (view.rot || 0) * Math.PI / 180;
+        const cx = view.x0 + svg.clientWidth * k / 2, cy = view.y0 + svg.clientHeight * k / 2;
+        const ux = (an.px - svg.clientWidth / 2) * k, uy = (an.py - svg.clientHeight / 2) * k;
+        return { x: cx + ux * Math.cos(r) + uy * Math.sin(r), y: cy - ux * Math.sin(r) + uy * Math.cos(r), screen: { x: sr.left + an.px, y: sr.top + an.py }, fallback: true };
+      }
+      return { x: d.x, y: d.y, screen: { x: sp.x, y: sp.y }, fallback: false };
+    }
+    // 坐标基准轴：画在图纸世界坐标的基准原点上（随图纸平移 / 缩放 / 旋转一起移动），方向 = 基准 X 轴朝向
     function renderAxes() {
       const g = $('#gAxis'); if (!g) return;
       if (!ui.layers.axis) { g.innerHTML = ''; return; }
-      const o = axesOrigin();
-      const k = 1 / view.s, rot = view.rot || 0, A = 44 * k, S = 9 * k, C = '#2f5d62';
+      const custom = state.axisOrigin, d = axisDatum(), o = axisMarkerPos(), ang = d.angle;
+      const C = '#2f5d62';
+      const k = 1 / view.s, rot = view.rot || 0, A = 44 * k, S = 9 * k;
+      const EXT = Math.hypot(svg.clientWidth, svg.clientHeight) * k;   // 延长到画布边缘（超出部分由视口裁掉）
+      const an = axisAnchorPx(), sr = svg.getBoundingClientRect();
+      const away = !o.fallback && Math.hypot(o.screen.x - (sr.left + an.px), o.screen.y - (sr.top + an.py)) > 6;
+      const ext = custom && away ? `<line x1="${A}" y1="0" x2="${EXT}" y2="0" stroke="#d64545" stroke-width="0.8" vector-effect="non-scaling-stroke" fill="none" pointer-events="none"/>
+        <line x1="0" y1="${-A}" x2="0" y2="${-EXT}" stroke="#2f9e44" stroke-width="0.8" vector-effect="non-scaling-stroke" fill="none" pointer-events="none"/>` : '';
       const ST = `stroke="${C}" stroke-width="1.4" vector-effect="non-scaling-stroke" fill="none" stroke-linecap="square"`;
       const TXT = (x, y, str) => `<text x="${x}" y="${y}" font-size="${12 * k}" text-anchor="middle" fill="${C}" font-weight="600"
-        stroke="#fff" stroke-width="${3 * k}" paint-order="stroke" transform="rotate(${-rot} ${x} ${y})">${str}</text>`;
-      g.innerHTML = `<g transform="translate(${o.x} ${o.y})">
+        stroke="#fff" stroke-width="${3 * k}" paint-order="stroke" transform="rotate(${-(rot + ang)} ${x} ${y})">${str}</text>`;
+      const hit = Math.max(14 * k, 12);
+      g.innerHTML = `<g pointer-events="none" transform="translate(${o.x} ${o.y}) rotate(${ang})">
+        ${ext}
         <rect x="${-S / 2}" y="${-S / 2}" width="${S}" height="${S}" ${ST}/>             <!-- 原点 -->
         <line x1="${S / 2}" y1="0" x2="${A}" y2="0" ${ST}/>                             <!-- X 轴 -->
         <line x1="0" y1="${-S / 2}" x2="0" y2="${-A}" ${ST}/>                           <!-- Y 轴 -->
-        ${TXT(A + 8 * k, 4.5 * k, 'X')}${TXT(0, -A - 7 * k, 'Y')}
+        ${TXT(A + 20 * k, 4.5 * k, 'X')}${TXT(0, -A - 20 * k, 'Y')}
+        ${custom ? `<circle cx="0" cy="0" r="${hit}" fill="transparent"/>
+        <line x1="0" y1="0" x2="${A}" y2="0" stroke="transparent" stroke-width="${hit}"/>
+        <line x1="0" y1="0" x2="0" y2="${-A}" stroke="transparent" stroke-width="${hit}"/>` : ''}
       </g>`;
     }
 
@@ -11720,25 +11789,64 @@
         return s;
       }).join('');
     }
-    function renderNorth2() {                                     // 指北针：圆环 + 箭头 + N
+    // 罗盘图形：中心 (cx, cy)、半径 R、旋转 rot（度）；方位字位置随转、字形保持水平正向
+    function northGlyph(n, cx, cy, R, rot, col, northCol, on) {
+      const P = 'pointer-events="none"', V = 'vector-effect="non-scaling-stroke"';
+      let ticks = '';
+      for (let deg = 0; deg < 360; deg += 15) {
+        const rad = deg * Math.PI / 180, sn = Math.sin(rad), cs = Math.cos(rad);
+        const major = deg % 90 === 0, mid = deg % 45 === 0;
+        const r0 = R * (major ? .74 : mid ? .80 : .88), r1 = R * (major ? .99 : mid ? .97 : .95);
+        ticks += `<line x1="${(sn * r0).toFixed(1)}" y1="${(-cs * r0).toFixed(1)}" x2="${(sn * r1).toFixed(1)}" y2="${(-cs * r1).toFixed(1)}" stroke="${col}" stroke-width="${major ? 1.4 : mid ? 1.1 : .7}" ${V} ${P}/>`;
+      }
+      const star = (deg, len, half, fill) => {
+        const rad = deg * Math.PI / 180, sn = Math.sin(rad), cs = Math.cos(rad);
+        const bx = cs * half, by = sn * half;
+        return `<polygon points="${(sn * len).toFixed(1)},${(-cs * len).toFixed(1)} ${(-bx).toFixed(1)},${(-by).toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}" fill="${fill}" stroke="${col}" stroke-width=".9" ${V} ${P}/>`;
+      };
+      const hw = R * .13;
+      const zh = n.label === 'zh', labs = zh ? ['北', '东', '南', '西'] : ['N', 'E', 'S', 'W'];
+      const letters = [0, 90, 180, 270].map((deg, i) => {
+        const main = i === 0, dist = R * (main ? 1.36 : 1.26);
+        const size = Math.round(R * (zh ? (main ? .48 : .34) : (main ? .60 : .40)));
+        const rad = (deg + rot) * Math.PI / 180;                  // 方位跟着罗盘转，文字本身保持水平正向
+        return `<text x="${(cx + Math.sin(rad) * dist).toFixed(1)}" y="${(cy - Math.cos(rad) * dist).toFixed(1)}" font-size="${size}" font-weight="${main ? 700 : 600}" text-anchor="middle" dominant-baseline="central" fill="${main ? northCol : col}" stroke="#f7f4ee" stroke-width="${Math.round(size * .16)}" paint-order="stroke">${labs[i]}</text>`;
+      }).join('');
+      return `<g transform="translate(${cx} ${cy}) rotate(${rot})">
+        <circle r="${R}" fill="#f7f9f8" fill-opacity=".92" stroke="${col}" stroke-width="${on ? 1.8 : 1.2}" ${V} ${P}/>
+        <circle r="${(R * .86).toFixed(1)}" fill="none" stroke="${col}" stroke-width=".7" stroke-opacity=".7" ${V} ${P}/>
+        <line x1="0" y1="${(-R * .76).toFixed(1)}" x2="0" y2="${(R * .76).toFixed(1)}" stroke="${col}" stroke-width=".7" stroke-opacity=".55" ${V} ${P}/>
+        <line x1="${(-R * .76).toFixed(1)}" y1="0" x2="${(R * .76).toFixed(1)}" y2="0" stroke="${col}" stroke-width=".7" stroke-opacity=".55" ${V} ${P}/>
+        ${ticks}
+        ${star(45, R * .34, R * .05, '#f7f9f8')}${star(135, R * .34, R * .05, '#f7f9f8')}
+        ${star(225, R * .34, R * .05, '#f7f9f8')}${star(315, R * .34, R * .05, '#f7f9f8')}
+        ${star(90, R * .44, hw * .62, '#f7f9f8')}${star(270, R * .44, hw * .62, '#f7f9f8')}
+        ${star(180, R * .56, hw * .85, '#f7f9f8')}${star(0, R * .62, hw, northCol)}
+        <circle r="${(R * .085).toFixed(1)}" fill="#fff" stroke="${col}" stroke-width="1.2" ${V} ${P}/>
+        <circle r="${(R * .03).toFixed(1)}" fill="${col}" ${P}/>
+      </g>${letters}`;
+    }
+    function renderNorth2() {                                     // 指南针：细节化罗盘（刻度环 + 八向星芒 + 中心轴 + 方位字）
       const n = state.north; if (!n) return '';
       const on = ui.sel?.kind === 'north', col = on ? selColor : '#2f5d62';
-      const R = Math.max(180, +n.r || 380), a = (n.angle || 0) * Math.PI / 180;
-      const d = [Math.sin(a), -Math.cos(a)], pp = [Math.cos(a), Math.sin(a)];       // 箭头方向 / 垂直方向
-      const tip = [n.x + d[0] * R * .8, n.y + d[1] * R * .8];
-      const tail = [n.x - d[0] * R * .45, n.y - d[1] * R * .45];
-      const b0 = [tip[0] - d[0] * 170 + pp[0] * 125, tip[1] - d[1] * 170 + pp[1] * 125];
-      const b1 = [tip[0] - d[0] * 170 - pp[0] * 125, tip[1] - d[1] * 170 - pp[1] * 125];
-      const tx = n.x + d[0] * (R * .8 + 230), ty = n.y + d[1] * (R * .8 + 230);
+      const northCol = on ? selColor : '#d64545';
+      const R = Math.max(180, +n.r || 380);
       return `<g data-north="1" style="cursor:move">
-        <circle cx="${n.x}" cy="${n.y}" r="${R}" fill="#f7f9f8" fill-opacity=".92" stroke="${col}" stroke-width="${on ? 1.8 : 1}" vector-effect="non-scaling-stroke"/>
-        <line x1="${tail[0]}" y1="${tail[1]}" x2="${tip[0]}" y2="${tip[1]}" stroke="${col}" stroke-width="${on ? 2.2 : 1.6}" vector-effect="non-scaling-stroke"/>
-        <polygon points="${tip.join(',')} ${b0.join(',')} ${b1.join(',')}" fill="${col}" pointer-events="none"/>
-        <text x="${tx}" y="${ty + 90}" font-size="250" text-anchor="middle" fill="${col}" font-weight="700" pointer-events="none"
-          stroke="#fbf9f4" stroke-width="50" paint-order="stroke">N</text>
         <circle cx="${n.x}" cy="${n.y}" r="${R + 60}" fill="transparent"/>
+        ${northGlyph(n, n.x, n.y, R, +n.angle || 0, col, northCol, on)}
       </g>`;
     }
+    window.renderNorth3D = function(fx, fz) {                    // 3D 视图指南针：由相机水平朝向算出北方在屏幕上的方向，方位字仍保持正向
+      const el = $('#north3d'); if (!el) return;
+      if (!state.north || !is3D()) { el.hidden = true; return; }
+      el.hidden = false;
+      const a = (+state.north.angle || 0) * Math.PI / 180, nx = Math.sin(a), nz = -Math.cos(a);
+      const rot = Math.atan2(-fz * nx + fx * nz, fx * nx + fz * nz) * 180 / Math.PI;
+      const key = Math.round(rot * 2) + '|' + state.north.angle + '|' + state.north.label;
+      if (el.dataset.key === key) return;
+      el.dataset.key = key;
+      el.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%">${northGlyph(state.north, 50, 50, 30, rot, '#2f5d62', '#d64545', false)}</svg>`;
+    };
     function renderNotes() {
       const g = $('#gNotes'); if (!g) return;
       const gr = $('#gRoads');
@@ -11747,7 +11855,7 @@
       if (gfa) gfa.innerHTML = renderFAreas2();                 // 地板 / 层顶楼板在最底层当基础
       const gw = $('#gWells');
       if (gw) gw.innerHTML = renderWells2();                    // 电梯井 / 楼梯间 / 楼板洞口：贴在基础之上、房间 / 墙 / 门窗 / 家具等全部对象之下
-      const ann = ui.layers.notes !== false;                    // 「标注」图层：文字标注 / 手动尺寸 / 标高 / 引线剖切 / 指北针（旧方案无此字段时默认显示）
+      const ann = ui.layers.notes !== false;                    // 「标注」图层：文字标注 / 手动尺寸 / 标高 / 引线剖切 / 指南针（旧方案无此字段时默认显示）
       g.innerHTML = (ann ? (state.notes || []).map(n => {
         const fs = Math.max(100, +n.size || 300), b = noteBBox(n);
         return `<g data-note="${n.id}" style="cursor:move">
@@ -11770,6 +11878,7 @@
       if (K === 'stair') { const st2 = getS(sel.id, sel.floor); return st2 ? { kind: K, id: st2.id, floor: sel.floor, x: st2.x, y: st2.y, dir: +st2.dir || 0 } : null; }
       if (K === 'pillar') { const c = getP(sel.id, sel.floor); return c ? { kind: K, id: c.id, floor: sel.floor, x: c.x, y: c.y } : null; }
       if (K === 'lift') { const l = (state.lifts || []).find(x => x.id === sel.id); return l ? { kind: K, id: l.id, x: l.x, y: l.y, dir: +l.dir || 0 } : null; }   // 电梯整栋共享，不按层
+      if (K === 'north') { const n = state.north; return n ? { kind: K, id: 'north', x: n.x, y: n.y, angle: +n.angle || 0 } : null; }   // 指南针：位置与朝向一起转
       if (BOX_ARR[K]) { const b = (st[BOX_ARR[K]] || []).find(x => x.id === sel.id); return b ? { kind: K, id: b.id, floor: sel.floor, x: b.x, y: b.y, dir: +b.dir || 0 } : null; }
       if (K === 'flue') { const f = (st.flues || []).find(x => x.id === sel.id); return f ? { kind: K, id: f.id, floor: sel.floor, x: f.x, y: f.y } : null; }
       if (K === 'lamp') { const l = (st.lamps || []).find(x => x.id === sel.id); return l && !WALL_LAMP_TYPES.includes(l.type) && !PASSIVE_LAMP_TYPES.includes(l.type) && l.type !== 'switch' ? { kind: K, id: l.id, floor: sel.floor, x: l.x, y: l.y, rot: +l.rot || 0 } : null; }
@@ -11841,6 +11950,9 @@
         } else if (t.kind === 'lift') {
           const l = (state.lifts || []).find(x => x.id === t.id); if (!l) return;
           const [X, Y] = rq(t.x, t.y); l.x = X; l.y = Y; l.dir = norm(t.dir + deg);
+        } else if (t.kind === 'north') {
+          const [X, Y] = rq(t.x, t.y);
+          if (state.north) { state.north.x = X; state.north.y = Y; state.north.angle = norm(t.angle + deg); }
         } else if (BOX_ARR[t.kind]) {
           const b = (st[BOX_ARR[t.kind]] || []).find(x => x.id === t.id); if (!b) return;
           const [X, Y] = rq(t.x, t.y); b.x = X; b.y = Y; b.dir = norm(t.dir + deg);
@@ -11961,6 +12073,7 @@
     function rotHitAt(e, p) {
       const t = e.target; if (!t || !t.closest) return null;
       const fEl = t.closest('[data-fid]'); if (fEl) return { kind: 'furn', id: fEl.dataset.fid };
+      const nEl = t.closest('[data-north]'); if (nEl) return { kind: 'north', id: 'north' };
       const map = [['rail', 'rail'], ['beam', 'beam'], ['parapet', 'parapet'], ['canopy', 'canopy'], ['dim', 'dim'],
       ['stair', 'stair'], ['pillar', 'pillar'], ['lift', 'lift'], ['slab', 'slab'], ['balcony', 'balcony'], ['planter', 'planter'], ['flue', 'flue'],
       ['pbox', 'pbox'], ['wbox', 'wbox'], ['extra', 'extra'], ['lamp', 'lamp']];
@@ -12027,6 +12140,19 @@
           s += `<rect x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" fill="${selColor}" fill-opacity=".06"
           stroke="${selColor}" stroke-width="1.4" stroke-dasharray="5 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
         }
+      }
+      if (state.axisOrigin && ui.tool === 'draw' && ui.drawTool === 'axisOrigin') {   // 坐标基准线：仅在专属工具下显示原点、X / Y 轴高亮句柄
+        const d = axisDatum(), ang = d.angle * Math.PI / 180, A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`;
+        const m = axisMarkerPos(), o = { x: m.x, y: m.y };
+        const hs = COARSE ? 1.7 : 1, hit = (COARSE ? 24 : 12) * k, L = 40 * k;
+        const hx = o.x + Math.cos(ang) * L, hy = o.y + Math.sin(ang) * L;
+        const vx = o.x + Math.sin(ang) * L, vy = o.y - Math.cos(ang) * L;
+        s += `<rect data-handle="axisOriginMove" x="${o.x - hit}" y="${o.y - hit}" width="${hit * 2}" height="${hit * 2}" fill="transparent"/>
+          <rect data-handle="axisOriginMove" x="${o.x - 6 * hs * k}" y="${o.y - 6 * hs * k}" width="${12 * hs * k}" height="${12 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动原点移动坐标轴', 'Drag origin to move the axes')}</title></rect>`;
+        [[hx, hy], [vx, vy]].forEach(([x, y]) => {
+          s += `<circle data-handle="axisOriginRot" cx="${x}" cy="${y}" r="${hit}" fill="transparent"/>
+            <circle data-handle="axisOriginRot" cx="${x}" cy="${y}" r="${6 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动旋转坐标轴（Shift 自由角度）', 'Drag to rotate the axes (Shift for free angle)')}</title></circle>`;
+        });
       }
       if (ui.sel?.kind === 'furn') {
         const f = getF(ui.sel.id);
@@ -12674,7 +12800,7 @@
       updateFloorWatermark();
       renderFloorBar();
     }
-    function updateFloorWatermark() {                              // 左下角楼层水印：整栋模式显示「全楼层」，否则当前层名
+    function updateFloorWatermark() {                              // 左上角楼层水印：整栋模式显示「全楼层」，否则当前层名
       const wm = $('#floorWatermark'); if (!wm) return;
       const all = !!window.View3D?.getAllFloors?.();
       const fl = currentFloor();
@@ -13399,6 +13525,7 @@
       if (ui.sel?.kind === 'lift') { const l = (state.lifts || []).find(x => x.id === ui.sel.id); if (l) { p.innerHTML = liftPanel(l); bindLiftPanel(l.id); return; } }
       if (BOX_ARR[ui.sel?.kind]) { const b = (state[BOX_ARR[ui.sel.kind]] || []).find(x => x.id === ui.sel.id); if (b) { p.innerHTML = boxPanel(ui.sel.kind, b); bindBoxPanel(ui.sel.kind, b.id); return; } }
       if (ui.sel?.kind === 'north' && state.north) { p.innerHTML = northPanel(state.north); bindNorthPanel(); return; }
+      if (ui.sel?.kind === 'axisOrigin' && state.axisOrigin) { p.innerHTML = axisOriginPanel(state.axisOrigin); bindAxisOriginPanel(); return; }
       if (ui.sel?.kind === 'slab') { const s = (state.slabs || []).find(x => x.id === ui.sel.id); if (s) { p.innerHTML = slabPanel(s); bindSlabPanel(s.id); return; } }
       if (ui.sel?.kind === 'parapet') { const q = (state.parapets || []).find(x => x.id === ui.sel.id); if (q) { p.innerHTML = parapetPanel(q); bindParapetPanel(q.id); return; } }
       if (ui.sel?.kind === 'canopy') { const c = (state.canopies || []).find(x => x.id === ui.sel.id); if (c) { p.innerHTML = canopyPanel(c); bindCanopyPanel(c.id); return; } }
@@ -14678,14 +14805,18 @@
       $('#back').onclick = () => { ui.sel = null; renderSel(); renderPanel(); };
     }
     function northPanel(n) {
-      return `<section><h3>${tr('指北针', 'North arrow')}</h3>
+      return `<section><h3>${tr('指南针', 'Compass')}</h3>
     <div class="form">
       <label>${tr('朝向角', 'Angle')} (°)<input type="number" id="nA" value="${Math.round(n.angle || 0)}" min="0" max="359" step="15"></label>
       <label>${tr('直径', 'Diameter')} (mm)<input type="number" id="nR" value="${Math.round((n.r || 380) * 2)}" min="400" max="3000" step="40"></label>
       <label>X (mm)<input type="number" id="nX" value="${Math.round(n.x)}" step="10"></label>
       <label>Y (mm)<input type="number" id="nY" value="${Math.round(n.y)}" step="10"></label>
     </div>
-    <div class="muted" style="margin-top:8px">${tr('0° = 正北朝上，角度按顺时针增加；2D 中可直接拖动位置，全局只保留一个指北针。', '0° = north up; the angle increases clockwise. Drag on the plan to move it; only one north arrow per plan.')}</div>
+    <div class="actions" style="margin-top:8px">
+      <button class="btn chip ${n.label === 'zh' ? 'on' : ''}" data-nlabel="zh">${tr('中文方位', 'Chinese labels')}</button>
+      <button class="btn chip ${n.label !== 'zh' ? 'on' : ''}" data-nlabel="en">${tr('英文方位', 'English labels')}</button>
+    </div>
+    <div class="muted" style="margin-top:8px">${tr('0° = 正北朝上，角度按顺时针增加；2D 中可拖动罗盘移动，用「旋转」工具转向或在上方输入朝向角；指南针整栋共享、每张图纸只保留一个，所有楼层与 3D 视图均显示；方位字可在中文 / 英文间切换。', '0° = north up; the angle increases clockwise. Drag the compass to move, use the Rotate tool to turn it, or enter an angle above; shared across all floors with only one per plan, also shown in 3D; switch cardinal labels between Chinese and English.')}</div>
     <div class="actions"><button class="btn danger" id="aDel">${tr('删除', 'Delete')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
     }
     function bindNorthPanel() {
@@ -14706,7 +14837,31 @@
         const v = parseFloat(e.target.value); if (isNaN(v)) return;
         setN(n => n.r = Math.max(200, Math.min(1500, Math.round(v / 2 / 10) * 10)));   // 面板填直径，存储半径
       };
+      document.querySelectorAll('#panel [data-nlabel]').forEach(b => b.onclick = () => setN(n => n.label = b.dataset.nlabel));
       $('#aDel').onclick = () => { ui.sel = { kind: 'north' }; deleteSel(); };
+      $('#back').onclick = () => { ui.sel = null; renderSel(); renderPanel(); };
+    }
+    function axisOriginPanel(o) {
+      return `<section><h3>${tr('坐标原点', 'Coordinate origin')}</h3>
+    <div class="form">
+      <label>X (mm)<input type="number" id="aoX" value="${Math.round(o.x)}" step="10"></label>
+      <label>Y (mm)<input type="number" id="aoY" value="${Math.round(o.y)}" step="10"></label>
+      <label>${tr('X 轴朝向角', 'X-axis angle')} (°)<input type="number" id="aoA" value="${Math.round(o.angle || 0)}" min="-360" max="360" step="15"></label>
+    </div>
+    <div class="muted" style="margin-top:8px">${tr('坐标基准线定义图纸的 X / Y 方向：0° 为 X 向右、Y 向上，角度按顺时针增加；坐标轴随图纸一起平移 / 缩放，调整坐标轴时图纸位置不变，打开图纸时视图按基准定位到左下角并摆正。在「坐标轴」工具下可拖动原点方块或 X / Y 轴圆点调整基准（默认 15° 吸附，按住 Shift 自由角度），选择工具不能选中或拖动坐标轴。点「恢复自动」回到默认方向。', 'The datum axes define the drawing X / Y direction: 0° = X right, Y up, clockwise positive; axes move with the drawing on pan / zoom, while redefining the axes leaves the drawing in place; plans open aligned to the datum at the bottom-left. Drag the origin square or X-axis dot to adjust (15° snap, Shift for free angle), or use the datum axes tool to pick an origin on the plan. Click "Reset to auto" for the default orientation.')}</div>
+    <div class="actions"><button class="btn danger" id="aDel">${tr('恢复自动', 'Reset to auto')}</button><button class="btn" id="aoFit">${tr('按基准摆正', 'Align view')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
+    }
+    function bindAxisOriginPanel() {
+      const setO = fn => mutate(() => { if (state.axisOrigin) fn(state.axisOrigin); });
+      const num = (id, fn) => {
+        const el = $('#' + id); if (!el) return;
+        el.onchange = e => { const v = parseFloat(e.target.value); if (isNaN(v)) return; setO(o => fn(o, Math.round(v))); };
+      };
+      num('aoX', (o, v) => o.x = v);
+      num('aoY', (o, v) => o.y = v);
+      num('aoA', (o, v) => o.angle = ((v % 360) + 360) % 360);
+      $('#aoFit').onclick = () => fitDatumView();
+      $('#aDel').onclick = () => { ui.sel = { kind: 'axisOrigin' }; deleteSel(); };
       $('#back').onclick = () => { ui.sel = null; renderSel(); renderPanel(); };
     }
 
@@ -16300,6 +16455,11 @@
     }
     function objBBox(it) {                                          // 单个对象的轴对齐包围盒 [x0,y0,x1,y1]（世界坐标）；全楼层模式下按对象楼层取数据
       const st = floored(it.floor);
+      if (it.kind === 'north') {
+        const n = state.north; if (!n) return null;
+        const r = Math.max(180, +n.r || 380) * 1.5;                 // 覆盖罗盘外圈与方位字
+        return [n.x - r, n.y - r, n.x + r, n.y + r];
+      }
       if (it.kind === 'furn') {
         const f = getF(it.id, it.floor); if (!f) return null;
         const { hw, hh } = aabb(f); return [f.cx - hw, f.cy - hh, f.cx + hw, f.cy + hh];
@@ -16685,7 +16845,8 @@
         ui.sel = null; mutate(() => state.leaders = (state.leaders || []).filter(n => n.id !== id));
         toast(tr(`已删除${l && l.sym === 'section' ? '剖切符号' : '引线标注'} · Ctrl+Z 可撤销`, 'Deleted · Ctrl+Z to undo'));
       }
-      else if (ui.sel?.kind === 'north') { ui.sel = null; mutate(() => state.north = null); toast(tr('已删除指北针 · Ctrl+Z 可撤销', 'North arrow deleted · Ctrl+Z to undo')); }
+      else if (ui.sel?.kind === 'north') { ui.sel = null; mutate(() => state.north = null); toast(tr('已删除指南针 · Ctrl+Z 可撤销', 'Compass deleted · Ctrl+Z to undo')); }
+      else if (ui.sel?.kind === 'axisOrigin') { ui.sel = null; mutate(() => state.axisOrigin = null); fitDatumView(); toast(tr('已删除自定义坐标基准线，恢复自动定位 · Ctrl+Z 可撤销', 'Custom datum axes removed, back to auto · Ctrl+Z to undo')); }
       else if (ui.sel?.kind === 'room') {
         const id = ui.sel.id; ui.sel = null;
         mutate(() => {
@@ -17113,7 +17274,8 @@
       const b = contentBounds() || [BOUNDS.x, BOUNDS.y, BOUNDS.x + BOUNDS.w, BOUNDS.y + BOUNDS.h];
       const pad = 400;                                               // 四周留白（mm），图纸不贴边
       const x = b[0] - pad, y = b[1] - pad, w = b[2] - b[0] + 2 * pad, h = b[3] - b[1] + 2 * pad;
-      const bw = rot % 180 ? h : w, bh = rot % 180 ? w : h;          // 转 90° 后可见范围宽高互换
+      const rc = Math.abs(Math.cos(rot * Math.PI / 180)), rs = Math.abs(Math.sin(rot * Math.PI / 180));
+      const bw = w * rc + h * rs, bh = w * rs + h * rc;              // 任意旋转角下的屏幕占用宽高
       view.s = Math.min(W / bw, H / bh);
       view.x0 = x + w / 2 - W / view.s / 2;                          // 按实际内容中心居中
       view.y0 = y + h / 2 - H / view.s / 2;
@@ -17138,8 +17300,41 @@
     function setRot(deg) {
       view.rot = ((Math.round(deg / 90) * 90) % 360 + 360) % 360;
       fitView();                                                     // 转完重新适应窗口，免得转出画面
+      pinDatumAtAnchor(); applyView();                               // 旋转后基准原点仍留在左下角锚点
     }
     function rotateView() { setRot((view.rot || 0) + 90); }
+    // 图纸坐标基准：自定义时取 state.axisOrigin，否则取图纸内容左下角（世界 Y 向下，左下 = minX, maxY）
+    function axisDatum() {
+      if (state.axisOrigin) return { x: +state.axisOrigin.x, y: +state.axisOrigin.y, angle: axisAngle() };
+      const b = contentBounds() || [BOUNDS.x, BOUNDS.y, BOUNDS.x + BOUNDS.w, BOUNDS.y + BOUNDS.h];
+      return { x: b[0], y: b[3], angle: 0 };
+    }
+    // 把图纸基准原点按当前视图旋转 / 比例钉到左下角锚点
+    function pinDatumAtAnchor() {
+      const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
+      const d = axisDatum(), { px, py } = axisAnchorPx(), k = 1 / view.s;
+      const r = (view.rot || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+      const ux = (px - W / 2) * k, uy = (py - H / 2) * k;
+      const cx = d.x - (ux * c + uy * s), cy = d.y - (-ux * s + uy * c);
+      view.x0 = cx - W * k / 2; view.y0 = cy - H * k / 2;
+    }
+    // 图纸随坐标基准移动：把基准原点钉到左下角固定坐标轴处，旋转视图使基准 X 轴水平；scaleToFit 时按可用区域重算比例
+    function fitDatumView(scaleToFit = true) {
+      const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
+      const d = axisDatum(), rot = ((-d.angle) % 360 + 360) % 360, r = rot * Math.PI / 180;
+      view.rot = rot;
+      const { px, py } = axisAnchorPx();
+      if (scaleToFit) {
+        const b = contentBounds() || [BOUNDS.x, BOUNDS.y, BOUNDS.x + BOUNDS.w, BOUNDS.y + BOUNDS.h];
+        const pad = 400, w = b[2] - b[0] + 2 * pad, h = b[3] - b[1] + 2 * pad;
+        const c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
+        const bw = w * c + h * s, bh = w * s + h * c;
+        view.s = SET.defScale ? 1 / (SET.defScale * PX_MM)
+          : Math.min(Math.max(100, W - px - 40) / bw, Math.max(100, py - 40) / bh);
+      }
+      pinDatumAtAnchor();
+      applyView();
+    }
     const zoomCenter = k => zoomAt(view.s * k, svg.clientWidth / 2, svg.clientHeight / 2);
     const setRatio = r => zoomAt(1 / (r * PX_MM), svg.clientWidth / 2, svg.clientHeight / 2);
 
@@ -18268,6 +18463,18 @@
         rotConfirm(rotAngleAt(q, e.shiftKey));
         return;
       }
+      if (ui.tool === 'draw' && ui.drawTool === 'axisOrigin' && state.axisOrigin) {   // 仅「坐标轴」工具可拖原点 / X、Y 轴圆点；选择工具不能移动坐标轴
+        const ah = t.closest('[data-handle]');
+        if (ah?.dataset.handle === 'axisOriginMove') {
+          drag = { kind: 'axisOriginMove', sx: e.clientX, sy: e.clientY, px: p.x, py: p.y, x0: state.axisOrigin.x, y0: state.axisOrigin.y, before: snap(), moved: false };
+          svg.setPointerCapture(e.pointerId); return;
+        }
+        if (ah?.dataset.handle === 'axisOriginRot') {
+          const o = axisDatum();
+          drag = { kind: 'axisOriginRot', sx: e.clientX, sy: e.clientY, a0: Math.atan2(p.y - o.y, p.x - o.x) * 180 / Math.PI, angle0: o.angle, before: snap(), moved: false };
+          svg.setPointerCapture(e.pointerId); return;
+        }
+      }
       if (ui.tool === 'draw' && (isRoadType(ui.drawTool) || DRAW_PLACE_TOOLS.has(ui.drawTool) || isTraffic(ui.drawTool) || isSecurity(ui.drawTool) || isFacility(ui.drawTool))) {   // 选择子工具不创建，落到下面的编辑链（白名单见 DRAW_PLACE_TOOLS；道路设施走 isFacility）
         if (ui.drawTool === 'entry') {                                   // 入户工具：点门洞（原始门洞或自画的门）→ 设为全局唯一的入户门
           const og = t.closest('[data-bopen]'), oc = t.closest('[data-open]');
@@ -18410,14 +18617,23 @@
           toast(tr('已加标高符号 · 标高值 / 文字在右侧改，拖动可移动', 'Level marker added · edit value / text in the panel, drag to move'));
           return;
         }
-        if (ui.drawTool === 'north') {                                    // 指北针：点位置放置 / 移动（全局唯一）
+        if (ui.drawTool === 'north') {                                    // 指南针：点位置放置 / 移动（全局唯一）
           const q = snapPoint(p, e.shiftKey);
           const x = Math.round(q.x / 10) * 10, y = Math.round(q.y / 10) * 10;
           if (state.north) mutate(() => { state.north.x = x; state.north.y = y; });
-          else mutate(() => state.north = { x, y, angle: 0, r: 380 });
+          else mutate(() => state.north = { x, y, angle: 0, r: 380, label: 'en' });
           setSubTool('select'); select({ kind: 'north' });
-          toast(tr('已放置指北针 · 拖动可移动，朝向角度在右侧改', 'North arrow placed · drag to move, set the angle in the panel'));
+          toast(tr('已放置指南针 · 拖动可移动，朝向角度在右侧改', 'Compass placed · drag to move, set the angle in the panel'));
           renderNotes(); return;
+        }
+        if (ui.drawTool === 'axisOrigin') {                           // 坐标轴：点击设置坐标基准轴原点（全局唯一），可拖动 / 旋转
+          const q = snapPoint(p, e.shiftKey);
+          const x = Math.round(q.x / 10) * 10, y = Math.round(q.y / 10) * 10;
+          const ang = state.axisOrigin ? (+state.axisOrigin.angle || 0) : 0;
+          mutate(() => state.axisOrigin = { x, y, angle: ang });
+          select({ kind: 'axisOrigin' });
+          toast(tr('已设置坐标轴 · 可拖动原点 / X、Y 轴圆点调整，Esc 退出工具；调整不改变图纸位置', 'Datum axes set · drag the origin or X / Y axis dots to adjust, Esc to exit; the drawing stays put'));
+          return;
         }
         if (ui.drawTool === 'lift') {                                     // 电梯：点位置放一部（可连续放置）
           const q = snapPoint(p, e.shiftKey), id = uid();
@@ -19155,7 +19371,7 @@
         const room = t.closest('[data-room]');
         drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, x0: view.x0, y0: view.y0, room: room && room.dataset.room, moved: false };
       }
-      if (ui.drawTool === 'select' && drag && (drag.kind === 'move' || drag.kind === 'multiMove' || drag.kind === 'lampSlide' || drag.kind === 'boxSlide' || /Move$/.test(drag.kind))) {
+      if (ui.drawTool === 'select' && drag && drag.kind !== 'axisOriginMove' && (drag.kind === 'move' || drag.kind === 'multiMove' || drag.kind === 'lampSlide' || drag.kind === 'boxSlide' || /Move$/.test(drag.kind))) {
         drag = null;                                            // 「选择」只选中 / 改尺寸；整体平移与沿墙滑动（壁装灯具 / 插座 / 电箱）都交给「移动」工具
         return;
       }
@@ -19441,12 +19657,30 @@
         l.y = drag.y0 + Math.round((p.y - drag.py) / 10) * 10;
         renderPillars(); renderSel(); return;
       }
-      if (drag.kind === 'northMove') {                         // 指北针：整体平移
+      if (drag.kind === 'northMove') {                         // 指南针：整体平移
         if (!drag.moved && !far) return;
         drag.moved = true;
         state.north.x = drag.x0 + Math.round((p.x - drag.px) / 10) * 10;
         state.north.y = drag.y0 + Math.round((p.y - drag.py) / 10) * 10;
         renderNotes(); renderSel(); return;
+      }
+      if (drag.kind === 'axisOriginMove') {                    // 坐标基准线：拖动原点只移动坐标轴，图纸位置不变
+        if (!drag.moved && !far) return;
+        drag.moved = true;
+        state.axisOrigin.x = drag.x0 + Math.round((p.x - drag.px) / 10) * 10;
+        state.axisOrigin.y = drag.y0 + Math.round((p.y - drag.py) / 10) * 10;
+        renderAxes(); renderSel(); return;
+      }
+      if (drag.kind === 'axisOriginRot') {                     // 坐标基准线：拖 X 轴圆点只旋转坐标轴（默认 15° 吸附，Shift 自由角度），图纸不动
+        if (!drag.moved && !far) return;
+        drag.moved = true;
+        const o = axisDatum();
+        let delta = Math.atan2(p.y - o.y, p.x - o.x) * 180 / Math.PI - drag.a0;
+        while (delta > 180) delta -= 360;
+        while (delta < -180) delta += 360;
+        const d = e.shiftKey ? delta : Math.round(delta / 15) * 15;
+        state.axisOrigin.angle = ((drag.angle0 + d) % 360 + 360) % 360;
+        renderAxes(); renderSel(); return;
       }
       if (drag.kind === 'boxSize') {                          // 电箱：局部坐标角手柄改宽 / 进深，沿墙偏移同步调整
         if (!drag.moved && !far) return;
@@ -20026,7 +20260,7 @@
       else if (k === 'm') setTool('measure');
       else if (k === 'x') { setTool('draw'); if (!is3D()) setSubTool('select'); }
       else if (k === 'w') { setTool('draw'); setSubTool('wall'); }
-      else if (k === 'f') fitView();
+      else if (k === 'f') fitDatumView();
       else if (k === 'r') rotateSel(e.shiftKey ? -90 : 90);
       else if (k === 'delete' || k === 'backspace') { e.preventDefault(); if (ui.tool === 'draw' && ['select', 'move'].includes(ui.drawTool)) deleteSel(); }   // 仅设计模式可删，预览模式不动方案
       else if (k === 'escape') {
@@ -20420,6 +20654,7 @@
         if (!MATS[ui.paintMat]) ui.paintMat = 'tile800';
       }
       ui.drawTool = dt;
+      if (dt !== 'axisOrigin' && ui.sel?.kind === 'axisOrigin') ui.sel = null;   // 坐标轴只在专属工具里选中，离开即清除
       if (dt === 'rotate') { wStart = wCur = wallChainStart = null; ui.wallSnapPt = null; renderDraw(); }   // 旋转会接管点击：放弃画墙未完成的那一段
       if (dt !== 'dim') { ui.dimA = null; ui.dimCur = null; }   // 离开尺寸标注：放弃打到一半的点
       if (dt !== 'rail' && dt !== 'part' && dt !== 'drain') { ui.railA = null; ui.railCur = null; }
@@ -20457,7 +20692,8 @@
       // 原「楼板 / 挑板」工具已合并进「地板」；dt === 'slab' 时统一走上面的地板提示并创建地板对象
       if (dt === 'parapet') toast(tr('女儿墙：点起点，再点终点；厚 / 高 / 底标高在右侧改', 'Parapet: click start, then end. Edit thickness / height / elevation in the panel'));
       if (dt === 'canopy') toast(tr('雨棚：点击墙上的位置放置，朝点击的一侧挑出；长度 / 挑出 / 厚度 / 底标高在右侧改', 'Canopy: click a position on a wall; it projects to the clicked side. Edit length / projection / thickness / elevation in the panel'));
-      if (dt === 'north') toast(tr('指北针：点击放置 / 移动，朝向角度在右侧改', 'North arrow: click to place / move; set the angle in the panel'));
+      if (dt === 'north') toast(tr('指南针：点击放置 / 移动，朝向角度在右侧改', 'Compass: click to place / move; set the angle in the panel'));
+      if (dt === 'axisOrigin') toast(tr('坐标轴：点击图纸设置原点与 X 轴方向，拖动原点 / X、Y 轴圆点或右侧精确输入；调整时图纸位置不变，打开图纸时按基准摆正', 'Datum axes: click to set the origin and X direction, drag the handles or edit exact values; the drawing stays put while adjusting, and plans open aligned to the datum'));
       if (dt === 'lift') toast(tr('电梯：点位置放置；3D 里进门后按门旁面板选层 / 开关门，电梯外部靠建筑工具「电梯门」门洞上的呼叫按钮呼梯，宽 / 深 / 停靠高度 / 门宽 / 门高 / 门位置 / 开门方向在右侧改', 'Elevator: click to place; inside the car use the panel beside the door to pick floors or open/close, and call it from the elevator door opening placed with the Building tools'));
       if (dt === 'balcony') toast(tr('阳台：点击墙上的位置放置（自动贴墙，靠墙边不做栏板）；厚度 / 栏板高 / 样式与栏板边在右侧改', 'Balcony: click a position on a wall (it snaps to the wall; the wall side has no parapet). Edit slab / parapet / sides in the panel'));
       if (dt === 'planter') toast(tr('花坛：点第一个角，再点对角点；长度 / 高 / 底标高在右侧改', 'Planter: click one corner, then the opposite. Edit length / height / elevation in the panel'));
@@ -20647,7 +20883,7 @@
       ];
       const annos = [
         ...(state.axes || []).map(g => ({ kind: 'axgrid', id: g.id, name: g.name || tr('轴网', 'Axis grid') + ' ' + objNo(state.axes, g), sub: rectSub(g), sec: secOf('axgrid') })),
-        ...(state.north ? [{ kind: 'north', id: 'north', name: tr('指北针', 'North arrow'), sub: '', sec: secOf('north') }] : []),
+        ...(state.north ? [{ kind: 'north', id: 'north', name: tr('指南针', 'Compass'), sub: '', sec: secOf('north') }] : []),
         ...(state.notes || []).map(n => ({ kind: 'note', id: n.id, name: n.text || tr('文字标注', 'Note'), sub: tr('文字标注', 'Note'), sec: secOf('text') })),
         ...(state.dims || []).map(d => ({ kind: 'dim', id: d.id, name: tr('尺寸标注', 'Dimension'), sub: segLen(d), sec: secOf('dim') })),
         ...(state.levels || []).map(l => ({ kind: 'level', id: l.id, name: tr('标高', 'Level'), sub: l.text || (Math.round((l.z ?? 0) / 10) / 100).toFixed(3), sec: secOf('level') })),
@@ -20735,7 +20971,7 @@
 
     $('#zoomIn').onclick = () => { if (!(window.View3D?.zoomBy?.(1.25))) zoomCenter(1.25); };
     $('#zoomOut').onclick = () => { if (!(window.View3D?.zoomBy?.(.8))) zoomCenter(.8); };
-    $('#fit').onclick = fitView;
+    $('#fit').onclick = fitDatumView;
     document.querySelectorAll('#rotPad .rotarrow').forEach(b => b.onclick = () => setRot(+b.dataset.rot));   // 四个箭头 = 四个朝向
     $('#rotDeg').onclick = rotateView;                             // 圆心中间：顺时针转 90°
     $('#s60').onclick = () => { setRatio(60); toast(tr('已按 1:60 显示（与原始户型图同比例）', 'Showing at 1:60 (same scale as the original plan)')); };
@@ -20831,25 +21067,25 @@
     $('#fileIn').onchange = e => {
       const file = e.target.files[0]; if (!file) return;
       file.text().then(txt => {
-        try { const s = JSON.parse(txt); if (!Array.isArray(s.furniture)) throw 0; applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitView(); syncPlanName(file.name.replace(/\.json$/i, '')); toast(tr('方案已导入', 'Plan imported')); }
+        try { const s = JSON.parse(txt); if (!Array.isArray(s.furniture)) throw 0; applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitDatumView(); syncPlanName(file.name.replace(/\.json$/i, '')); toast(tr('方案已导入', 'Plan imported')); }
         catch (err) { toast(tr('文件格式不正确', 'Invalid file format')); }
       });
       e.target.value = '';
     };
-    $('#reset').onclick = async () => { if (await uiConfirm(tr('恢复为默认设计方案？（可撤销）', 'Reset to the default design? (undoable)'))) { const b = snap(); state = fixState(defaultState()); resetLayersToDefault(); ui.sel = null; commit(b); keepOneUndo(); renderAll(); syncPlanName(''); } };
+    $('#reset').onclick = async () => { if (await uiConfirm(tr('恢复为默认设计方案？（可撤销）', 'Reset to the default design? (undoable)'))) { const b = snap(); state = fixState(defaultState()); resetLayersToDefault(); ui.sel = null; commit(b); keepOneUndo(); renderAll(); fitDatumView(); syncPlanName(''); } };
 
     $('#newPlan').onclick = async () => {
       if (!await uiConfirm(tr('新建完全空白的方案？（清空房间、墙体、门窗与家具，从零开始；当前布置可 Ctrl+Z 恢复）', 'Create a truly blank plan? (rooms, walls, doors / windows and furniture all cleared; Ctrl+Z restores the current layout)'))) return;
       const b = snap();
       state = fixState(blankState());
       resetLayersToDefault();
-      ui.sel = null; commit(b); keepOneUndo(); markDirty(false); renderAll(); syncPlanName('');
+      ui.sel = null; commit(b); keepOneUndo(); markDirty(false); renderAll(); fitDatumView(); syncPlanName('');
       toast(tr('已新建空白方案，可用「设计 → 画墙」从零搭建', 'Blank plan created — draw walls in "Design" mode'));
     };
 
     /* ======================= 服务器方案（Python 后端 /api/plans） ======================= */
     const planURL = n => '/api/plans/' + encodeURIComponent(n);
-    const cloudLoad = (s, name) => { applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitView(); syncPlanName(name || ''); autoSaved = serializePlan(); autoSavedName = autoTarget(); toast(tr('方案已打开', 'Plan loaded')); };   // 清空撤销栈：否则 Ctrl+Z 会退回上一个方案，而自动保存会把那份内容写进刚打开的文件；stateRev++：整体替换 state 没走 commit，必须 bump 版本号，否则 3D 模式下打开方案时 sync() 按版本号判定无变化、场景一直显示旧方案
+    const cloudLoad = (s, name) => { applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitDatumView(); syncPlanName(name || ''); autoSaved = serializePlan(); autoSavedName = autoTarget(); toast(tr('方案已打开', 'Plan loaded')); };   // 清空撤销栈：否则 Ctrl+Z 会退回上一个方案，而自动保存会把那份内容写进刚打开的文件；stateRev++：整体替换 state 没走 commit，必须 bump 版本号，否则 3D 模式下打开方案时 sync() 按版本号判定无变化、场景一直显示旧方案
     const cloudFail = () => toast(tr('操作失败：请确认程序已启动', 'Failed — make sure the app is running'));
 
     /* 自动保存：改动后按设置间隔直接写入服务器当前方案——已命名的方案回写自身，未命名 / 草稿写本设备独立的自动保存槽位；无本地兜底 */
@@ -21670,7 +21906,7 @@
     let lastW = 0, lastH = 0;
     new ResizeObserver(() => {
       const w = svg.clientWidth, h = svg.clientHeight; if (!w) return;
-      if (!lastW) { fitView(); $('#stage').classList.remove('loading'); }   // 首次拿到尺寸：适应窗口并显示画板
+      if (!lastW) { fitDatumView(); $('#stage').classList.remove('loading'); }   // 首次拿到尺寸：按坐标基准适应窗口并显示画板
       else { view.x0 -= (w - lastW) / 2 / view.s; view.y0 -= (h - lastH) / 2 / view.s; applyView(); }
       lastW = w; lastH = h;
     }).observe(svg);
@@ -21694,7 +21930,7 @@
     /* 启动：不自动加载任何方案（默认设计方案待命），首次绘制后弹出欢迎界面让用户自己选择 */
     (async () => {
       const guard = setTimeout(() => $('#stage').classList.remove('loading'), 3000);
-      fitView(); renderAll();
+      fitDatumView(); renderAll();
       clearTimeout(guard);
       if (svg.clientWidth) $('#stage').classList.remove('loading');   // 第一次绘制完成后再显示画板（尺寸未就绪时交给 ResizeObserver）
       clientReady.finally(() => showWelcome(true));   // 等拿到设备标识再展示草稿槽；服务器不可达时给出提示
@@ -36571,6 +36807,7 @@
       else if (fly) { const t = clamp01((now - fly.t0) / fly.dur); camTween(fly.A, fly.B, ease(t)); if (t >= 1) fly = null; }
       else if (opt.mode === 'orbit') orbit.update();
       else if (!liftCarrying()) { if (driveCar) stepDrive(dt); else stepWalk(dt); }   // 驾驶中由 stepDrive 接管（车动相机随），否则正常漫游
+      { const d = camDirH(); window.renderNorth3D?.(d.x, d.z); } // 3D 指南针随相机水平朝向更新
       doors.forEach(d => {                                   // 自动感应门：玩家 / 动物靠近自动滑开、离开关上（漫游态检测玩家，两种模式均检测漫步中的动物）
         if (!d.auto) return;
         const doff = d.yOff || 0;                               // 其它楼层自动门存局部高度，感应判定统一换算到世界高度
