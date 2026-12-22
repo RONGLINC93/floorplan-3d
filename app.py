@@ -19,7 +19,8 @@ CTYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=
           ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
           ".json": "application/json; charset=utf-8", ".png": "image/png",
           ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon",
-          ".wasm": "application/wasm", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
+          ".wasm": "application/wasm", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8",
+          ".md": "text/markdown; charset=utf-8"}
 
 
 _WINDOWS_RESERVED = {"con", "prn", "aux", "nul"} | {f"com{i}" for i in range(1, 10)} | {f"lpt{i}" for i in range(1, 10)}
@@ -95,7 +96,7 @@ class Handler(BaseHTTPRequestHandler):
             return True
         # 站点根目录下的图标（favicon / manifest 图标等）：只放行单层文件名 + 图片类扩展名，防止读到别的东西
         name = url_path.lstrip("/")
-        if name and "/" not in name and Path(name).suffix.lower() in (".png", ".jpg", ".jpeg", ".ico", ".svg", ".webmanifest", ".txt"):
+        if name and "/" not in name and Path(name).suffix.lower() in (".png", ".jpg", ".jpeg", ".ico", ".svg", ".webmanifest", ".txt", ".md"):
             f = (WWW / name).resolve()
             if f.parent == WWW.resolve() and f.is_file():
                 self._serve_file(f)

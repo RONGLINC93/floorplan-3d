@@ -21062,7 +21062,7 @@
       ['setAboutShortcutsLabel', '快捷键速查', 'Keyboard shortcuts'],
       ['setAboutShortcutsBtn', '查看', 'View'],
       ['setAboutChangelogLabel', '更新日志', 'Changelog'],
-      ['setAboutShortcutsHint', '在右侧「对象列表」页的「使用说明」中查看完整快捷键；常用：V 预览、E 绘制、W 画墙、Ctrl+Z 撤销、Shift 临时轴锁 / 自由角度。', 'Full shortcuts are in the “Guide” section of the right-hand Objects tab. Common: V preview, E draw, W wall, Ctrl+Z undo, Shift for temporary axis / free-angle lock.'],
+      ['setAboutShortcutsHint', '点「查看」会跳到右侧「属性」页的总览并定位到「键盘快捷键」；常用：V 预览、E 绘制、W 画墙、Ctrl+Z 撤销、Shift 临时轴锁 / 自由角度。', '“View” jumps to the Overview in the right-hand Properties tab and scrolls to Keyboard Shortcuts. Common: V preview, E draw, W wall, Ctrl+Z undo, Shift for temporary axis / free-angle lock.'],
       ['setAboutChangelogBtn', '查看更新日志', 'View changelog']
     ];
     function settingsMask() {
@@ -21254,7 +21254,8 @@
         mask.querySelector('#setResetLayoutBtn').onclick = resetLayout;
         mask.querySelector('#setClearCacheBtn').onclick = clearLocalCache;
         mask.querySelector('#setAboutShortcutsBtn').onclick = () => {
-          mask.classList.remove('open'); ui.sel = null; ui.multi = []; setRightTab('obj'); renderPanel();
+          mask.classList.remove('open'); ui.sel = null; ui.multi = [];
+          drawer('panel', true); setRightTab('prop'); renderPanel();   // 快捷键在「属性」页的总览面板里，先确保右栏展开再切过去
           const h = [...document.querySelectorAll('#panel h3')].find(x => /键盘快捷键|Keyboard Shortcuts/.test(x.textContent));
           h?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
         };
