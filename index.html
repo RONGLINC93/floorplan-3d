@@ -1108,6 +1108,54 @@
       grid-column: 1/-1
     }
 
+    /* 分面材质：每个面一行独立材质下拉框 */
+    .face-mat-block {
+      grid-column: 1/-1;
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+      margin-top: 2px
+    }
+
+
+    .face-mat-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px
+    }
+
+    .face-mat-title small {
+      display: block;
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--muted)
+    }
+
+    .face-mat-row {
+      flex-direction: row !important;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 3px 0;
+      border-bottom: 1px dashed var(--line)
+    }
+
+    .face-mat-row > span {
+      font-weight: 600;
+      color: var(--ink);
+      min-width: 0;
+      white-space: nowrap
+    }
+
+    .face-dot {
+      color: var(--accent)
+    }
+
+    .face-mat-row select {
+      flex: 0 0 104px;
+      width: 104px
+    }
+
     /* 瓷砖 / 石材样式图片下拉：触发器像原生 select，展开列表带纹理缩略图；fixed 定位避免被 #panel overflow 裁剪 */
     .wall-style-picker {
       grid-column: 1/-1;
@@ -1190,6 +1238,7 @@
       border: 1px solid transparent;
       border-radius: 5px;
       background: transparent;
+      outline: none;
       cursor: pointer;
       font-size: 11px;
       color: var(--muted);
@@ -1222,6 +1271,49 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap
+    }
+
+    /* 绘制属性窗样式直接平铺成缩略图网格，无需展开下拉；用 div 而非 label，避免 label 关联首个 button 导致悬停串到第一项 */
+    .flat-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+      grid-column: 1/-1
+    }
+
+    .wall-style-flat {
+      grid-column: 1/-1
+    }
+
+    .wsel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px
+    }
+
+    .wsel-grid .wsel-opt:not(.selected) {
+      border: 1px solid #d8d2c8;
+      background: #fff;
+      border-radius: 5px
+    }
+
+    .wsel-grid .wsel-opt:not(.selected):hover {
+      border-color: var(--accent)
+    }
+
+    .wsel-grid.target-grid .wsel-opt {
+      padding: 7px 3px;
+      font-size: 12px
+    }
+
+    .mat-chip {
+      display: block;
+      width: 100%;
+      height: 42px;
+      border-radius: 3px;
+      border: 1px solid #e6e0d6
     }
 
     .form label.chk {
@@ -2227,7 +2319,8 @@
       color: var(--muted)
     }
 
-    .set-grid label.full {
+    .set-grid label.full,
+    .set-grid > .form.full {
       grid-column: 1 / -1
     }
 
@@ -2757,6 +2850,103 @@
       font-weight: 400;
       color: var(--muted);
       margin-left: 4px
+    }
+
+    /* 3D 分面材质：选中墙 / 柱时在可见面旁标出面名，点标签可切到该面编辑 */
+    .faceTag {
+      font-size: 11px;
+      font-weight: 600;
+      color: #fff;
+      background: rgba(28, 32, 40, .84);
+      border: 1px solid rgba(255, 176, 76, .85);
+      border-radius: 6px;
+      padding: 2px 7px;
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .3)
+    }
+
+    .faceTag b {
+      color: #ffb04c
+    }
+
+    .faceTag small {
+      color: #cfd3da;
+      font-weight: 400;
+      margin-left: 4px
+    }
+
+    .faceTag.on {
+      background: var(--accent);
+      border-color: #fff
+    }
+
+    .faceTag.on b,
+    .faceTag.on small {
+      color: #fff
+    }
+
+    /* 3D 视图边缘的各面材质清单：列出选中对象的全部面，点条目切换属性面板到该面 */
+    #faceLegend {
+      position: absolute;
+      left: 12px;
+      bottom: 88px;
+      z-index: 6;
+      display: none;
+      min-width: 138px;
+      background: rgba(28, 32, 40, .88);
+      border: 1px solid rgba(255, 176, 76, .7);
+      border-radius: 8px;
+      padding: 6px 7px;
+      color: #fff;
+      font-size: 11px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, .3)
+    }
+
+    #faceLegend.open {
+      display: block
+    }
+
+    #faceLegend h4 {
+      margin: 0 0 5px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffb04c;
+      white-space: nowrap
+    }
+
+    #faceLegend button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: #fff;
+      font-size: 11px;
+      padding: 3px 6px;
+      text-align: left;
+      cursor: pointer
+    }
+
+    #faceLegend button:hover {
+      background: rgba(255, 255, 255, .12)
+    }
+
+    #faceLegend button.on {
+      background: var(--accent)
+    }
+
+    #faceLegend button small {
+      color: #cfd3da;
+      font-size: 10px
+    }
+
+    #faceLegend button.on small {
+      color: #fff
     }
 
     /* 3D 楼层名标签：当前层与整栋其它层共用 */
@@ -4535,8 +4725,8 @@
               title="旋转：点选对象后显示交叉双环，按住左键拖水平环转向 / 竖直环俯仰（对象支持时才显示）；Ctrl+点选可多选，点空白处取消 / 换选"
               data-en-title="Rotate: selected objects show crossed rings — hover to highlight, drag the horizontal ring to turn or the vertical ring to tilt (when supported); click empty space for a new base point, or type an angle below"
               data-en="Rotate"><i data-lucide="rotate-cw"></i>旋转</button>
-            <button class="btn chip" data-dt="paint" title="材质刷：先用「选择」点一个房间作为样板（或在右侧选好材料），再点其他房间逐个刷地面材料"
-              data-en-title="Material brush: pick a sample room with Select (or choose the material on the right), then click other rooms to apply the flooring one by one"
+            <button class="btn chip" data-dt="paint" title="材质刷：在绘制属性窗口选地面 / 墙体 / 柱面材质，3D 中点哪面刷哪面、可逐面连刷；2D 中点房间 / 墙 / 柱刷整体；也可先用「选择」点样板取材质"
+            data-en-title="Material brush: pick a floor / wall / column material in Drawing settings, then click each face in 3D to paint one by one (2D paints the whole object); or select a sample object first"
               data-en="Paint"><i data-lucide="paint-bucket"></i>材质刷</button>
           </div>
           <div class="dtg">
@@ -4737,8 +4927,8 @@
           <div class="dtg">
             <div class="dth" data-en="Structure">结构构件</div>
             <button class="btn chip" data-dt="pillar"
-              title="点击放置一根柱子（绘制属性面板先输入宽度 / 高度，高度 0 = 跟随楼层；默认 400mm 方柱，占位挡路，可直接拖动）"
-              data-en-title="Click to place a column (set width / height in the drawing preset first, height 0 = follow floor; 400mm square by default, blocks walking, draggable)"
+              title="点击放置一根柱子（绘制属性面板先输入宽度 / 高度，高度 0 = 跟随楼层；默认 400mm 方柱，占位挡路，可直接拖动；右侧可设材质）"
+              data-en-title="Click to place a column (set width / height in the drawing preset first, height 0 = follow floor; 400mm square by default, blocks walking, draggable; material editable in the panel)"
               data-en="Column"><i data-lucide="columns-3"></i>柱子</button>
             <button class="btn chip" data-dt="beam" title="梁：第一次点起点，第二次点终点；默认 200 宽 × 300 高、底标高 2400，可在右侧调"
               data-en-title="Beam: click start then end; 200 wide × 300 high, underside at 2400 by default, editable"
@@ -4766,8 +4956,8 @@
               data-en-title="Retaining wall: click start then end; 300 thick × 1800 high with coping by default"
               data-en="Retaining wall"><i data-lucide="brick-wall"></i>挡土墙</button>
             <button class="btn chip" data-dt="tiecol"
-              title="构造柱：点击墙端 / 墙交角放置（默认 240×240、高度跟随当前楼层），长 / 宽 / 高度可在右侧改，2D 实心方块加叉，3D 为小方柱"
-              data-en-title="Tie column: click a wall end / corner (240×240, height follows the current floor by default); edit length / width / height in the panel; solid square with cross in 2D, small column in 3D"
+              title="构造柱：点击墙端 / 墙交角放置（默认 240×240、高度跟随当前楼层），长 / 宽 / 高度 / 材质可在右侧改，2D 实心方块加叉，3D 为小方柱"
+              data-en-title="Tie column: click a wall end / corner (240×240, height follows the current floor by default); edit length / width / height / material in the panel; solid square with cross in 2D, small column in 3D"
               data-en="Tie column"><i data-lucide="columns-3"></i>构造柱</button>
             <button class="btn chip" data-dt="lintel" title="过梁：沿门窗洞口上方点起点、终点；默认 240 宽 × 200 高、底标高 2100，3D 为洞口上方梁"
               data-en-title="Lintel: click start and end above a door / window opening; 240 wide × 200 high, underside 2100 by default; beam above the opening in 3D"
@@ -5673,6 +5863,7 @@
         <div id="joy"><i></i></div>
         <button class="btn primary" id="walkExit" data-en="Exit walk">退出漫游</button>
         <div id="hint3d"></div>
+        <div id="faceLegend"></div>
       </div>
       <div class="scalebar" id="scalebar"><span id="sbText">1 m</span>
         <div class="bar" id="sbBar"></div>
@@ -6656,6 +6847,7 @@
       tool: 'select', drawTool: 'select', wallFree: false, sel: null, multi: [], mq: null, mA: null, mCur: null, dimA: null, dimCur: null, railA: null, railCur: null, beamA: null, beamCur: null, slabA: null, slabCur: null, parapetA: null, parapetCur: null, canopyA: null, canopyCur: null, rectA: null, rectCur: null, rectKind: null, objHover: null,
       rotBase: null, rotSnap: null, rotBefore: null, rotCur: null, rotAngle: 0, rotPick: false, rotMode: null, gizmoHover: null, pitches: null, pitchNow: 0,
       drawPreset: null, drawPresets: {},     // 临时绘制属性：按工具存本次会话的改动，新建对象时统一套用；不写进方案 / 服务器
+      paintBrush: { target: 'floor', floor: 'tile800', wall: { mat: '', tile: 't80', stone: 'marble', brick: 'red', color: '#f2efe8' }, pillar: { mat: '', tile: 't80', stone: 'marble', color: '#f2efe8' } },   // 材质刷预设：地面 / 墙体 / 柱面材质（面由 3D 点击位置决定）
       layers: { ...(SET.defaultLayers || LAYER_DEF) }
     };
     const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -6664,7 +6856,7 @@
     const defWinHMM = () => SET.defWinH > 0 ? SET.defWinH : Math.max(300, Math.round(currentFloorH() - SET.defWinSill));
 
     /* 建筑工具：点工具先弹基础属性，确认后按这些值新建对象。字段表只描述「可改的数值」，几何点/尺寸由画板决定 */
-    const PRESET_SKIP = new Set(['select', 'move', 'rotate', 'paint', 'entry', 'seal']);
+    const PRESET_SKIP = new Set(['select', 'move', 'rotate', 'entry', 'seal']);
     const PRESET_FIELDS = {
       w: ['宽度 (mm)', 'Width (mm)', 30, 60000, 10], d: ['进深 (mm)', 'Depth (mm)', 30, 30000, 10],
       h: ['高度 (mm)', 'Height (mm)', 20, 12000, 10], t: ['厚度 (mm)', 'Thickness (mm)', 40, 600, 10],
@@ -6761,6 +6953,7 @@
     }
     function drawPresetFields(dt) {
       if (!dt || PRESET_SKIP.has(dt)) return [];
+      if (dt === 'paint') return [{ custom: 'paint' }];                 // 材质刷：专用绘制属性窗口（地面 / 墙体 / 柱子类材质）
       const sample = drawDefaultSample(dt); if (!sample) return [];
       const keys = Object.keys(sample).filter(k => k !== 'type' && typeof sample[k] === 'number' && Number.isFinite(sample[k]) && !(PRESET_HIDE[dt] || []).includes(k))
         .sort((a, b) => (PRESET_ORDER.indexOf(a) < 0 ? 99 : PRESET_ORDER.indexOf(a)) - (PRESET_ORDER.indexOf(b) < 0 ? 99 : PRESET_ORDER.indexOf(b))).slice(0, 6);
@@ -6779,6 +6972,7 @@
     }
     function toolPresetVals(dt) {                                       // 按工具维护本次会话的临时值；首次进入用当前默认值
       if (!ui.drawPresets[dt]) ui.drawPresets[dt] = {};
+      if (dt === 'paint') return ui.paintBrush;
       const vals = ui.drawPresets[dt];
       drawPresetFields(dt).forEach(f => {
         if (f.opts) { if (!f.opts.some(x => x[0] === vals[f.k])) vals[f.k] = f.def; }
@@ -13443,10 +13637,8 @@
           <label>${wl} (mm)<input type="number" id="exW" value="${Math.round(e.w ?? 300)}" min="30" max="${isRoadType(e.type) ? 60000 : 3000}" step="10"></label>
           ${e.type === 'dpRoute' ? '' : `<label>${hl} (mm)<input type="number" id="exH" value="${Math.round(e.h ?? 1000)}" min="20" max="4000" step="10"></label>`}
           ${['lintel', 'eave', 'sill', 'band', 'signbd', 'flash', 'thresh'].includes(e.type) ? `<label>${tr('底标高', 'Base level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2100)}" step="50"></label>` : ''}
-          ${e.type === 'thresh' ? `<label>${tr('材质', 'Material')}<select id="exThreshMat">${wallMatSel('TH' + e.id)}</select></label>
-            ${wallTileInput('TH' + e.id)}${wallStoneInput('TH' + e.id)}${wallBrickInput('TH' + e.id)}${wallColorInput('TH' + e.id)}` : ''}
-          ${e.type === 'retain' ? `<label>${tr('材质', 'Material')}<select id="exRetainMat">${wallMatSel('RT' + e.id)}</select></label>
-            ${wallTileInput('RT' + e.id)}${wallStoneInput('RT' + e.id)}${wallBrickInput('RT' + e.id)}${wallColorInput('RT' + e.id)}` : ''}
+          ${e.type === 'thresh' ? faceMatBlock('TH' + e.id, 'box', { face: 'exThFace', mat: 'exThreshMat' }, true, ['门槛石材质', 'Threshold material']) : ''}
+          ${e.type === 'retain' ? faceMatBlock('RT' + e.id, 'box', { face: 'exRtFace', mat: 'exRetainMat' }, true, ['挡土墙材质', 'Retaining wall material']) : ''}
           ${e.type === 'dpRoute' ? `<label title="${tr('管中心距地面的标高，沿打点方向按坡度抬升；可为负', 'Pipe center level above the floor; rises along the drawn direction, may be negative')}">${tr('中心标高', 'Center level')} (mm)<input type="number" id="exZ" value="${Math.round(e.z ?? 2500)}" step="10"></label>
             <label title="${tr('每米管道抬升的毫米数；负值表示顺着打点方向下降', 'Rise per metre; a negative value falls along the drawn direction')}">${tr('坡度', 'Slope')} (%)<input type="number" id="exSlope" value="${+(e.slope ?? 0.5)}" min="-5" max="5" step="0.1"></label>
             <label title="${tr('整条管路俯仰；0 = 不额外倾斜，与坡度叠加', 'Pitch of the whole pipe run; 0 = no extra tilt')}">${tr('俯仰角', 'Pitch')} (°)<input type="number" id="exPitch" value="${Math.round(e.pitch || 0)}" min="-360" max="375" step="15"></label>
@@ -13489,7 +13681,8 @@
         const hl = e.type === 'serverrack' ? tr('高度', 'Height') : e.type === 'deskfan' ? tr('机头高度', 'Head height') : e.type === 'tree' ? tr('树高', 'Tree height') : e.type === 'chimney' ? tr('出屋面高', 'Above roof') : e.type === 'facGuardBooth' ? tr('高度', 'Height') : e.type === 'facBarrierGate' ? tr('机箱高', 'Box height') : e.type === 'facPayMachine' ? tr('高度', 'Height') : e.type === 'facLoopDetector' ? tr('线框厚', 'Loop thickness') : isStreetLamp(e.type) || isTraffic(e.type) ? tr('杆高', 'Pole height') : tr('高度', 'Height');
         rows += `${e.type === 'streetlamp' ? `<label>${tr('路灯类型', 'Lamp type')}<select id="exLampType">${STREET_LAMP_TYPES.map(([v, zh, en]) => `<option value="${v}" ${(e.style || 'single') === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('')}</select></label>` : ''}
           <label>${wl} (mm)<input type="number" id="exW" value="${Math.round(e.w ?? 100)}" min="${e.type === 'drainpipe' || e.type === 'waterRiser' ? 5 : e.type === 'sprinkler' ? 20 : e.type === 'hydrantIn' ? 400 : e.type === 'manifold' ? 200 : 60}" max="${e.type === 'deskfan' ? 1200 : isStreetLamp(e.type) ? 800 : isFacility(e.type) ? 20000 : e.type === 'drainpipe' || e.type === 'waterRiser' ? 2000 : e.type === 'hydrantIn' ? 1500 : e.type === 'manifold' ? 3000 : 4000}" step="10"></label>
-          ${e.type === 'tiecol' ? `<label>${tr('宽（Y 向）', 'Width (Y)')} (mm)<input type="number" id="exD" value="${Math.round(e.d ?? e.w ?? 240)}" min="60" max="4000" step="10"></label>` : ''}
+          ${e.type === 'tiecol' ? `<label>${tr('宽（Y 向）', 'Width (Y)')} (mm)<input type="number" id="exD" value="${Math.round(e.d ?? e.w ?? 240)}" min="60" max="4000" step="10"></label>
+            ${faceMatBlock('TC' + e.id, 'box', { face: 'exTieFace', mat: 'exTieMat' }, false, ['柱面材质', 'Column material'])}` : ''}
           ${e.type === 'facCrosswalk' || e.type === 'facGuardBooth' || e.type === 'facLoopDetector' ? `<label>${tr(e.type === 'facGuardBooth' ? '进深' : '长度', e.type === 'facGuardBooth' ? 'Depth' : 'Length')} (mm)<input type="number" id="exD" value="${Math.round(e.d ?? (e.type === 'facGuardBooth' ? 2000 : 3000))}" min="${e.type === 'facLoopDetector' ? 400 : 500}" max="20000" step="100"></label>` : ''}
           ${e.type === 'facCrosswalk' ? `<label>${tr('条纹数', 'Stripes')}<input type="number" id="exN" value="${Math.round(e.n ?? 6)}" min="2" max="20" step="1"></label>`
             : `<label>${hl} (mm)<input type="number" id="exH" value="${e.type === 'tiecol' ? Math.round(+e.h > 0 ? e.h : currentFloorH()) : Math.round(e.h ?? 2800)}" placeholder="${e.type === 'tiecol' ? tr(`跟随楼层 ${currentFloorH()}`, `Follow floor ${currentFloorH()}`) : ''}" min="${e.type === 'serverrack' ? 100 : isFacility(e.type) || e.type === 'sprinkler' || e.type === 'rainInlet' ? 40 : 300}" max="${DP_FIT_TYPES.includes(e.type) ? 3000 : 30000}" step="${isFacility(e.type) ? 10 : 50}"></label>`}
@@ -13727,16 +13920,8 @@
         upd('exAX', (e, v) => { const dx = v - e.a[0]; e.a = [v, e.a[1]]; e.b = [e.b[0] + dx, e.b[1]]; if (e.pts) e.pts = e.pts.map(p => [p[0] + dx, p[1]]); });
         upd('exAY', (e, v) => { const dy = v - e.a[1]; e.a = [e.a[0], v]; e.b = [e.b[0], e.b[1] + dy]; if (e.pts) e.pts = e.pts.map(p => [p[0], p[1] + dy]); });
         if (e0.type === 'dpRoute') { const p = $('#exPitch'); if (p) p.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.pitch = Math.round((+p.value || 0) / 15) * 15; }); }   // 连续画管俯仰：写回方案 + 进撤销栈
-        if (e0.type === 'thresh') {                              // 门槛石材质：复用墙体那套字典（键 TH+id），样式图片下拉与颜色由 bindWallColor 统一绑定
-          const tm = $('#exThreshMat');
-          if (tm) tm.onchange = () => mutate(() => { (state.wallMats || (state.wallMats = {}))['TH' + id] = tm.value; });
-          bindWallColor('#exThreshMat', 'TH' + id);
-        }
-        if (e0.type === 'retain') {                              // 挡土墙材质：复用墙体字典（键 RT+id），样式与颜色同墙
-          const rm = $('#exRetainMat');
-          if (rm) rm.onchange = () => mutate(() => { (state.wallMats || (state.wallMats = {}))['RT' + id] = rm.value; });
-          bindWallColor('#exRetainMat', 'RT' + id);
-        }
+        if (e0.type === 'thresh') bindFaceMat('TH' + id, { face: 'exThFace', mat: 'exThreshMat' }, true);
+        if (e0.type === 'retain') bindFaceMat('RT' + id, { face: 'exRtFace', mat: 'exRetainMat' }, true);
       } else if (isSecurity(e0.type)) {
         const bindChkList = (prefix, key) => {
           document.querySelectorAll('[id^="' + prefix + '"]').forEach(el => {
@@ -13782,6 +13967,7 @@
           e.w = v; e.edist = 30 + v / 2;
         });
         if (e0.type === 'tiecol' || e0.type === 'hydrantIn') upd('exD', (e, v) => e.d = v, 60, 4000);   // 构造柱宽（Y 向）/ 消火栓箱长度
+        if (e0.type === 'tiecol') bindFaceMat('TC' + id, { face: 'exTieFace', mat: 'exTieMat' }, false);
         if (e0.type === 'hydrantIn') { const eo = $('#exDoorOpen'); if (eo) eo.onchange = () => { mutateLive3D(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.doorOpen = eo.checked; }); window.applyHydrantVisual?.(id); }; }   // 箱门开合：写回方案 + 同步 3D 动画
         if (e0.type === 'serverrack') {                              // 机柜：U 数自动算高 / 进深 / 柜门开合（门动画不重建 3D）
           const fixDev = e => {                                      // 设备数量与高度按可用 U 夹取：每台至少 1U，总高不超过机柜 U 数
@@ -14261,7 +14447,128 @@
     const BRICK_STYLE_DEFAULT = 'red';
     const wallStoneSel = id => STONE_STYLES.map(([v, zh, en]) => `<option value="${v}" ${(state.wallStoneStyles?.[id] || STONE_STYLE_DEFAULT) === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('');
     const wallTileSel = id => TILE_STYLES.map(([v, zh, en]) => `<option value="${v}" ${(state.wallTileStyles?.[id] || TILE_STYLE_DEFAULT) === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('');
-    const wallMatSel = id => WALL_MATS.map(([v, zh, en]) => `<option value="${v}" ${(state.wallMats?.[id] || '') === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('');   // 墙体材质下拉选项（按完整墙 id 取值）
+    const wallMatSel = (id, curOverride) => WALL_MATS.map(([v, zh, en]) => `<option value="${v}" ${(curOverride !== undefined ? curOverride : (state.wallMats?.[id] || '')) === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('');   // 墙体材质下拉选项（按完整墙 id 取值）
+    const PILLAR_MATS = WALL_MATS.filter(([v]) => v !== 'brick');                 // 柱子类材质：不含砖砌（柱为混凝土 / 石材等浇筑或包覆，不做砖砌）
+    const pillarMatSel = (id, curOverride) => PILLAR_MATS.map(([v, zh, en]) => `<option value="${v}" ${(curOverride !== undefined ? curOverride : (state.wallMats?.[id] || '')) === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('');
+    /* 分面材质：各面独立值复用墙体材质字典，键为「对象键:面名」（如 CW123:front / C456:top）；未设面材质时继承对象整体材质 */
+    const FACE_DEFS = {
+      box: [['all', '全部面', 'All faces'], ['front', '正面', 'Front'], ['back', '背面', 'Back'], ['top', '顶面', 'Top'], ['bottom', '底面', 'Bottom'], ['endA', '端面 A', 'End A'], ['endB', '端面 B', 'End B']],
+      round: [['all', '全部面', 'All faces'], ['front', '侧面', 'Side'], ['top', '顶面', 'Top'], ['bottom', '底面', 'Bottom']],
+      extrusion: [['all', '全部面', 'All faces'], ['front', '侧面', 'Side'], ['top', '顶面 / 底面', 'Top / Bottom']],
+    };
+    const faceStoreKey = (fid, face) => face && face !== 'all' ? fid + ':' + face : fid;
+    const FACE_HINT = {
+      all: ['整面对象的所有面；未单独覆写的面跟随此材质', 'All faces; faces without an override follow this material'],
+      front: ['长边正面（2D 平面图中朝下 / 南侧，3D 中可直接点选）', 'Front long side (south / lower side in 2D; clickable in 3D)'],
+      back: ['长边背面（与正面相对，3D 中可直接点选）', 'Opposite long side (clickable in 3D)'],
+      top: ['朝上的顶面（墙顶 / 柱顶）', 'Upward face (wall / column top)'],
+      bottom: ['朝下的底面（一般看不到）', 'Downward face (usually hidden)'],
+      endA: ['起点一端的短边端面（墙 / 柱起点方向）', 'Short end at the start of the wall / column'],
+      endB: ['终点一端的短边端面（墙 / 柱终点方向）', 'Short end at the end of the wall / column'],
+      __hit: ['3D 中刷鼠标点中的那一面；2D 俯视中刷整个对象', 'In 3D paints the face you click; in 2D paints the whole object'],
+    };
+    const faceHint = (shape, face) => {
+      if (face === '__hit') return FACE_HINT.__hit;
+      if (shape === 'round' && face === 'front') return ['圆柱四周的侧面', 'Curved side of the round column'];
+      if (shape === 'extrusion' && face === 'front') return ['L 形 / 十字柱四周的侧面', 'Sides of the L / cross column'];
+      if (shape === 'extrusion' && face === 'top') return ['顶面与底面（挤出几何共用一组材质）', 'Top and bottom faces (share one material group)'];
+      return FACE_HINT[face] || ['', ''];
+    };
+    const PROP_FACE = {};                                        // 当前在 3D 面名清单里高亮的面（按对象键记，仅本次会话）
+    const faceMatOpts = (baseKey, face, allowBrick) => {
+      const fk = faceStoreKey(baseKey, face), list = allowBrick ? WALL_MATS : PILLAR_MATS;
+      const has = (state.wallMats || {})[fk] !== undefined;
+      const cur = has ? (state.wallMats || {})[fk] : ((state.wallMats || {})[baseKey] || '');
+      const inh = face !== 'all' ? `<option value="__inherit" ${!has ? 'selected' : ''}>${tr('跟随整体', 'Follow all')}</option>` : '';
+      return inh + list.map(([v, zh, en]) => `<option value="${v}" ${has && cur === v ? 'selected' : ''}>${tr(zh, en)}</option>`).join('');
+    };
+    /* 属性面板共用的「每面一个材质下拉框」控件组；各面独立值存「对象键:面名」，未覆写时跟随整体 */
+    const faceMatBlock = (baseKey, shape, ids, allowBrick, label) => {
+      const rows = FACE_DEFS[shape].map(([face, zh, en]) => {
+        const fk = faceStoreKey(baseKey, face), has = (state.wallMats || {})[fk] !== undefined;
+        const effMat = has ? (state.wallMats || {})[fk] : ((state.wallMats || {})[baseKey] || '');
+        const stOf = (dict, def) => dict?.[fk] ?? dict?.[baseKey] ?? def;
+        const curTile = stOf(state.wallTileStyles, TILE_STYLE_DEFAULT), curStone = stOf(state.wallStoneStyles, STONE_STYLE_DEFAULT), curBrick = stOf(state.wallBrickStyles, BRICK_STYLE_DEFAULT), curColor = stOf(state.wallColors, wallColorDef);
+        const hint = faceHint(shape, face);
+        return `<label class="face-mat-row" title="${esc(tr(...hint))}">
+          <span>${esc(tr(zh, en))}${face !== 'all' && has ? ' <b class="face-dot">●</b>' : ''}</span>
+          <select id="${ids.mat}_${face}" data-face="${face}">${faceMatOpts(baseKey, face, allowBrick)}</select>
+        </label>
+        ${wallTileInput(fk, curTile, effMat)}
+        ${wallStoneInput(fk, curStone, effMat)}
+        ${allowBrick ? wallBrickInput(fk, curBrick, effMat) : ''}
+        ${wallColorInput(fk, effMat, curColor, 'wColor_' + face)}`;
+      }).join('');
+      return `<div class="face-mat-block full" data-shape="${shape}"><div class="face-mat-title">${tr(label[0], label[1])}<small>${tr('每面一个下拉框，● 为单独设定', 'One dropdown per face · ● = customized')}</small></div>${rows}</div>`;
+    };
+    /* 绑定每面的材质下拉框、样式缩略图下拉与涂料颜色（__inherit = 删除该面覆写） */
+    const bindFaceMat = (baseKey, ids) => {
+      const block = $('#' + ids.mat + '_all')?.closest('.face-mat-block');
+      const shape = block?.dataset.shape || 'box';
+      FACE_DEFS[shape].forEach(([face]) => {
+        const sel = $('#' + ids.mat + '_' + face), fk = faceStoreKey(baseKey, face);
+        if (sel) sel.onchange = () => mutate(() => {
+          if (sel.value === '__inherit') { if ((state.wallMats || {})[fk] != null) delete state.wallMats[fk]; }
+          else (state.wallMats || (state.wallMats = {}))[fk] = sel.value;
+        });
+        const bc = $('#wColor_' + face);
+        if (bc) {
+          let before = null;
+          bc.oninput = () => {
+            if (!before) before = snap();
+            (state.wallColors || (state.wallColors = {}))[fk] = bc.value; markDirty(); scheduleAutoSave(); renderNotes();
+            const sc = window.View3D?.__dbg?.scene;
+            if (sc) sc.traverse(o => { const m = o.material; (Array.isArray(m) ? m : [m]).forEach(mm => { if (mm && mm.dpMatId === fk) mm.color.set(bc.value); }); });
+          };
+          bc.onchange = () => { if (before) { commit(before); before = null; } };
+        }
+      });
+      const closeAllWsel = () => {
+        document.querySelectorAll('.wsel-menu.open').forEach(m => m.classList.remove('open'));
+        document.querySelectorAll('.wsel-trigger.open').forEach(t => t.classList.remove('open'));
+      };
+      (block ? [...block.querySelectorAll('.wall-style-picker')] : []).forEach(picker => {
+        const trig = picker.querySelector('.wsel-trigger'), menu = picker.querySelector('.wsel-menu'), store = picker.dataset.store, fk = picker.dataset.wallid;
+        if (!trig || !menu) return;
+        trig.onclick = e => {
+          e.stopPropagation();
+          const was = menu.classList.contains('open');
+          closeAllWsel();
+          if (was) return;
+          const r = trig.getBoundingClientRect();
+          menu.style.left = r.left + 'px'; menu.style.width = r.width + 'px'; menu.style.top = (r.bottom + 3) + 'px';
+          menu.classList.add('open'); trig.classList.add('open');
+          const mh = menu.offsetHeight;
+          if (r.bottom + 3 + mh > window.innerHeight - 8 && r.top - 3 - mh > 0) menu.style.top = (r.top - 3 - mh) + 'px';
+        };
+        menu.querySelectorAll('.wsel-opt').forEach(el => {
+          el.onclick = e => {
+            e.stopPropagation();
+            mutate(() => { (state[store] || (state[store] = {}))[fk] = el.dataset.style; });
+            closeAllWsel();
+          };
+        });
+      });
+      if (!window.__wselDocBound) {
+        window.__wselDocBound = true;
+        document.addEventListener('click', e => { if (!e.target.closest('.wsel')) closeAllWsel(); });
+      }
+    };
+    /* 3D 面名清单点击：高亮对应面并滚动到属性面板该面的下拉框 */
+    window.selectFace = (baseKey, face) => {
+      PROP_FACE[baseKey] = face;
+      const sel = [...document.querySelectorAll('#panel select[data-face="' + face + '"]')].find(s => s.offsetParent !== null);
+      if (sel) { sel.scrollIntoView({ block: 'nearest' }); sel.focus({ preventScroll: true }); }
+      const fd = FACE_DEFS.box.find(([v]) => v === face);
+      if (fd) toast(tr(`已定位「${fd[1]}」材质下拉框`, `Jumped to "${fd[2]}" material dropdown`));
+    };
+    window.faceMatInfo = (baseKey, face) => {
+      const fk = faceStoreKey(baseKey, face), has = (state.wallMats || {})[fk] !== undefined;
+      const m = has ? (state.wallMats || {})[fk] : ((state.wallMats || {})[baseKey] || '');
+      return { has, label: tr(...(WALL_MATS.find(([v]) => v === m) || WALL_MATS[0]).slice(1)) };
+    };
+    window.faceOf = baseKey => PROP_FACE[baseKey] || 'all';
+    window.faceDefsOfShape = shape => FACE_DEFS[shape];
     /* 瓷砖 / 石材样式缩略图：在普通块用 canvas 独立绘制（与 3D 纹理同参数），生成 dataURL 供面板卡片预览，结果缓存。
        这里不复用 module 块的 tileWallMat（跨 script 作用域不可见），故内联 rng / 调色，样式色值与分格保持一致。 */
     const wallStyleThumbCache = {};
@@ -14345,18 +14652,36 @@
       stone: { styles: STONE_STYLES, store: 'wallStoneStyles', def: STONE_STYLE_DEFAULT, label: ['石材样式', 'Stone style'] },
       brick: { styles: BRICK_STYLES, store: 'wallBrickStyles', def: BRICK_STYLE_DEFAULT, label: ['砖砌样式', 'Brick style'] },
     };
-    const wallStyleInput = (id, kind) => {
+    const BRUSH_STYLE_KEY = { wallTileStyles: 'tile', wallStoneStyles: 'stone', wallBrickStyles: 'brick' };
+    const wallStyleInput = (id, kind, curOverride, matOverride) => {
       const D = WALL_STYLE_DEFS[kind];
-      const cur = (state[D.store] || {})[id] || D.def;
+      const cur = curOverride || (state[D.store] || {})[id] || D.def;
+      const mat = matOverride !== undefined ? matOverride : (state.wallMats?.[id] || '');
       const curName = tr(...(D.styles.find(([v]) => v === cur) || D.styles[0]).slice(1));
       const opts = D.styles.map(([v, zh, en]) => `<button type="button" class="wsel-opt ${cur === v ? 'selected' : ''}" data-style="${v}"><img src="${wallStyleThumb(kind, v)}" alt=""><span>${tr(zh, en)}</span></button>`).join('');
-      return `<label class="full wall-style-picker" data-kind="${kind}" data-wallid="${id}" data-store="${D.store}" ${(state.wallMats?.[id] || '') === kind ? '' : 'style="display:none"'}>${tr(...D.label)}<div class="wsel"><button type="button" class="wsel-trigger"><img src="${wallStyleThumb(kind, cur)}" alt=""><span class="wsel-name">${curName}</span><span class="wsel-arrow">▼</span></button><div class="wsel-menu">${opts}</div></div></label>`;
+      return `<label class="full wall-style-picker" data-kind="${kind}" data-wallid="${id}" data-store="${D.store}" ${mat === kind ? '' : 'style="display:none"'}>${tr(...D.label)}<div class="wsel"><button type="button" class="wsel-trigger"><img src="${wallStyleThumb(kind, cur)}" alt=""><span class="wsel-name">${curName}</span><span class="wsel-arrow">▼</span></button><div class="wsel-menu">${opts}</div></div></label>`;
     };
-    const wallTileInput = id => wallStyleInput(id, 'tile');
-    const wallStoneInput = id => wallStyleInput(id, 'stone');
-    const wallBrickInput = id => wallStyleInput(id, 'brick');
+    // 绘制属性窗专用：样式直接平铺显示（无触发器 / 弹层），点选即生效
+    const wallStyleFlatInput = (id, kind, curOverride, matOverride) => {
+      const D = WALL_STYLE_DEFS[kind];
+      const cur = curOverride || (state[D.store] || {})[id] || D.def;
+      const mat = matOverride !== undefined ? matOverride : (state.wallMats?.[id] || '');
+      const opts = D.styles.map(([v, zh, en]) => `<button type="button" class="wsel-opt ${cur === v ? 'selected' : ''}" data-style="${v}"><img src="${wallStyleThumb(kind, v)}" alt=""><span>${tr(zh, en)}</span></button>`).join('');
+      return `<div class="flat-field wall-style-flat" data-kind="${kind}" data-wallid="${id}" data-store="${D.store}" ${mat === kind ? '' : 'style="display:none"'}>${tr(...D.label)}<div class="wsel-grid">${opts}</div></div>`;
+    };
+    // 绘制属性窗专用：材质直接平铺为缩略图 / 色块网格，点选即生效
+    const wallMatFlatInput = (mats, cur, id, label) => `<div class="flat-field"><span>${tr(...label)}</span><div class="wsel-grid mat-flat" id="${id}">${mats.map(([v, zh, en]) => {
+      const kind = v === 'tile' ? 'tile' : v === 'stone' ? 'stone' : v === 'brick' ? 'brick' : '';
+      const thumb = kind ? wallStyleThumb(kind, WALL_STYLE_DEFS[kind].def) : '';
+      const chip = thumb ? `<img src="${thumb}" alt="">` : `<i class="mat-chip" style="background:${(WALL_MAT_STYLE[v] || {}).body || '#e8e6df'}"></i>`;
+      return `<button type="button" class="wsel-opt ${cur === v ? 'selected' : ''}" data-mat="${v}">${chip}<span>${tr(zh, en)}</span></button>`;
+    }).join('')}</div></div>`;
+    const floorMatFlatInput = (cur, id, label) => `<div class="flat-field"><span>${tr(...label)}</span><div class="wsel-grid mat-flat" id="${id}">${Object.entries(MATS).map(([k, v]) => `<button type="button" class="wsel-opt ${cur === k ? 'selected' : ''}" data-mat="${k}"><i class="mat-chip" style="background:${v.sw}"></i><span>${esc(nm(v.name))}</span></button>`).join('')}</div></div>`;
+    const wallTileInput = (id, cur, mat) => wallStyleInput(id, 'tile', cur, mat);
+    const wallStoneInput = (id, cur, mat) => wallStyleInput(id, 'stone', cur, mat);
+    const wallBrickInput = (id, cur, mat) => wallStyleInput(id, 'brick', cur, mat);
     const wallColorDef = WALL_MAT_STYLE.paint.body;                        // 涂料默认颜色
-    const wallColorInput = id => `<label class="wall-color-row" ${(state.wallMats?.[id] || '') === 'paint' ? '' : 'style="display:none"'}>${tr('颜色', 'Color')}<input type="color" id="wColor" value="${state.wallColors?.[id] || wallColorDef}"></label>`;   // 涂料颜色选色器（仅涂料材质显示）
+    const wallColorInput = (id, matOverride, colorOverride, inputId = 'wColor') => `<label class="wall-color-row" ${(matOverride !== undefined ? matOverride : (state.wallMats?.[id] || '')) === 'paint' ? '' : 'style="display:none"'}>${tr('颜色', 'Color')}<input type="color" id="${inputId}" value="${colorOverride || state.wallColors?.[id] || wallColorDef}"></label>`;   // 涂料颜色选色器（仅涂料材质显示，inputId 支持分面独立控件）
     function parapetPanel(p) {
       const L = Math.round(seg2(p.a, p.b)), half = !!p.half;
       return `<section><h3>${p.fence ? tr('围墙', 'Fence wall') : half ? tr('矮墙 / 半墙', 'Half wall') : tr('女儿墙', 'Parapet')}</h3>
@@ -14366,11 +14691,7 @@
       <label>${tr('厚度', 'Thickness')} (mm)<input type="number" id="ppT" value="${Math.round(p.t ?? 120)}" min="60" max="600" step="10"></label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="ppH" value="${Math.round(p.h ?? (half ? 1100 : 900))}" min="200" max="3000" step="50"></label>
       <label>${tr('底标高', 'Base level')} (mm)<input type="number" id="ppZ" value="${Math.round(p.z ?? (half ? 0 : 2800))}" step="50"></label>
-      <label>${tr('材质', 'Material')}<select id="ppMat">${wallMatSel('P' + p.id)}</select></label>
-      ${wallTileInput('P' + p.id)}
-      ${wallStoneInput('P' + p.id)}
-      ${wallBrickInput('P' + p.id)}
-      ${wallColorInput('P' + p.id)}
+      ${faceMatBlock('P' + p.id, 'box', { face: 'ppFace', mat: 'ppMat' }, true, ['墙体材质', 'Wall material'])}
     </div>
     <div class="muted" style="margin-top:8px">${half
           ? tr('矮墙落地起 1100 高、带压顶，适合电视半墙、卫生间隔断、玄关隔断；改长度时起点不动、终点沿原方向伸缩，选中后拖动端点手柄也能改。', 'A floor-standing half wall, 1100 high with a cap — handy for TV walls, bathroom / entry partitions. Length keeps the start point and extends the end.')
@@ -14388,9 +14709,7 @@
       num('ppT', 60, 600, 10, (p, v) => p.t = v);
       num('ppH', 200, 3000, 10, (p, v) => p.h = v);
       num('ppZ', -1e6, 1e6, 10, (p, v) => p.z = v);
-      const mEl = $('#ppMat');                                // 材质：默认 / 混凝土 / 涂料 / 瓷砖 / 石材 / 砖砌，mutate 走正常撤销 + 3D 重建
-      if (mEl) mEl.onchange = e => mutate(() => { (state.wallMats || (state.wallMats = {}))['P' + id] = e.target.value; });
-      bindWallColor('#ppMat', 'P' + id);
+      bindFaceMat('P' + id, { face: 'ppFace', mat: 'ppMat' }, true);
       const lEl = $('#ppL');
       if (lEl) lEl.onchange = e => {
         const v = parseFloat(e.target.value); if (isNaN(v)) return;
@@ -14854,11 +15173,7 @@
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="awB" value="${Math.round(w.bulge ?? 600)}" min="-5000" max="5000" step="50"></label>
       <label>${tr('厚度', 'Thickness')} (mm)<input type="number" id="awT" value="${Math.round(w.t ?? 240)}" min="60" max="600" step="10"></label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="awH" value="${+w.h > 0 ? Math.round(+w.h) : ''}" min="600" max="12000" step="50" placeholder="${tr(`跟随楼层 ${currentFloorH()}`, `Follow floor ${currentFloorH()}`)}"></label>
-      <label>${tr('材质', 'Material')}<select id="awMat">${wallMatSel('AW' + w.id)}</select></label>
-      ${wallTileInput('AW' + w.id)}
-      ${wallStoneInput('AW' + w.id)}
-      ${wallBrickInput('AW' + w.id)}
-      ${wallColorInput('AW' + w.id)}
+      ${faceMatBlock('AW' + w.id, 'box', { face: 'awFace', mat: 'awMat' }, true, ['墙体材质', 'Wall material'])}
     </div>
     <div class="muted" style="margin-top:4px">${tr('弦长', 'Chord')} ${L} mm · ${tr('正负值决定拱向哪一侧', 'Positive / negative decides which side the curve bulges to')} · ${tr('高度留空 = 跟随本层层高', 'Leave height empty to follow the current floor height')}</div>
     <div class="form">
@@ -14894,8 +15209,7 @@
       num('awBx', -1e6, 1e6, 10, (w, v) => w.b[0] = v);
       num('awBy', -1e6, 1e6, 10, (w, v) => w.b[1] = v);
       const fl = $('#awFlip'); if (fl) fl.onclick = () => mutate(() => { const w = (state.arcWalls || []).find(x => x.id === id); if (w) w.bulge = -(w.bulge ?? 600); });
-      const am = $('#awMat'); if (am) am.onchange = e => mutate(() => { (state.wallMats || (state.wallMats = {}))['AW' + id] = e.target.value; });   // 弧形墙材质
-      bindWallColor('#awMat', 'AW' + id);
+      bindFaceMat('AW' + id, { face: 'awFace', mat: 'awMat' }, true);
       $('#aDel').onclick = () => { ui.sel = { kind: 'arcwall', id }; deleteSel(); };
       $('#back').onclick = () => { ui.sel = null; renderSel(); renderPanel(); };
     }
@@ -15757,11 +16071,7 @@
         <label>${tr('厚度', 'Thickness')} (mm)<input type="number" id="wT" value="${cwT(w)}" min="60" max="600" step="10"></label>
         <label>${tr('类型', 'Type')}<select id="wType">${[['n', tr('非承重墙', 'Non-bearing')], ['b', tr('承重墙', 'Load-bearing')], ['e', tr('外墙', 'Exterior')], ['low', tr('矮墙', 'Low wall')], ['g', tr('玻璃隔断（通顶）', 'Glass partition')], ['lg', tr('玻璃矮隔断', 'Low glass')]].map(([v, t]) => `<option value="${v}" ${cwType(w) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label>${tr('高度', 'Height')} (mm)<input type="number" id="wH" value="${wh > 0 ? Math.round(wh) : ''}" min="100" max="12000" step="10" placeholder="${tr(`跟随楼层 ${currentFloorH()}`, `Follow floor ${currentFloorH()}`)}"></label>
-        <label>${tr('材质', 'Material')}<select id="wMat">${wallMatSel(id)}</select></label>
-        ${wallTileInput(id)}
-        ${wallStoneInput(id)}
-        ${wallBrickInput(id)}
-        ${wallColorInput(id)}
+        ${faceMatBlock(id, 'box', { face: 'wFace', mat: 'wMat' }, true, ['墙体材质', 'Wall material'])}
         <label class="full muted">${tr('起点', 'Start')} (${Math.round(w.a[0])}, ${Math.round(w.a[1])})</label>
       </div>
       <div class="muted" style="margin-top:8px">${tr('在 2D 里拖动墙整体移动；拖动两端圆点改长度 / 方向。高度留空 = 跟随本层层高（通顶）。', 'Drag the wall to move it; drag either end dot to resize or re-angle. Leave height empty to follow the current floor height (full height).')}</div>
@@ -15776,26 +16086,33 @@
       <label>${tr('厚度', 'Thickness')} (mm)<input type="number" id="bwT" value="${Math.round(T)}" min="60" max="600" step="10"></label>
       <label class="full">${tr('类型', 'Type')}<select id="bwType">${[['b', tr('承重墙', 'Load-bearing')], ['e', tr('外墙', 'Exterior')], ['n', tr('非承重墙', 'Non-bearing')], ['low', tr('矮墙', 'Low wall')]].map(([v, t]) => `<option value="${v}" ${wallTypeOf(wi) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="bwH" value="${wh > 0 ? Math.round(wh) : ''}" min="100" max="12000" step="10" placeholder="${tr(`跟随楼层 ${currentFloorH()}`, `Follow floor ${currentFloorH()}`)}"></label>
-      <label>${tr('材质', 'Material')}<select id="bwMat">${wallMatSel(id)}</select></label>
-      ${wallTileInput(id)}
-      ${wallStoneInput(id)}
-      ${wallBrickInput(id)}
-      ${wallColorInput(id)}
+      ${faceMatBlock(id, 'box', { face: 'bwFace', mat: 'bwMat' }, true, ['墙体材质', 'Wall material'])}
     </div>
     <div class="muted" style="margin-top:8px">${tr('可改长度（起点固定、终点沿墙轴伸缩，2D 拖端点同样生效）、整段删除（Ctrl+Z 可撤销）或「标记拆除」保留施工标注。墙上的原始门窗会自动钳回墙内；高度留空 = 跟随本层层高。', 'Length is editable (start fixed, end extends along the wall axis; drag endpoints in 2D too), or remove it entirely (Ctrl+Z to undo) or mark for removal as a construction note. Original openings on the wall are clamped back inside. Leave height empty to follow the current floor height.')}</div>
     <div class="actions"><button class="btn danger" id="aDel">${tr('删除墙体', 'Delete wall')}</button><button class="btn" id="aDem">${tr('标记拆除', 'Mark for removal')}</button><button class="btn" id="wHFloor">${tr('高度同楼层', 'Match floor height')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
     }
     /* 墙体材质附加行绑定：涂料颜色（拖动即时改带 dpMatId 标记的材质、松手进撤销）；瓷砖 / 石材 / 砖砌样式图片下拉；材质切换时显隐对应行 */
-    function bindWallColor(matSel, wallId) {
-      const ms = $(matSel), bc = $('#wColor');
+    function bindWallColor(matSel, wallId, opts = {}) {
+      const ms = $(matSel);
       const form = ms ? ms.closest('.form') : null;
-      const pickers = form ? [...form.querySelectorAll('.wall-style-picker')] : [];
-      if (ms) ms.addEventListener('change', () => {
-        if (bc) bc.closest('label').style.display = ms.value === 'paint' ? '' : 'none';
-        pickers.forEach(p => { p.style.display = p.dataset.kind === ms.value ? '' : 'none'; });
-        document.querySelectorAll('#panel .wsel-menu.open').forEach(m => m.classList.remove('open'));
-        document.querySelectorAll('#panel .wsel-trigger.open').forEach(t => t.classList.remove('open'));
+      const bc = form ? form.querySelector('#wColor') : null;
+      const pickers = form ? [...form.querySelectorAll('.wall-style-picker, .wall-style-flat')] : [];
+      const flatMat = ms && ms.classList.contains('mat-flat');
+      const onMat = v => {
+        if (opts.styleObj) opts.styleObj.mat = v;
+        if (bc) bc.closest('label').style.display = v === 'paint' ? '' : 'none';
+        pickers.forEach(p => { p.style.display = p.dataset.kind === v ? '' : 'none'; });
+        document.querySelectorAll('.wsel-menu.open').forEach(m => m.classList.remove('open'));
+        document.querySelectorAll('.wsel-trigger.open').forEach(t => t.classList.remove('open'));
+      };
+      if (flatMat) ms.querySelectorAll('.wsel-opt').forEach(el => {
+        el.onclick = e => {
+          e.stopPropagation();
+          ms.querySelectorAll('.wsel-opt').forEach(x => x.classList.toggle('selected', x === el));
+          onMat(el.dataset.mat);
+        };
       });
+      else if (ms) ms.addEventListener('change', () => onMat(ms.value));
       // 样式图片下拉：触发器展开 / 收起（fixed 定位），选项点击 mutate 切换样式 + 更新触发器缩略图 / 名称
       const closeAllWsel = () => {
         document.querySelectorAll('.wsel-menu.open').forEach(m => m.classList.remove('open'));
@@ -15803,16 +16120,20 @@
       };
       const bindStyleDrop = picker => {
         if (!picker) return;
-        const trig = picker.querySelector('.wsel-trigger'), menu = picker.querySelector('.wsel-menu');
-        if (!trig || !menu) return;
+        const flat = picker.classList.contains('wall-style-flat');
+        const trig = flat ? null : picker.querySelector('.wsel-trigger');
+        const menu = picker.querySelector(flat ? '.wsel-grid' : '.wsel-menu');
+        if (!menu || (!flat && !trig)) return;
         const store = picker.dataset.store;
-        trig.onclick = e => {
+        if (trig) trig.onclick = e => {
           e.stopPropagation();
           const wasOpen = menu.classList.contains('open');
           closeAllWsel();
           if (wasOpen) return;
           const r = trig.getBoundingClientRect();
-          menu.style.left = r.left + 'px'; menu.style.width = r.width + 'px'; menu.style.top = (r.bottom + 3) + 'px';
+          menu.style.width = r.width + 'px';
+          menu.style.left = Math.max(4, Math.min(r.left, innerWidth - r.width - 4)) + 'px';
+          menu.style.top = (r.bottom + 3) + 'px';
           menu.classList.add('open'); trig.classList.add('open');
           const mh = menu.offsetHeight;
           if (r.bottom + 3 + mh > window.innerHeight - 8 && r.top - 3 - mh > 0) menu.style.top = (r.top - 3 - mh) + 'px';
@@ -15820,9 +16141,17 @@
         menu.querySelectorAll('.wsel-opt').forEach(el => {
           el.onclick = e => {
             e.stopPropagation();
-            mutate(() => { (state[store] || (state[store] = {}))[wallId] = el.dataset.style; });
-            trig.querySelector('img').src = el.querySelector('img').src;
-            trig.querySelector('.wsel-name').textContent = el.querySelector('span').textContent;
+            if (opts.styleObj) {
+              const kind = BRUSH_STYLE_KEY[store];
+              opts.styleObj[kind] = el.dataset.style;
+              const mi = form?.querySelector('.mat-flat .wsel-opt[data-mat="' + kind + '"] img');   // 材质平铺缩略图同步当前样式
+              if (mi) mi.src = el.querySelector('img').src;
+            }
+            else mutate(() => { (state[store] || (state[store] = {}))[wallId] = el.dataset.style; });
+            if (trig) {
+              trig.querySelector('img').src = el.querySelector('img').src;
+              trig.querySelector('.wsel-name').textContent = el.querySelector('span').textContent;
+            }
             picker.querySelectorAll('.wsel-opt').forEach(x => x.classList.toggle('selected', x === el));
             closeAllWsel();
           };
@@ -15836,6 +16165,7 @@
       if (!bc) return;
       let before = null;
       bc.oninput = () => {
+        if (opts.colorObj) { opts.colorObj.color = bc.value; return; }
         if (!before) before = snap();
         (state.wallColors || (state.wallColors = {}))[wallId] = bc.value; markDirty(); scheduleAutoSave(); renderNotes();
         const sc = window.View3D?.__dbg?.scene;
@@ -15908,9 +16238,8 @@
         };
       };
       bindH('#wH', id); bindH('#bwH', id);
-      const bindWM = (sel, wallId) => { const el = $(sel); if (el) el.onchange = e => mutate(() => { (state.wallMats || (state.wallMats = {}))[wallId] = e.target.value; }); };   // 墙体材质（mutate 走撤销 + 3D 重建）
-      bindWM('#wMat', id); bindWM('#bwMat', id);
-      bindWallColor(id.startsWith('CW') ? '#wMat' : '#bwMat', id);
+      bindFaceMat(id, { face: 'wFace', mat: 'wMat' }, true);
+      bindFaceMat(id, { face: 'bwFace', mat: 'bwMat' }, true);
       const wf = $('#wHFloor');                                    // 一键改为跟随本层层高（清掉单独设定值）
       if (wf) wf.onclick = () => { mutate(() => { if (state.wallH) delete state.wallH[id]; }); toast(tr('高度已跟随本层层高', 'Height now follows the floor height')); };
       $('#aDel').onclick = () => { ui.sel = null; deleteWall(id); };               // 彻底删除（含内置墙）
@@ -16306,10 +16635,13 @@
 
     function pillarPanel(id) {
       const c = (state.pillars || []).find(x => x.id === id); if (!c) return '';
+      const shape = pillarShape(c), baseKey = 'C' + c.id;
+      const faceShape = shape === 'round' ? 'round' : (shape === 'L' || shape === 'cross') ? 'extrusion' : 'box';
       return `<section><h3>${tr('柱子', 'Column')}</h3>
     <div class="form">
       ${nameField(c, tr('柱子', 'Column') + ' ' + objNo(state.pillars, c))}
-      <label>${tr('形状', 'Shape')}<select id="cShape"><option value="rect" ${pillarShape(c) === 'rect' ? 'selected' : ''}>${tr('方柱', 'Square')}</option><option value="round" ${pillarShape(c) === 'round' ? 'selected' : ''}>${tr('圆柱', 'Round')}</option><option value="L" ${pillarShape(c) === 'L' ? 'selected' : ''}>${tr('L 形柱', 'L column')}</option><option value="cross" ${pillarShape(c) === 'cross' ? 'selected' : ''}>${tr('十字柱', 'Cross column')}</option></select></label>
+      <label>${tr('形状', 'Shape')}<select id="cShape"><option value="rect" ${shape === 'rect' ? 'selected' : ''}>${tr('方柱', 'Square')}</option><option value="round" ${shape === 'round' ? 'selected' : ''}>${tr('圆柱', 'Round')}</option><option value="L" ${shape === 'L' ? 'selected' : ''}>${tr('L 形柱', 'L column')}</option><option value="cross" ${shape === 'cross' ? 'selected' : ''}>${tr('十字柱', 'Cross column')}</option></select></label>
+      ${faceMatBlock(baseKey, faceShape, { face: 'cFace', mat: 'cMat' }, false, ['柱面材质', 'Column material'])}
       <label>${tr('长度', 'Length')} (mm)<input type="number" id="cW" value="${Math.round(c.w)}" min="100" max="1200" step="10"></label>
       <label>${tr('宽度', 'Width')} (mm)<input type="number" id="cD" value="${Math.round(+c.d > 0 ? c.d : c.w)}" min="100" max="1200" step="10"></label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="cH" value="${+c.h > 0 ? Math.round(c.h) : ''}" placeholder="${tr(`跟随楼层 ${currentFloorH()}`, `Follow floor ${currentFloorH()}`)}" min="0" max="12000" step="50"></label>
@@ -16321,7 +16653,12 @@
     }
     function bindPillarPanel(id) {
       const g = () => (state.pillars || []).find(x => x.id === id);
-      $('#cShape').onchange = e => mutate(() => { const c = g(); if (c) { c.shape = e.target.value; c.round = c.shape === 'round'; } });
+      $('#cShape').onchange = e => mutate(() => {
+        const c = g(); if (c) { c.shape = e.target.value; c.round = c.shape === 'round'; }
+        const fs = e.target.value === 'round' ? 'round' : (e.target.value === 'L' || e.target.value === 'cross') ? 'extrusion' : 'box';
+        if (!(FACE_DEFS[fs].some(([v]) => v === PROP_FACE['C' + id]))) delete PROP_FACE['C' + id];
+      });
+      bindFaceMat('C' + id, { face: 'cFace', mat: 'cMat' }, false);
       ['cW', 'cD', 'cH', 'cX', 'cY'].forEach(k => {
         const el = $('#' + k); if (!el) return;
         el.onchange = e => {
@@ -19622,14 +19959,25 @@
           startNoteEditor(id);
           return;
         }
-        if (ui.drawTool === 'paint') {                                    // 材质刷：把样板房间的地面材料刷到点中的房间
+        if (ui.drawTool === 'paint') {                                    // 材质刷：点房间刷地面、点墙刷墙面、点柱子 / 构造柱刷柱面
+          const B = ui.paintBrush;
+          const pid = t.closest('[data-pillar]')?.dataset.pillar;
+          const exEl = t.closest('[data-extra]');
+          const ex = exEl ? (state.extras || []).find(x => x.id === exEl.dataset.extra) : null;
+          const wid = t.closest('[data-wall]')?.dataset.wall;
+          const awid = t.closest('[data-arcwall]')?.dataset.arcwall;
+          const parid = t.closest('[data-parapet]')?.dataset.parapet;
           const rid = t.closest('[data-room]')?.dataset.room;
-          if (!rid || !state.rooms[rid]) return toast(tr('请点击房间地面刷材质', 'Click a room floor to paint'));
-          const mat = MATS[ui.paintMat] ? ui.paintMat : 'tile800';
-          if (state.rooms[rid].mat === mat) return toast(tr(`这间已经是「${nm(MATS[mat].name)}」`, 'Already uses this material'));
-          mutate(() => state.rooms[rid].mat = mat);
-          toast(tr(`已刷「${nm(MATS[mat].name)}」到 ${nm(state.rooms[rid].name)}`, `Applied "${MATS[mat].name}" to ${state.rooms[rid].name}`));
-          return;
+          const near = (!pid && !ex && !wid && !awid && !parid) ? wallAt(p) : null;
+          let key = null, kind = null, brush = null, label = '';
+          if (pid && (state.pillars || []).find(x => x.id === pid)) { key = 'C' + pid; kind = 'pillar'; brush = B.pillar; label = tr('柱子', 'Column'); }
+          else if (ex && ex.type === 'tiecol') { key = 'TC' + ex.id; kind = 'pillar'; brush = B.pillar; label = tr('构造柱', 'Tie column'); }
+          else if (wid) { key = wid; kind = 'wall'; brush = B.wall; label = tr('墙体', 'Wall'); }
+          else if (near && near.d <= 100) { key = near.ref; kind = 'wall'; brush = B.wall; label = tr('墙体', 'Wall'); }
+          else if (awid && (state.arcWalls || []).find(x => x.id === awid)) { key = 'AW' + awid; kind = 'wall'; brush = B.wall; label = tr('弧形墙', 'Arc wall'); }
+          else if (parid && (state.parapets || []).find(x => x.id === parid)) { key = 'P' + parid; kind = 'wall'; brush = B.wall; label = tr('女儿墙', 'Parapet'); }
+          if (kind) return window.applyPaintBrush({ key, kind, label });
+          return window.applyPaintBrush({ roomId: rid });
         }
         if (ui.drawTool === 'seal') {                                     // 封洞：点击已有洞口把它封上（连同门窗扇一起删除）
           const og = t.closest('[data-open],[data-bopen]');
@@ -21227,16 +21575,114 @@
       };
       return tpPanel;
     }
+    const brushMatLabel = b => {                                 // 材质刷提示用的中文 / 英文材质名（含样式）
+      const m = b.mat || '';
+      const base = tr(...(WALL_MATS.find(([v]) => v === m) || WALL_MATS[0]).slice(1));
+      const D = WALL_STYLE_DEFS[m]; if (!D) return base;
+      const cur = b[BRUSH_STYLE_KEY[D.store]] || D.def;
+      return base + ' · ' + tr(...(D.styles.find(([v]) => v === cur) || D.styles[0]).slice(1));
+    };
+    /* 材质刷落点统一应用：2D SVG 与 3D 拾取共用，info = { key, kind, label } 或 { roomId } */
+    window.applyPaintBrush = info => {
+      const B = ui.paintBrush;
+      if (info.roomId) {
+        const r0 = state.rooms[info.roomId];
+        if (!r0) return toast(tr('请点击房间地面、墙体或柱子刷材质', 'Click a room floor, wall or column to paint'));
+        const mat = MATS[B.floor] ? B.floor : 'tile800';
+        if (r0.mat === mat) return toast(tr(`这间已经是「${nm(MATS[mat].name)}」`, 'Already uses this material'));
+        mutate(() => { const r = state.rooms[info.roomId]; if (r) r.mat = mat; });
+        toast(tr(`已刷「${nm(MATS[mat].name)}」到 ${nm(r0.name)}`, `Applied "${MATS[mat].name}" to ${r0.name}`));
+        return;
+      }
+      if (!info.key) return toast(tr('请点击房间地面、墙体或柱子刷材质', 'Click a room floor, wall or column to paint'));
+      const brush = info.kind === 'pillar' ? B.pillar : B.wall;
+      const face = info.face && info.face !== 'all' ? info.face : 'all';   // 3D 点哪面刷哪面、每次只刷一面；2D 俯视无面信息 → 刷整体
+      const m = brush.mat || '';
+      if (info.kind === 'pillar' && m === 'brick') return toast(tr('柱子类不支持砖砌材质', 'Brick is not available for columns'));
+      const k = faceStoreKey(info.key, face);
+      const stOf = (dict, def) => dict?.[k] ?? dict?.[info.key] ?? def;
+      const cur = (state.wallMats || {})[k] !== undefined ? (state.wallMats || {})[k] : ((state.wallMats || {})[info.key] || '');
+      const curStyle = m === 'tile' ? stOf(state.wallTileStyles, null) : m === 'stone' ? stOf(state.wallStoneStyles, null) : m === 'brick' ? stOf(state.wallBrickStyles, null) : m === 'paint' ? stOf(state.wallColors, null) : null;
+      const newStyle = m === 'tile' ? brush.tile : m === 'stone' ? brush.stone : m === 'brick' ? brush.brick : m === 'paint' ? brush.color : null;
+      const pinned = face === 'all' || (state.wallMats || {})[k] !== undefined;
+      if (pinned && cur === m && (curStyle || null) === (newStyle || null)) return toast(tr('这处已经是该材质', 'Already uses this material'));
+      mutate(() => {
+        (state.wallMats || (state.wallMats = {}))[k] = m;
+        if (m === 'tile') (state.wallTileStyles || (state.wallTileStyles = {}))[k] = brush.tile;
+        else if (m === 'stone') (state.wallStoneStyles || (state.wallStoneStyles = {}))[k] = brush.stone;
+        else if (m === 'brick') (state.wallBrickStyles || (state.wallBrickStyles = {}))[k] = brush.brick;
+        else if (m === 'paint') (state.wallColors || (state.wallColors = {}))[k] = brush.color;
+      });
+      const fd = FACE_DEFS.box.find(([v]) => v === face);
+      const where = info.label + (fd ? ' · ' + tr(fd[1], fd[2]) : '');
+      toast(tr(`已刷「${brushMatLabel(brush)}」到 ${where}`, `Applied "${brushMatLabel(brush)}" to ${where}`));
+    };
+    /* 材质刷绘制属性窗：只需选材质（地面 / 墙体 / 柱子类），面由 3D 点击位置决定、点哪面刷哪面 */
+    function renderPaintPreset(panel) {
+      const B = ui.paintBrush, q = s => panel.querySelector(s);
+      q('#tpFields').innerHTML = `
+        <div class="flat-field"><span>${tr('刷涂对象', 'Brush target')}</span><div class="wsel-grid target-grid" id="tp_pTarget">${[['floor', '地面', 'Floor'], ['wall', '墙体', 'Wall'], ['pillar', '柱子类', 'Columns']].map(([v, zh, en]) => `<button type="button" class="wsel-opt ${B.target === v ? 'selected' : ''}" data-target="${v}"><span>${tr(zh, en)}</span></button>`).join('')}</div></div>
+        <div class="form full" id="tp_pFloor" ${B.target === 'floor' ? '' : 'style="display:none"'}>
+          ${floorMatFlatInput(B.floor, 'tp_pMat', ['地面材料', 'Floor material'])}
+        </div>
+        <div class="form full" id="tp_pWall" ${B.target === 'wall' ? '' : 'style="display:none"'}>
+          ${wallMatFlatInput(WALL_MATS, B.wall.mat, 'tp_pWallMat', ['墙体材质', 'Wall material'])}
+          ${wallStyleFlatInput('__brushWall', 'tile', B.wall.tile, B.wall.mat)}
+          ${wallStyleFlatInput('__brushWall', 'stone', B.wall.stone, B.wall.mat)}
+          ${wallStyleFlatInput('__brushWall', 'brick', B.wall.brick, B.wall.mat)}
+          ${wallColorInput('__brushWall', B.wall.mat, B.wall.color)}
+        </div>
+        <div class="form full" id="tp_pPillar" ${B.target === 'pillar' ? '' : 'style="display:none"'}>
+          ${wallMatFlatInput(PILLAR_MATS, B.pillar.mat, 'tp_pPillarMat', ['柱面材质', 'Column material'])}
+          ${wallStyleFlatInput('__brushPillar', 'tile', B.pillar.tile, B.pillar.mat)}
+          ${wallStyleFlatInput('__brushPillar', 'stone', B.pillar.stone, B.pillar.mat)}
+          ${wallColorInput('__brushPillar', B.pillar.mat, B.pillar.color)}
+        </div>`;
+      const tgt = q('#tp_pTarget');
+      tgt.querySelectorAll('.wsel-opt').forEach(el => {
+        el.onclick = () => {
+          B.target = el.dataset.target;
+          tgt.querySelectorAll('.wsel-opt').forEach(x => x.classList.toggle('selected', x === el));
+          q('#tp_pFloor').style.display = B.target === 'floor' ? '' : 'none';
+          q('#tp_pWall').style.display = B.target === 'wall' ? '' : 'none';
+          q('#tp_pPillar').style.display = B.target === 'pillar' ? '' : 'none';
+          document.querySelectorAll('.wsel-menu.open').forEach(m => m.classList.remove('open'));
+          document.querySelectorAll('.wsel-trigger.open').forEach(t => t.classList.remove('open'));
+        };
+      });
+      const fm = q('#tp_pMat');
+      if (fm) fm.querySelectorAll('.wsel-opt').forEach(el => {
+        el.onclick = () => {
+          B.floor = el.dataset.mat; ui.paintMat = B.floor;
+          fm.querySelectorAll('.wsel-opt').forEach(x => x.classList.toggle('selected', x === el));
+        };
+      });
+      bindWallColor('#tp_pWallMat', '__brushWall', { styleObj: B.wall, colorObj: B.wall });
+      bindWallColor('#tp_pPillarMat', '__brushPillar', { styleObj: B.pillar, colorObj: B.pillar });
+    }
     function showToolPreset(dt) {
       const panel = toolPresetPanel(), q = s => panel.querySelector(s), fields = drawPresetFields(dt), vals = toolPresetVals(dt);
       const btn = document.querySelector('#designTools [data-dt="' + dt + '"]');
       q('#tpTitle').textContent = btn ? tr(btn.textContent.trim(), btn.dataset.en || '') : dt;
       const hFollowsFloor = fields.some(f => f.k === 'h' && f.min === 0);   // 高度 0 = 跟随楼层（墙 / 构造柱 / 柱子）
-      q('#tpSub').textContent = hFollowsFloor
-        ? tr('绘制属性 · 改动即时用于之后新建的对象 · 高度填 0 = 跟随当前楼层', 'Drawing settings · changes apply to new objects · height 0 = follow the current floor')
-        : tr('绘制属性 · 改动即时用于之后新建的对象', 'Drawing settings · changes apply to new objects immediately');
+      q('#tpSub').textContent = dt === 'paint'
+        ? tr('绘制属性 · 只选材质，3D 点哪面刷哪面、可逐面连刷，2D 刷整体', 'Drawing settings · pick a material only · in 3D click each face to paint one by one, in 2D paints the whole object')
+        : hFollowsFloor
+          ? tr('绘制属性 · 改动即时用于之后新建的对象 · 高度填 0 = 跟随当前楼层', 'Drawing settings · changes apply to new objects · height 0 = follow the current floor')
+          : tr('绘制属性 · 改动即时用于之后新建的对象', 'Drawing settings · changes apply to new objects immediately');
       q('#tpHint').textContent = tr('再次点击工具可重开', 'Click the tool again to reopen');
       q('#tpReset').textContent = tr('恢复默认', 'Reset');
+      if (dt === 'paint') {
+        renderPaintPreset(panel);
+        q('#tpReset').onclick = () => {
+          const d = { target: 'floor', floor: 'tile800', wall: { mat: '', tile: 't80', stone: 'marble', brick: 'red', color: '#f2efe8' }, pillar: { mat: '', tile: 't80', stone: 'marble', color: '#f2efe8' } };
+          Object.assign(ui.paintBrush, d, { wall: { ...d.wall }, pillar: { ...d.pillar } });
+          renderPaintPreset(panel);
+        };
+        panel.classList.add('open');
+        applyTpPos();
+        return;
+      }
       q('#tpFields').innerHTML = fields.map(f => `<label${f.opts ? ' class="full"' : ''}><span>${esc(tr(f.zh, f.en))}${f.note ? `<small class="tpNote">${esc(tr(f.note[0], f.note[1]))}</small>` : ''}</span>${f.opts
         ? `<select id="tp_${f.k}">${f.opts.map(([v, zh, en]) => `<option value="${v}" ${String(vals[f.k]) === String(v) ? 'selected' : ''}>${esc(tr(zh, en))}</option>`).join('')}</select>`
         : `<input type="number" id="tp_${f.k}" value="${vals[f.k]}" min="${f.min}" max="${f.max}" step="${f.step}">`}</label>`).join('');
@@ -21269,10 +21715,30 @@
         ui.rotPick = !rotTargets().length;
         if (!ui.rotPick) rotGizmoBegin();                            // 已有预选：立即显示双环 gizmo
       }
-      if (dt === 'paint') {                   // 材质刷：以当前选中的房间为样板材料（没选房间则沿用上次）
-        const rm = ui.sel?.kind === 'room' ? state.rooms[ui.sel.id]?.mat : null;
-        if (rm && MATS[rm]) ui.paintMat = rm;
-        if (!MATS[ui.paintMat]) ui.paintMat = 'tile800';
+      if (dt === 'paint') {                   // 材质刷：以当前选中的房间 / 墙体 / 柱子为样板（没选则沿用上次）
+        const B = ui.paintBrush, s = ui.sel;
+        if (s?.kind === 'room') { const rm = state.rooms[s.id]?.mat; if (rm && MATS[rm]) { B.floor = rm; B.target = 'floor'; } }
+        else {
+          let key = null, brush = null;
+          if (s?.kind === 'wall') { key = s.id; brush = B.wall; }
+          else if (s?.kind === 'arcwall') { key = 'AW' + s.id; brush = B.wall; }
+          else if (s?.kind === 'parapet') { key = 'P' + s.id; brush = B.wall; }
+          else if (s?.kind === 'pillar') { key = 'C' + s.id; brush = B.pillar; }
+          else if (s?.kind === 'extra' && (state.extras || []).find(x => x.id === s.id)?.type === 'tiecol') { key = 'TC' + s.id; brush = B.pillar; }
+          if (key && brush) {
+            B.target = brush === B.pillar ? 'pillar' : 'wall';
+            const fk = faceStoreKey(key, PROP_FACE[key] || 'all');
+            const stOf = (dict, def) => dict?.[fk] ?? dict?.[key] ?? def;
+            const m = (state.wallMats || {})[fk] !== undefined ? (state.wallMats || {})[fk] : ((state.wallMats || {})[key] || '');
+            brush.mat = (brush === B.pillar && m === 'brick') ? '' : m;
+            if (m === 'tile') brush.tile = stOf(state.wallTileStyles, TILE_STYLE_DEFAULT);
+            if (m === 'stone') brush.stone = stOf(state.wallStoneStyles, STONE_STYLE_DEFAULT);
+            if (m === 'brick') brush.brick = stOf(state.wallBrickStyles, BRICK_STYLE_DEFAULT);
+            if (m === 'paint') brush.color = stOf(state.wallColors, wallColorDef);
+          }
+        }
+        if (!MATS[B.floor]) B.floor = 'tile800';
+        ui.paintMat = B.floor;
       }
       ui.drawTool = dt;
       if (dt !== 'axisOrigin' && ui.sel?.kind === 'axisOrigin') ui.sel = null;   // 坐标轴只在专属工具里选中，离开即清除
@@ -21297,7 +21763,7 @@
       if (dt === 'rotate') {
         renderFab();                          // 底部操作条让位（操作提示由顶部提示条显示，不再弹底部 toast）
       }
-      if (dt === 'paint') toast(tr(`材质刷：当前「${nm(MATS[ui.paintMat].name)}」· 先用「选择」点房间可换样板`, `Paint: "${MATS[ui.paintMat].name}" · select a room to change it`));
+      if (dt === 'paint') toast(tr('材质刷：在绘制属性窗口选好地面 / 墙体 / 柱面材质，点房间、墙体或柱子逐个刷；也可先用「选择」点样板取材质', 'Material brush: set floor / wall / column materials in Drawing settings, then click rooms, walls or columns to paint; or select a sample object first'));
       if (dt === 'dim') toast(tr('尺寸标注：点起点，再点终点（可拖动整体移动）', 'Dimension: click the start point, then the end point (drag to move)'));
       if (dt === 'rail') toast(tr('栏杆：点起点，再点终点；高度 / 直杆或玻璃在右侧改', 'Railing: click start, then end. Edit height / infill in the panel'));
       if (dt === 'part') toast(tr('玻璃隔断：点起点，再点终点；高度在右侧改，拖动可整体移动', 'Glass partition: click start, then end. Edit height in the panel'));
@@ -22726,6 +23192,8 @@
     let archFloor, archUp, furnG, labelG, lampG, colliders = [], barriers = [], sills = [], revolveSpins = [], revolveHit = [], escSteps = [], furnCols = [], selKey = null, selHelpers = [], lampGlowMats = [], fanSpins = [];   // sills：电梯门抬高门槛的可踩踏台面（不挡人）；barriers：扶手/围栏的带高度线段碰撞（漫游挡人）；revolveSpins：旋转门旋翼组（主循环持续转动）；revolveHit：旋转门三翼的随动线段碰撞数据；escSteps：自动扶梯梯级组（主循环沿斜坡循环平移）；furnCols：家具外接盒碰撞（buildFurn 独立重建，与 colliders 清空时机解耦）；lampGlowMats：自建灯具的发光材质（applyLight 按夜景与开关状态统一点亮）
     let floorGroup = null;                                // 当前（激活）楼层组容器：整栋按层堆叠，漫游 / 拾取只针对激活层
     let floorNameG = null;                                // 当前层楼层名标签组（与楼层名开关同步显隐；整栋模式下各层标签在 stackGroup 里）
+    let faceLabelG = null;                                // 3D 分面材质：选中墙 / 柱时在可见面旁显示的面名标签（CSS2D）
+    let paintFaceTarget = null;                           // 材质刷状态：当前悬停 / 刚刷过的墙柱，便于逐面看着面名刷
     const floorY = () => { const f = (state.floors || []).find(x => x.id === state.activeFloor); return f ? f.z / 1000 : 0; };   // 当前层基准标高（米）
     let sigArch = '', sigFurn = '', sigLabels = '', sigStack = '', grow = 1, furnGrow = 1;
     let floorWorlds = [], extraGroups = [], skipLift3D = false;   // 全楼层漫游：其它楼层的完整几何 / 碰撞数据，以及是否跳过重复轿厢
@@ -23130,6 +23598,7 @@
       floorGroup = new THREE.Group(); scene.add(floorGroup);   // 当前层的全部建筑 / 家具 / 标签都在该组内，随层标高整体上移
       archFloor = new THREE.Group(); archUp = new THREE.Group(); furnG = new THREE.Group(); labelG = new THREE.Group(); lampG = new THREE.Group();
       floorNameG = new THREE.Group(); scene.add(floorNameG);   // 楼层名标签单独挂场景（当前层世界坐标），不随 grow 动画缩放
+      faceLabelG = new THREE.Group(); scene.add(faceLabelG);   // 分面材质面名标签：同样挂场景，不随 grow 缩放
       floorGroup.add(archFloor, archUp, furnG, labelG, lampG);
 
       const cv = renderer.domElement; let downAt = null, look = null;
@@ -23524,6 +23993,18 @@
           return;
         }
         if (anim || opt.mode !== 'orbit' || !tap) return;
+        if (ui.tool === 'draw' && !m3dPreview && ui.drawTool === 'paint') {   // 3D 材质刷：拾取墙体 / 柱子 / 房间直接刷材质
+          const h = pick(e);
+          let info = null;
+          if (h?.kind === 'pillar') info = { key: 'C' + h.id, kind: 'pillar', face: h.face, label: tr('柱子', 'Column') };
+          else if (h?.kind === 'extra' && (state.extras || []).find(x => x.id === h.id)?.type === 'tiecol') info = { key: 'TC' + h.id, kind: 'pillar', face: h.face, label: tr('构造柱', 'Tie column') };
+          else if (h?.kind === 'wall' || h?.kind === 'arcwall' || h?.kind === 'parapet') info = { key: h.id, kind: 'wall', face: h.face, label: h.kind === 'arcwall' ? tr('弧形墙', 'Arc wall') : h.kind === 'parapet' ? tr('女儿墙', 'Parapet') : tr('墙体', 'Wall') };
+          else if (h?.room) info = { roomId: h.room };
+          else { const g = groundAt(e.clientX, e.clientY); const rm = g && roomAtPoint(g.x, g.y); if (rm) info = { roomId: rm.id }; }
+          setPaintFaceTarget(h);
+          window.applyPaintBrush?.(info || {});
+          return;
+        }
         if (ui.tool === 'draw' && !m3dPreview && !['select', 'move', 'rotate'].includes(ui.drawTool)) {   // 3D 绘制：地面落点直接复用 2D 建筑工具
           const g = groundAt(e.clientX, e.clientY); if (g) window.drawAt3D?.({ x: g.x, y: g.y }, e.shiftKey);
           return;
@@ -23624,7 +24105,9 @@
           return;
         }
         if (baseCur === 'crosshair') {                          // 其它绘制工具：十字
-          clearDoorHover(); cv.style.cursor = 'crosshair'; return;
+          clearDoorHover(); cv.style.cursor = 'crosshair';
+          if (ui.tool === 'draw' && ui.drawTool === 'paint') setPaintFaceTarget(h);
+          return;
         }
         if (h?.carLamp && h.mesh) {                                      // 车灯按钮（车内方向盘左下 / 车头灯）：高亮命中盒 + 开 / 关提示
           if (doorHover !== h.mesh) {
@@ -25519,37 +26002,53 @@
       for (let f = 0; f < 6; f++) { const [fw, fh] = faceWH[f]; for (let i = f * 4; i < f * 4 + 4 && i < uv.count; i++) uv.setXY(i, uv.getX(i) * fw, uv.getY(i) * fh); }
       uv.needsUpdate = true; return geo;
     };
-    let pickWallId = null, pickWallKind = 'wall';                // 当前正在建模的墙 id / kind（门洞墙垛也归属这面墙）
-    const curWallBodyMat = () => {                               // 当前墙的材质：按 pickWallId 取统一材质字典，没有则用默认墙面材质
-      const key = (state.wallMats || {})[pickWallId];
-      if (key === 'brick') return brickWallMat((state.wallBrickStyles || {})[pickWallId] || BRICK_STYLE_DEFAULT);   // 砖砌：按所选样式生成错缝砖纹，按米重映射 UV 一格一格平铺
-      if (key === 'stone') return tileWallMat('stone', (state.wallStoneStyles || {})[pickWallId] || STONE_STYLE_DEFAULT);   // 石材：按所选样式生成纹理
-      if (key === 'tile') return tileWallMat('tile', (state.wallTileStyles || {})[pickWallId] || TILE_STYLE_DEFAULT);   // 瓷砖：按所选样式分格
-      if (key === 'paint') {                                     // 涂料：单墙可设颜色，克隆打标记供面板拖动实时换色
-        const base = mat((state.wallColors || {})[pickWallId] || WALL_MAT_STYLE.paint.body, { roughness: WALL_MAT_STYLE.paint.rough });
-        return pickWallId ? uMat(base, pickWallId) : base;
+    const tileCylUV = (geo, r, h) => {                            // 圆柱 UV 按米重映射：侧面周长 × 高、上下底按直径见方，与方柱一致一格一格平铺
+      const uv = geo.attributes.uv, pos = geo.attributes.position;
+      if (!uv || !pos) return geo;
+      const circ = 2 * Math.PI * r;
+      for (let i = 0; i < uv.count; i++) {
+        const cap = Math.abs(Math.abs(pos.getY(i)) - h / 2) < 1e-4;
+        uv.setXY(i, uv.getX(i) * (cap ? r * 2 : circ), uv.getY(i) * (cap ? r * 2 : h));
       }
-      return wallMat;
+      uv.needsUpdate = true; return geo;
     };
-    const extrasBodyMat = (fid, fallback) => {                   // 门槛石 / 挡土墙等扩展构件材质：键为 TH/RT+extras.id，复用墙体那套材质字典；空材质走传入的默认纯色
-      const key = (state.wallMats || {})[fid];
-      if (key === 'brick') return brickWallMat((state.wallBrickStyles || {})[fid] || BRICK_STYLE_DEFAULT);
-      if (key === 'stone') return tileWallMat('stone', (state.wallStoneStyles || {})[fid] || STONE_STYLE_DEFAULT);
-      if (key === 'tile') return tileWallMat('tile', (state.wallTileStyles || {})[fid] || TILE_STYLE_DEFAULT);
+    /* 分面材质命中映射：按材质组下标记录面名，供 3D 材质刷识别点中的具体面 */
+    const FACE_BOX = ['endA', 'endB', 'top', 'bottom', 'front', 'back'];
+    const FACE_CYL = ['front', 'top', 'bottom'];
+    const FACE_EXT = ['top', 'front'];
+    const faceNames = (o, names) => { o.userData.faceNames = names; return o; };
+    let pickWallId = null, pickWallKind = 'wall';                // 当前正在建模的墙 id / kind（门洞墙垛也归属这面墙）
+    /* 统一材质解析：支持「对象整体材质」与「对象键:面名」的分面覆写，分面未设时继承整体；
+       样式 / 涂料颜色同样先查面键再查对象键，涂料克隆打 dpMatId 供面板拖动只换这一面 */
+    const extrasBodyMat = (fid, fallback, noBrick = false, face = null) => {
+      if (!fid) return fallback;
+      const fk = faceStoreKey(fid, face);
+      const mk = (state.wallMats || {})[fk] !== undefined ? fk : fid;
+      const key = (state.wallMats || {})[mk];
+      const st = (dict, def) => dict?.[mk] ?? dict?.[fid] ?? def;
+      if (key === 'brick' && !noBrick) return brickWallMat(st(state.wallBrickStyles, BRICK_STYLE_DEFAULT));   // 砖砌：按所选样式生成错缝砖纹，按米重映射 UV 一格一格平铺
+      if (key === 'stone') return tileWallMat('stone', st(state.wallStoneStyles, STONE_STYLE_DEFAULT));   // 石材：按所选样式生成纹理
+      if (key === 'tile') return tileWallMat('tile', st(state.wallTileStyles, TILE_STYLE_DEFAULT));   // 瓷砖：按所选样式分格
       if (key === 'paint') {
-        const base = mat((state.wallColors || {})[fid] || WALL_MAT_STYLE.paint.body, { roughness: WALL_MAT_STYLE.paint.rough });
-        return fid ? uMat(base, fid) : base;                     // 打标记供面板拖动实时换色
+        const base = mat(st(state.wallColors, WALL_MAT_STYLE.paint.body), { roughness: WALL_MAT_STYLE.paint.rough });
+        return uMat(base, fk);                                     // 打标记供面板拖动实时换色
       }
       if (key === 'concrete') return mat(WALL_MAT_STYLE.concrete.body, { roughness: WALL_MAT_STYLE.concrete.rough });
       return fallback;
+    };
+    const curWallBodyMat = (face = null) => extrasBodyMat(pickWallId, wallMat, false, face);
+    const wallFaceMats = (capTop, yt) => {                       // 墙面六面材质数组（BoxGeometry 面序 +x -x +y -y +z -z）
+      const topSet = pickWallId && (state.wallMats || {})[faceStoreKey(pickWallId, 'top')] !== undefined;
+      return [curWallBodyMat('endA'), curWallBodyMat('endB'), topSet ? curWallBodyMat('top') : (capTop ? wallTopCapMat(yt) : curWallBodyMat('front')),
+        curWallBodyMat('bottom'), curWallBodyMat('front'), curWallBodyMat('back')];
     };
     const tagPick = (o, kind, id) => { if (o && id != null) o.userData.pick3d = { kind, id }; return o; };   // 3D 点击选中标记
     const markNew = (start, kind, id) => { for (let i = start; i < archUp.children.length; i++) { const o = archUp.children[i]; if (!o.userData.pick3d) tagPick(o, kind, id); } };   // 已标记的（如墙垛）保持原归属
     const wallTopCapMat = y => wallTopSlabFlush && y >= H - .02 ? mat('#e6e0d4', { roughness: .92 }) : capMat;
     function wallBox([x0, y0, x1, y1], yb, yt, m) {
       if (yt - yb <= .001) return;
-      const bm = curWallBodyMat(), bw = M(x1 - x0), bh = yt - yb, bd = M(y1 - y0);
-      const o = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(bw, bh, bd), bw, bh, bd), m || [bm, bm, wallTopCapMat(yt), bm, bm, bm]);
+      const bw = M(x1 - x0), bh = yt - yb, bd = M(y1 - y0);
+      const o = faceNames(new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(bw, bh, bd), bw, bh, bd), m || wallFaceMats(true, yt)), FACE_BOX);
       o.position.set(wx((x0 + x1) / 2), (yb + yt) / 2, wz((y0 + y1) / 2)); o.castShadow = o.receiveShadow = true; tagPick(o, pickWallKind, pickWallId); archUp.add(o);
       // 漫游辅助：墙体棱线 + 踢脚线，让相邻墙面、墙角一眼可分（仅漫游模式显示）
       const ln = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), edgeMat); ln.position.copy(o.position); ln.userData.walkOnly = true; ln.visible = opt.mode === 'walk'; archUp.add(ln);
@@ -25578,8 +26077,8 @@
     function wallSeg3D(P0, P1, T, yb, yt, capTop = true) {   // capTop：墙顶是否用剖面深色（矮墙顶部朝上、会被看到时传 false，避免看起来像一块黑面）
       const L = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]);
       if (L < 1 || yt - yb <= .001) return;
-      const bm = curWallBodyMat(), topMat = capTop ? wallTopCapMat(yt) : bm, bw = M(L), bh = yt - yb, bd = M(T);
-      const o = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(bw, bh, bd), bw, bh, bd), [bm, bm, topMat, bm, bm, bm]);
+      const bw = M(L), bh = yt - yb, bd = M(T);
+      const o = faceNames(new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(bw, bh, bd), bw, bh, bd), wallFaceMats(capTop, yt)), FACE_BOX);
       const [mx, mz] = wallMid(P0, P1);
       o.position.set(mx, (yb + yt) / 2, mz); o.rotation.y = wallAngle(P0, P1);
       o.castShadow = o.receiveShadow = true; tagPick(o, pickWallKind, pickWallId); archUp.add(o);
@@ -25602,8 +26101,8 @@
     function wallSkin3D(A, B, yb, yt, side, off, thick) {       // 电箱暗装洞的背面墙皮：洞只朝箱门一侧凹进，墙背面不透
       const L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 1 || yt - yb <= .001) return;
       const nx = -((B[1] - A[1]) / L) * side, ny = ((B[0] - A[0]) / L) * side;
-      const bm = curWallBodyMat(), bw = M(L), bh = yt - yb, bd = M(thick);
-      const o = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(bw, bh, bd), bw, bh, bd), [bm, bm, capMat, bm, bm, bm]);
+      const bw = M(L), bh = yt - yb, bd = M(thick);
+      const o = faceNames(new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(bw, bh, bd), bw, bh, bd), wallFaceMats(false, yt)), FACE_BOX);
       o.position.set(wx((A[0] + B[0]) / 2 + nx * off), (yb + yt) / 2, wz((A[1] + B[1]) / 2 + ny * off)); o.rotation.y = wallAngle(A, B);
       o.castShadow = o.receiveShadow = true; tagPick(o, pickWallKind, pickWallId); archUp.add(o);
     }
@@ -26240,11 +26739,10 @@
       const rot = Math.atan2(-(B[1] - A[1]), B[0] - A[0]);
       const cx = (A[0] + B[0]) / 2, cz = (A[1] + B[1]) / 2;
       addBarrier(A[0], A[1], B[0], B[1], Y, Y + H + .05, Math.max(.12, T / 2 + .06));  // 女儿墙 / 围墙：带高度线段碰撞，站到其高度层时拦人
-      const mkey = (state.wallMats || {})['P' + p.id], ms = WALL_MAT_STYLE[mkey], pid = 'P' + p.id;
-      const bodyMat = mkey === 'brick' ? brickWallMat((state.wallBrickStyles || {})[pid] || BRICK_STYLE_DEFAULT) : mkey === 'stone' ? tileWallMat('stone', (state.wallStoneStyles || {})[pid] || STONE_STYLE_DEFAULT) : mkey === 'tile' ? tileWallMat('tile', (state.wallTileStyles || {})[pid] || TILE_STYLE_DEFAULT)
-        : mkey === 'paint' ? uMat(mat((state.wallColors || {})[pid] || WALL_MAT_STYLE.paint.body, { roughness: WALL_MAT_STYLE.paint.rough }), pid)
-          : mat(ms ? ms.body : (p.fence ? '#c8b49a' : '#ddd6c8'), { roughness: ms ? ms.rough : .9 });
-      const body = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(L, H, T), L, H, T), bodyMat);
+      const pid = 'P' + p.id, mkey = (state.wallMats || {})[pid], ms = WALL_MAT_STYLE[mkey];
+      const dft = mat(ms ? ms.body : (p.fence ? '#c8b49a' : '#ddd6c8'), { roughness: ms ? ms.rough : .9 });
+      const pm = f => extrasBodyMat(pid, dft, false, f);
+      const body = faceNames(new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(L, H, T), L, H, T), [pm('endA'), pm('endB'), pm('top'), pm('bottom'), pm('front'), pm('back')]), FACE_BOX);
       body.position.set(cx, Y + H / 2, cz); body.rotation.y = rot;
       body.castShadow = body.receiveShadow = true; archUp.add(body);
       const cap = new THREE.Mesh(new THREE.BoxGeometry(L, p.fence ? .09 : .05, T + (p.fence ? .1 : .06)), mat(ms ? ms.cap : '#c9c0ae', { roughness: .8 }));
@@ -33271,9 +33769,13 @@
             if (T3 === 'tiecol' || T3 === 'chimney') {          // 构造柱 / 烟囱：方柱（构造柱支持长×宽矩形截面；烟囱从屋面标高起）
               const sw = Math.max(.06, M(e.w || 240)), sd = T3 === 'tiecol' ? Math.max(.06, M(e.d || e.w || 240)) : sw;
               const z = T3 === 'chimney' ? Math.max(0, M(e.z || 2800)) : 0;
-              const m = mat('#c2bbab', { roughness: .92 });
+              const dft = mat('#c2bbab', { roughness: .92 });
+              const tm = f => extrasBodyMat('TC' + e.id, dft, true, f);   // 构造柱材质：按面取，不含砖砌
               if (z < .3) colliders.push([px - sw / 2 - .02, pz - sd / 2 - .02, px + sw / 2 + .02, pz + sd / 2 + .02, z, z + h]);   // 落地构造柱挡人；烟囱从屋面起，不挡地面行走
-              box(sw, h, sd, px, z + h / 2, pz, m);
+              if (T3 === 'tiecol') {
+                const b = faceNames(new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(sw, h, sd), sw, h, sd), [tm('endA'), tm('endB'), tm('top'), tm('bottom'), tm('front'), tm('back')]), FACE_BOX);
+                b.position.set(px, z + h / 2, pz); b.castShadow = b.receiveShadow = true; archUp.add(b);
+              } else box(sw, h, sd, px, z + h / 2, pz, dft);
               if (T3 === 'chimney') {
                 box(sw + .08, .08, sw + .08, px, z + h + .04, pz, mat('#a9a293', { roughness: .9 }));
                 box(sw * .5, .06, sw * .5, px, z + h + .11, pz, mat('#4b453c', { roughness: 1 }));
@@ -34169,8 +34671,8 @@
             }
             if (T3 === 'retain') {                              // 挡土墙：实心墙（按所选材质 / 样式贴图）+ 压顶
               const defM = mat('#b9b2a3', { roughness: .95 });
-              const bm = extrasBodyMat('RT' + e.id, defM);
-              const b = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(L, h, w), L, h, w), bm);
+              const rm = f => extrasBodyMat('RT' + e.id, defM, false, f);
+              const b = faceNames(new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(L, h, w), L, h, w), [rm('endA'), rm('endB'), rm('top'), rm('bottom'), rm('front'), rm('back')]), FACE_BOX);
               b.position.set(mx, h / 2, mz); b.rotation.y = rot; b.castShadow = b.receiveShadow = true; archUp.add(b);
               box(L + .02, .05, w + .06, mx, h + .025, mz, mat('#cdc6b6', { roughness: .9 }), rot);
               pushWallCollider(e.a, e.b, (e.w || 300), h);         // 实心挡土墙挡人
@@ -34190,8 +34692,8 @@
               const z = Math.max(0, M(e.z || (T3 === 'sill' ? 900 : T3 === 'lintel' ? 2100 : T3 === 'band' ? 2000 : T3 === 'signbd' ? 2800 : 0)));
               if (T3 === 'thresh') {                             // 门槛石：按所选材质 / 样式贴图，UV 按米重映射一格一格平铺
                 const defM = mat('#ded6c6', { roughness: .75 });
-                const bm = extrasBodyMat('TH' + e.id, defM);
-                const b = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(L, h, w), L, h, w), bm);
+                const tm = f => extrasBodyMat('TH' + e.id, defM, false, f);
+                const b = faceNames(new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(L, h, w), L, h, w), [tm('endA'), tm('endB'), tm('top'), tm('bottom'), tm('front'), tm('back')]), FACE_BOX);
                 b.position.set(mx, z + h / 2, mz); b.rotation.y = rot; b.castShadow = b.receiveShadow = true; archUp.add(b);
               } else {
                 box(L, h, w, mx, z + h / 2, mz, T3 === 'sill'
@@ -34677,17 +35179,18 @@
       });
       (state.pillars || []).forEach(c => {                   // 柱子：方 / 圆 / L 形 / 十字形，从地面起，高度留空 / 0 = 通到楼层顶
         const r = c.w / 2000, sd = (+c.d > 0 ? c.d : c.w) / 1000, shape = pillarShape(c), top = Math.max(.1, M(+c.h > 0 ? c.h : currentFloorH()));
+        const pm = f => extrasBodyMat('C' + c.id, wallMat, true, f); // 柱子材质：按面取（键 C+id / C+id:面），不含砖砌，默认维持原外观
         let m;
-        if (shape === 'round') m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, top, 24), wallMat);
+        if (shape === 'round') m = faceNames(new THREE.Mesh(tileCylUV(new THREE.CylinderGeometry(r, r, top, 24), r, top), [pm('front'), pm('top'), pm('bottom')]), FACE_CYL);   // 圆柱材质组：侧面 / 顶盖 / 底盖
         else if (shape === 'L' || shape === 'cross') {
           const shp = new THREE.Shape();
           pillarPts(c).forEach(([px, pz], i) => { const X = px / 1000, Z = pz / 1000; i ? shp.lineTo(X, Z) : shp.moveTo(X, Z); });
           shp.closePath();
-          m = new THREE.Mesh(new THREE.ExtrudeGeometry(shp, { depth: top, bevelEnabled: false }), wallMat);
+          m = faceNames(new THREE.Mesh(new THREE.ExtrudeGeometry(shp, { depth: top, bevelEnabled: false }), [pm('top'), pm('front')]), FACE_EXT);   // 挤出几何材质组：顶底面 / 侧面，UV 已是米制
           m.rotation.x = -Math.PI / 2;
           m.position.set(wx(c.x), 0, wz(c.y));
         }
-        else m = new THREE.Mesh(new THREE.BoxGeometry(r * 2, top, sd), wallMat);
+        else m = faceNames(new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(r * 2, top, sd), r * 2, top, sd), [pm('endA'), pm('endB'), pm('top'), pm('bottom'), pm('front'), pm('back')]), FACE_BOX);
         tagPick(m, 'pillar', c.id);
         if (shape === 'L' || shape === 'cross') { m.castShadow = m.receiveShadow = true; archUp.add(m); }
         else { m.position.set(wx(c.x), top / 2, wz(c.y)); m.castShadow = m.receiveShadow = true; archUp.add(m); }
@@ -35467,7 +35970,8 @@
         if (o.userData.flagId) return { flagSel: o.userData.flagId, dist: h.distance };                               // 旗杆杆身：点击选中（漫游距离判断需要 dist）
         if (sel) {
           if (driveCar && String(sel.id) === String(driveCar.id)) continue;   // 驾驶中本车车身 / 内饰不算交互目标，射线继续往后找靠背（找不到就返回空）
-          return { ...sel, dist: h.distance };
+          const face = (o.userData.faceNames || [])[h.face?.materialIndex];
+          return { ...sel, dist: h.distance, ...(face ? { face } : {}) };
         }
         continue;                                        // 未标记的对象不挡拾取，继续找后面的命中
       }
@@ -35831,10 +36335,128 @@
       selKey = '';                                               // 3D 里下次 updateSel 会按新色重建包围盒
       if (inited && active) updateSel();                          // 2D / 尚未初始化时不动 3D 场景
     }
+    /* 3D 分面材质面名标签：选中可设面的墙 / 柱时，在朝向相机的各个面旁标出「正面 / 背面 / 顶面 / 端面 A…」及当前材质，点标签直接切到该面编辑 */
+    const FACE_NAME_3D = { all: ['全部面', 'All faces'], front: ['正面', 'Front'], back: ['背面', 'Back'], top: ['顶面', 'Top'], bottom: ['底面', 'Bottom'], endA: ['端面 A', 'End A'], endB: ['端面 B', 'End B'] };
+    function faceLabelTarget(s) {
+      if (!s || s.id == null) return null;
+      const fl = floored(s.floor);
+      if (s.kind === 'wall') return { kind: 'wall', id: String(s.id), baseKey: String(s.id) };
+      if (s.kind === 'arcwall') return { kind: 'arcwall', id: 'AW' + s.id, baseKey: 'AW' + s.id };
+      if (s.kind === 'parapet') return { kind: 'parapet', id: String(s.id), baseKey: 'P' + s.id };
+      if (s.kind === 'pillar') return { kind: 'pillar', id: String(s.id), baseKey: 'C' + s.id };
+      if (s.kind === 'extra') {
+        const e = (fl.extras || []).find(x => String(x.id) === String(s.id));
+        const p = e && { tiecol: 'TC', retain: 'RT', thresh: 'TH' }[e.type];
+        if (p) return { kind: 'extra', id: String(s.id), baseKey: p + s.id };
+      }
+      return null;
+    }
+    function setPaintFaceTarget(h) {
+      if (!h) { paintFaceTarget = null; return; }
+      if (h.kind === 'wall' || h.kind === 'pillar' || h.kind === 'parapet') paintFaceTarget = faceLabelTarget({ kind: h.kind, id: h.id });
+      else if (h.kind === 'arcwall') paintFaceTarget = faceLabelTarget({ kind: 'arcwall', id: String(h.id).replace(/^AW/, '') });
+      else if (h.kind === 'extra' && ['tiecol', 'retain', 'thresh'].includes((floored(h.floor).extras || []).find(x => String(x.id) === String(h.id))?.type)) paintFaceTarget = faceLabelTarget({ kind: 'extra', id: h.id, floor: h.floor });
+      else paintFaceTarget = null;
+    }
+    function clearFaceLabels() {
+      if (faceLabelG) faceLabelG.children.slice().forEach(o => { o.element?.remove?.(); faceLabelG.remove(o); });
+      const lg = $('#faceLegend'); if (lg) { lg.classList.remove('open'); lg.dataset.sig = ''; }
+    }
+    function updateFaceLabels() {
+      if (!faceLabelG) return;
+      const painting = ui.tool === 'draw' && ui.drawTool === 'paint';
+      if (!painting) paintFaceTarget = null;
+      const t = (inited && active && opt.mode === 'orbit' && !m3dPreview && !ui.multi.length)
+        ? (painting ? paintFaceTarget : faceLabelTarget(ui.sel)) : null;
+      if (!t) { clearFaceLabels(); return; }
+      const pool = opt.allFloors ? [archUp, ...extraGroups.map(g => g.archUp)] : [archUp];
+      let mesh = null, best = -1;
+      pool.forEach(g => g?.traverse(o => {
+        if (!o.isMesh || !o.userData.faceNames?.length || !o.userData.pick3d) return;
+        const p = o.userData.pick3d;
+        if (p.kind !== t.kind || String(p.id) !== String(t.id)) return;
+        const sz = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+        const vol = sz.x * sz.y * sz.z;
+        if (vol > best) { best = vol; mesh = o; }
+      }));
+      if (!mesh) { clearFaceLabels(); return; }
+      const geo = mesh.geometry;
+      if (!geo.boundingBox) geo.computeBoundingBox();
+      const bb = geo.boundingBox, c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+      const camLocal = mesh.worldToLocal(camera.position.clone());
+      const names = mesh.userData.faceNames, nCyl = geo.type === 'CylinderGeometry', nExt = geo.type === 'ExtrudeGeometry';
+      const want = new Set();
+      mesh.updateWorldMatrix(true, false);
+      names.forEach(face => {
+        let p = c.clone(), n = new THREE.Vector3();
+        if (geo.type === 'BoxGeometry') {
+          const h = sz.clone().multiplyScalar(.5);
+          const d = { endA: [1,0,0], endB: [-1,0,0], top: [0,1,0], bottom: [0,-1,0], front: [0,0,1], back: [0,0,-1] }[face] || [0,0,1];
+          n.set(...d); p.set(c.x + d[0]*h.x, c.y + d[1]*h.y, c.z + d[2]*h.z);
+        } else if (nCyl) {
+          const r = geo.parameters?.radiusTop || sz.x / 2;
+          if (face === 'front') { const dx = camLocal.x - c.x, dz = camLocal.z - c.z, l = Math.hypot(dx, dz) || 1; n.set(dx/l, 0, dz/l); p.set(c.x + n.x*r, c.y, c.z + n.z*r); }
+          else if (face === 'top') { n.set(0,1,0); p.set(c.x, c.y + sz.y/2, c.z); }
+          else { n.set(0,-1,0); p.set(c.x, c.y - sz.y/2, c.z); }
+        } else if (nExt) {
+          if (face === 'top') { n.set(0,0,1); p.set(c.x, c.y, c.z + sz.z/2); }
+          else { const dx = camLocal.x - c.x, dy = camLocal.y - c.y, l = Math.hypot(dx, dy) || 1; n.set(dx/l, dy/l, 0); p.set(c.x + n.x*sz.x/2, c.y + n.y*sz.y/2, c.z); }
+        }
+        mesh.localToWorld(p);
+        n.transformDirection(mesh.matrixWorld);
+        if (n.dot(camera.position.clone().sub(p).normalize()) <= .06) return;    // 背向相机的面不标，避免标签叠在模型上
+        p.addScaledVector(n, .18);
+        const nm = (nCyl || nExt) ? { front: ['侧面', 'Side'], top: nExt ? ['顶面 / 底面', 'Top / Bottom'] : ['顶面', 'Top'], bottom: ['底面', 'Bottom'] }[face] : FACE_NAME_3D[face];
+        const title = nm ? tr(nm[0], nm[1]) : face;
+        const info = window.faceMatInfo?.(t.baseKey, face) || { has: false, label: '' };
+        let o = faceLabelG.children.find(q => q.userData.face === face);
+        if (!o) {
+          const el = document.createElement('div'); el.className = 'faceTag';
+          o = new CSS2DObject(el); o.userData.face = face;
+          faceLabelG.add(o);
+        }
+        const el = o.element, sig = title + '|' + (info.has ? '● ' : '') + info.label + '|' + (window.faceOf?.(t.baseKey) === face) + '|' + painting;
+        if (o.userData.sig !== sig) {
+          o.userData.sig = sig;
+          el.innerHTML = '';
+          const b = document.createElement('b'); b.textContent = title;
+          const sm = document.createElement('small'); sm.textContent = (info.has ? '● ' : '') + info.label;
+          el.append(b, sm);
+          el.classList.toggle('on', window.faceOf?.(t.baseKey) === face);
+          el.style.pointerEvents = painting ? 'none' : '';
+          el.onclick = painting ? null : ev => { ev.stopPropagation(); window.selectFace?.(t.baseKey, face); };
+        }
+        o.position.copy(p); o.visible = true;
+        want.add(face);
+      });
+      faceLabelG.children.slice().forEach(o => { if (!want.has(o.userData.face)) { o.element?.remove?.(); faceLabelG.remove(o); } });
+      const lg = $('#faceLegend');
+      if (lg) {
+        const shape = names.length === 6 ? 'box' : names.length === 3 ? 'round' : 'extrusion';
+        const cur = window.faceOf?.(t.baseKey) || 'all', defs = window.faceDefsOfShape?.(shape) || [];
+        const sig = t.baseKey + '|' + shape + '|' + cur + '|' + defs.map(([f]) => { const i = window.faceMatInfo?.(t.baseKey, f); return f + ':' + (i?.has ? '1' : '0') + (i?.label || ''); }).join(',');
+        if (lg.dataset.sig !== sig) {
+          lg.dataset.sig = sig; lg.innerHTML = '';
+          const h = document.createElement('h4'); h.textContent = tr('各面材质', 'Face materials'); lg.appendChild(h);
+          defs.forEach(([f, zh, en]) => {
+            const info = window.faceMatInfo?.(t.baseKey, f) || { has: false, label: '' };
+            const b = document.createElement('button'); b.className = cur === f ? 'on' : '';
+            const s1 = document.createElement('b'); s1.textContent = tr(zh, en);
+            const s2 = document.createElement('small'); s2.textContent = (info.has ? '● ' : '') + info.label;
+            b.append(s1, s2);
+            b.onclick = ev => { ev.stopPropagation(); window.selectFace?.(t.baseKey, f); };
+            lg.appendChild(b);
+          });
+        }
+        lg.style.pointerEvents = painting ? 'none' : '';
+        lg.classList.add('open');
+      }
+    }
     function updateSel() {                                       // 家具 / 墙 / 柱 / 楼梯等选中对象统一橙色包围盒（单选与多选都高亮）
       if (m3dPreview || opt.mode === 'walk') {                   // 3D 预览 / 漫游态：不显示编辑用的选中包围盒（只看效果，进这些模式前残留的选中线也一并清掉）
         if (selHelpers.length) { selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selKey = ''; }
         selMeshes = []; if (axGizmo) axGizmo.visible = false; if (slideGizmo) slideGizmo.visible = false; if (sillGizmo) sillGizmo.visible = false;
+        clearFaceLabels();
         return;
       }
       const key = (ui.sel?.id != null ? ui.sel.kind + ':' + ui.sel.id + ':' + (ui.sel.floor || '') : '') + '|' + (ui.multi || []).map(s => s.kind + ':' + s.id + ':' + (s.floor || '')).join(',');
@@ -35856,6 +36478,7 @@
       selHelpers.forEach(h => h.update && h.update());
       updateAxisGizmo();
       updateSlideGizmo();
+      updateFaceLabels();
     }
 
     /* ======================= 漫游 ======================= */
