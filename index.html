@@ -859,14 +859,14 @@
       text-shadow: 0 1px 1px rgba(255, 255, 255, .75), 0 0 12px rgba(255, 255, 255, .4)
     }
 
-    /* 3D 视图指南针：左下比例尺上方，跟随相机朝向 */
+    /* 3D 视图指南针：右上角第二行（日照条下方），跟随相机朝向 */
     #north3d {
       position: absolute;
-      left: 18px;
-      bottom: 96px;
+      right: 14px;
+      top: 56px;
       width: 76px;
       height: 76px;
-      z-index: 3;
+      z-index: 5;
       pointer-events: none;
       user-select: none
     }
@@ -4002,8 +4002,8 @@
       }
 
       #north3d {
-        left: 10px;
-        bottom: 96px;
+        right: 8px;
+        top: 50px;
         width: 60px;
         height: 60px
       }
@@ -7269,8 +7269,23 @@
       return pts;
     }
     const arcPathD = (pts) => pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
-    function renderArcWalls2() {
-      return (state.arcWalls || []).map(w => {
+    let arcMaskSeq = 0;
+    function renderArcWalls2() {                              // 弧形墙：柱 / 构造柱接触处用 mask 挖空，与直墙一致
+      const cutShapes = [];
+      (state.pillars || []).forEach(c => {
+        const w = Math.max(50, +c.w || 400), d = Math.max(50, +c.d || w);
+        if (pillarShape(c) === 'round') cutShapes.push(`<circle cx="${c.x}" cy="${c.y}" r="${w / 2}" fill="#000"/>`);
+        else cutShapes.push(`<rect x="${c.x - w / 2}" y="${c.y - d / 2}" width="${w}" height="${d}" fill="#000"/>`);
+      });
+      (state.extras || []).forEach(e => {
+        if (e.type !== 'tiecol') return;
+        const w = Math.max(50, +e.w || 240), d = Math.max(50, +e.d || w);
+        cutShapes.push(`<rect x="${e.x - w / 2}" y="${e.y - d / 2}" width="${w}" height="${d}" fill="#000"/>`);
+      });
+      const maskId = cutShapes.length ? 'arcPillarMask' + (++arcMaskSeq) : '';
+      const maskDef = maskId ? `<defs><mask id="${maskId}" maskUnits="userSpaceOnUse" x="-200000" y="-200000" width="400000" height="400000"><rect x="-200000" y="-200000" width="400000" height="400000" fill="#fff"/>${cutShapes.join('')}</mask></defs>` : '';
+      const mk = maskId ? ` mask="url(#${maskId})"` : '';
+      return maskDef + (state.arcWalls || []).map(w => {
         const id = 'AW' + w.id;
         if (state.deletedWalls.includes(id)) return '';
         const on = ui.sel?.kind === 'arcwall' && ui.sel.id === w.id;
@@ -7279,9 +7294,9 @@
         const fill = dem ? 'rgba(198,91,58,.12)' : '#a7a195';
         const ex = dem ? 'stroke="#c65b3a" stroke-dasharray="5 3"' : 'stroke="#8f897d"';
         return `<g class="wall" data-arcwall="${w.id}" style="cursor:move">
-          ${on ? `<path d="${d}" fill="none" stroke="${selColor}" stroke-opacity=".35" stroke-width="${t + 160}" stroke-linecap="butt" pointer-events="none"/>` : ''}
-          <path d="${d}" fill="none" stroke="${fill}" stroke-width="${t}" stroke-linecap="butt"/>
-          <path d="${d}" fill="none" ${ex} stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>
+          ${on ? `<path d="${d}" fill="none" stroke="${selColor}" stroke-opacity=".35" stroke-width="${t + 160}" stroke-linecap="butt" pointer-events="none"${mk}/>` : ''}
+          <path d="${d}" fill="none" stroke="${fill}" stroke-width="${t}" stroke-linecap="butt"${mk}/>
+          <path d="${d}" fill="none" ${ex} stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"${mk}/>
           <path d="${d}" fill="none" stroke="transparent" stroke-width="${Math.max(t, COARSE ? 420 : 260)}" pointer-events="stroke"/>
         </g>`;
       }).join('');
@@ -18192,14 +18207,45 @@
       (state.openings || []).forEach(o => { const p = openPrefix(o.kind); n[p]++; m.set(o.id, p + n[p]); });
       return m;
     }
-    // 该墙上所有洞口区间（含 转角飘窗的另一段：它挂在别的墙 id 上，但也要在本墙开洞）
+    // 柱子 / 构造柱与墙段（任意 A→B、厚 T，单位 mm）接触的区间：只要碰到墙面（含贴边 / 墙端 / 斜交）就挖空
+    // 区间第三项为柱顶高度（米），供 3D 在矮柱上方补砌墙段；0 表示通高
+    function pillarSegCuts(A, B, T) {
+      const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy);
+      if (L < 1) return [];
+      const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+      const cuts = [];
+      const add = (e, w, d, round, topM) => {
+        const ex = e.x - A[0], ey = e.y - A[1];
+        const t = ex * ux + ey * uy, dn = Math.abs(ex * nx + ey * ny);
+        const hw = round ? w / 2 : Math.abs(ux) * w / 2 + Math.abs(uy) * d / 2;
+        const hd = round ? w / 2 : Math.abs(nx) * w / 2 + Math.abs(ny) * d / 2;
+        if (dn > hd + T / 2 + 1) return;                  // 截面与墙面完全没有接触：不挖空
+        const a = t - hw, b = t + hw;
+        if (b > 0 && a < L) cuts.push([a, b, topM]);
+      };
+      (state.pillars || []).forEach(c => {
+        const w = Math.max(50, +c.w || 400), d = Math.max(50, +c.d || w);
+        add(c, w, d, pillarShape(c) === 'round', +c.h > 0 ? +c.h / 1000 : 0);
+      });
+      (state.extras || []).forEach(e => {
+        if (e.type !== 'tiecol') return;
+        const w = Math.max(50, +e.w || 240), d = Math.max(50, +e.d || w);
+        add(e, w, d, false, +e.h > 0 ? +e.h / 1000 : 0);
+      });
+      return cuts;
+    }
+    function pillarCuts(ref, L) {
+      const g = openingWallGeom(ref); if (!g) return [];
+      return pillarSegCuts(g.A, g.B, g.T);
+    }
+    // 该墙上所有洞口区间（含 转角飘窗的另一段：它挂在别的墙 id 上，但也要在本墙开洞；柱 / 构造柱嵌入墙体同样挖空）
     function wallCuts(ref, L) {
       const cuts = [];
       state.openings.forEach(o => {
         if (o.kind === 'lbay' && o.legs) o.legs.forEach(l => { if (l.wall === ref) cuts.push([l.c - l.w / 2, l.c + l.w / 2]); });
         else if (o.wall === ref) cuts.push([o.c, o.c + o.w]);
       });
-      return cuts.sort((a, b) => a[0] - b[0]);
+      return cuts.concat(pillarCuts(ref, L)).sort((a, b) => a[0] - b[0]);
     }
     // 墙被门窗切割后的实墙区间（沿墙方向 mm）
     function wallSegs(ref, L) {
@@ -22673,6 +22719,7 @@
     const IDLE_SPIN_BACK = 700;      // 鼠标移动后回到原机位的过渡时长（毫秒）
     let idleSpin = null, lastIdleAt = 0, idlePtr = null;
     let renderer, labelRenderer, scene, camera, orbit, walkCtl, hemi, sun, ground, glassMat, wallMat, capMat, frameMat, casingMat, steelMat, entryCasingMat;
+    let wallTopSlabFlush = false;                                // 楼板已按墙位挖空时，通高墙顶改用楼板同色，避免深色剖面像压在楼板上
     let lastWalkUnlockTs = 0;   // 上次指针锁退出的时间：Chrome 在用户按 Esc 退出后有约 1.25s 冷却，期间重锁会被拒绝
     let archFloor, archUp, furnG, labelG, lampG, colliders = [], barriers = [], sills = [], revolveSpins = [], revolveHit = [], escSteps = [], furnCols = [], selKey = null, selHelpers = [], lampGlowMats = [], fanSpins = [];   // sills：电梯门抬高门槛的可踩踏台面（不挡人）；barriers：扶手/围栏的带高度线段碰撞（漫游挡人）；revolveSpins：旋转门旋翼组（主循环持续转动）；revolveHit：旋转门三翼的随动线段碰撞数据；escSteps：自动扶梯梯级组（主循环沿斜坡循环平移）；furnCols：家具外接盒碰撞（buildFurn 独立重建，与 colliders 清空时机解耦）；lampGlowMats：自建灯具的发光材质（applyLight 按夜景与开关状态统一点亮）
     let floorGroup = null;                                // 当前（激活）楼层组容器：整栋按层堆叠，漫游 / 拾取只针对激活层
@@ -22720,7 +22767,87 @@
       (state.balconies || []).forEach(b => { const w = Math.max(.3, (b.w || 0) / 1000) / 2, d = Math.max(.3, (b.d || 0) / 1000) / 2; out.push([wx(b.x) - w, wz(b.y) - d, wx(b.x) + w, wz(b.y) + d]); });
       return out;
     }
-    function fpHoles() {                                          // 板面开洞区域（世界米 AABB）：手画「楼梯间 / 电梯井」与「楼板洞口」穿过地板 / 层顶楼板处都镂空
+    // 有方向的墙段占地（世界米 CCW 凸四边形）：ext0/ext1 两端墙角外扩，inset 洞口内缩避免相邻洞口共边
+    function fpOrientedRect(A, B, T, ext0 = 0, ext1 = 0, inset = 0) {
+      const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz);
+      const u = L > 1e-6 ? [dx / L, dz / L] : [1, 0];
+      const p0 = [A[0] - u[0] * ext0, A[1] - u[1] * ext0], p1 = [B[0] + u[0] * ext1, B[1] + u[1] * ext1];
+      const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), h = Math.max(.01, T / 2 - inset);
+      if (len <= inset * 2 + .02) return null;
+      const q0 = [p0[0] + u[0] * inset, p0[1] + u[1] * inset], q1 = [p1[0] - u[0] * inset, p1[1] - u[1] * inset];
+      const n = [-u[1], u[0]];
+      return [
+        [q0[0] - n[0] * h, q0[1] - n[1] * h], [q1[0] - n[0] * h, q1[1] - n[1] * h],
+        [q1[0] + n[0] * h, q1[1] + n[1] * h], [q0[0] + n[0] * h, q0[1] + n[1] * h],
+      ];
+    }
+    // 轴对齐矩形精确并集（网格分解）：相邻 / 重叠的墙与柱洞口合为互不重叠矩形，保证 Shape.holes 三角化稳定
+    function fpMergeRects(rects) {
+      if (rects.length < 2) return rects;
+      const xs = [...new Set(rects.flatMap(r => [r[0], r[2]]))].sort((a, b) => a - b);
+      const ys = [...new Set(rects.flatMap(r => [r[1], r[3]]))].sort((a, b) => a - b);
+      const xi = new Map(xs.map((v, i) => [v, i])), yi = new Map(ys.map((v, i) => [v, i]));
+      const nx = xs.length - 1, ny = ys.length - 1, cov = new Uint8Array(nx * ny);
+      rects.forEach(r => {
+        const i0 = xi.get(r[0]), i1 = xi.get(r[2]), j0 = yi.get(r[1]), j1 = yi.get(r[3]);
+        for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) cov[j * nx + i] = 1;
+      });
+      const runs = [];
+      for (let j = 0; j < ny; j++) {
+        let i = 0;
+        while (i < nx) {
+          if (!cov[j * nx + i]) { i++; continue; }
+          const i0 = i;
+          while (i < nx && cov[j * nx + i]) i++;
+          runs.push({ x0: xs[i0], x1: xs[i], y0: ys[j], y1: ys[j + 1] });
+        }
+      }
+      const out = [], open = new Map();
+      runs.forEach(r => {
+        const key = r.x0.toFixed(4) + ',' + r.x1.toFixed(4), prev = open.get(key);
+        if (prev && Math.abs(prev.y1 - r.y0) < 1e-6) prev.y1 = r.y1;
+        else { const nr = { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 }; out.push(nr); open.set(key, nr); }
+      });
+      return out.map(r => [r.x0, r.y0, r.x1, r.y1]);
+    }
+    // 凸多边形按有向边半平面裁剪（shift<0 将边界向外扩，keepInside=false 取外侧）
+    function fpClipHalf(poly, a, b, shift = 0, keepInside = true) {
+      if (poly.length < 3) return [];
+      const ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez) || 1;
+      const sx = a[0] - ez / L * shift, sz = a[1] + ex / L * shift;
+      const side = q => ex * (q[1] - sz) - ez * (q[0] - sx);
+      const inc = q => keepInside ? side(q) >= -1e-9 : side(q) <= 1e-9;
+      const out = [];
+      for (let k = 0; k < poly.length; k++) {
+        const c = poly[k], d = poly[(k + 1) % poly.length], ic = inc(c), id = inc(d);
+        if (ic) out.push(c);
+        if (ic !== id) { const sc = side(c), sd = side(d), t = sc / (sc - sd); out.push([c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t]); }
+      }
+      return out;
+    }
+    const fpPolyArea = poly => { let a = 0; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a) / 2; };
+    // 从凸多边形 subject 中扣除凸洞 hole（向外留 gap），返回互不重叠的凸块
+    function fpSubtractConvex(subject, hole, gap = .003) {
+      let remain = [subject]; const out = [];
+      for (let i = 0; i < hole.length && remain.length; i++) {
+        const a = hole[i], b = hole[(i + 1) % hole.length], next = [];
+        remain.forEach(p => {
+          const keep = fpClipHalf(p, a, b, -gap, false);
+          if (keep.length >= 3 && fpPolyArea(keep) > .0004) out.push(keep);
+          const rest = fpClipHalf(p, a, b, -gap, true);
+          if (rest.length >= 3 && fpPolyArea(rest) > .0004) next.push(rest);
+        });
+        remain = next;
+      }
+      return out;
+    }
+    // 凸多边形整体向内缩 d：保证相邻洞口（含被同一洞口切出的碎块）不共边
+    function fpShrinkConvex(poly, d) {
+      let p = poly;
+      for (let i = 0; i < poly.length && p.length >= 3; i++) p = fpClipHalf(p, poly[i], poly[(i + 1) % poly.length], d, true);
+      return p.length >= 3 && fpPolyArea(p) > .0004 ? p : null;
+    }
+    function fpHoleRects(atY = 0) {                             // 板面轴对齐洞口：楼梯间 / 电梯井 / 楼板洞口 / 柱子类 / 烟道风道
       const out = [];
       (state.slabs || []).forEach(s => {
         if (!s.well) return;
@@ -22728,11 +22855,84 @@
         out.push([wx(s.x) - w, wz(s.y) - d, wx(s.x) + w, wz(s.y) + d]);
       });
       (state.extras || []).forEach(e => {
-        if (e.type !== 'slabhole') return;
-        const w = Math.max(.1, (e.w || 0) / 1000) / 2, d = Math.max(.1, (e.d || 0) / 1000) / 2;
+        if (e.type !== 'slabhole' && e.type !== 'tiecol' && e.type !== 'chimney') return;
+        const base = e.type === 'chimney' ? Math.max(0, (+e.z || 0) / 1000) : 0;
+        const hi = e.type === 'chimney' ? base + Math.max(.1, (+e.h || 2800) / 1000) : (+e.h > 0 ? e.h / 1000 : Infinity);
+        if (base > atY + .05 || hi < atY - .05) return;
+        const ew = e.w || (e.type === 'tiecol' ? 240 : 0), ed = e.d || ew;
+        const w = Math.max(.06, ew / 1000) / 2, d = Math.max(.06, ed / 1000) / 2;
         out.push([wx(e.x) - w, wz(e.y) - d, wx(e.x) + w, wz(e.y) + d]);
       });
+      (state.pillars || []).forEach(c => {
+        if ((+c.h > 0 ? c.h / 1000 : Infinity) < atY - .05) return;
+        const w = Math.max(.06, (c.w || 400) / 1000) / 2, d = Math.max(.06, (c.d || c.w || 400) / 1000) / 2;
+        out.push([wx(c.x) - w, wz(c.y) - d, wx(c.x) + w, wz(c.y) + d]);
+      });
+      (state.flues || []).forEach(f => {
+        const base = Math.max(0, (+f.z || 0) / 1000), hi = base + Math.max(.5, (+f.h || 2800) / 1000);
+        if (base > atY + .05 || hi < atY - .05) return;
+        const w = Math.max(.1, (f.w || 300) / 1000) / 2, d = Math.max(.1, (f.d || f.w || 300) / 1000) / 2;
+        out.push([wx(f.x) - w, wz(f.y) - d, wx(f.x) + w, wz(f.y) + d]);
+      });
       return out;
+    }
+    // 全部墙体占地（世界米）：原始墙 / 自画墙（含斜墙）/ 弧形墙；轴对齐进 rects，斜墙进 polys
+    function fpWallFootprints(atY = 0, inset = 0) {
+      const rects = [], polys = [], top = opt.cut;
+      const wallTopM = (id, dflt) => {
+        const v = +((state.wallH || {})[id]);
+        return Number.isFinite(v) && v > 0 ? Math.min(top < H ? top : Infinity, v / 1000) : dflt;
+      };
+      WALLS.forEach((w, i) => {
+        const id = 'w' + i;
+        if (state.deletedWalls.includes(id) || state.demolished.includes(id)) return;
+        if (wallTopM(id, wallTypeOf(i) === 'low' ? Math.min(1, top) : top) < atY - .05) return;
+        const r = wallRectOf(i);
+        rects.push([Math.min(wx(r[0]), wx(r[2])), Math.min(wz(r[1]), wz(r[3])), Math.max(wx(r[0]), wx(r[2])), Math.max(wz(r[1]), wz(r[3]))]);
+      });
+      (state.walls || []).forEach(w => {
+        const id = 'CW' + w.id;
+        if (state.deletedWalls.includes(id) || state.demolished.includes(id)) return;
+        const k = cwType(w), dflt = k === 'g' ? top : k === 'lg' ? Math.min(1.2, top) : k === 'low' ? Math.min(1, top) : top;
+        if (wallTopM(id, dflt) < atY - .05) return;
+        const A = [wx(w.a[0]), wz(w.a[1])], B = [wx(w.b[0]), wz(w.b[1])];
+        const q = fpOrientedRect(A, B, cwT(w) / 1000, wallEndExt(w, 0) / 1000, wallEndExt(w, 1) / 1000, inset);
+        if (!q) return;
+        if (Math.abs(w.a[1] - w.b[1]) < 1e-6 || Math.abs(w.a[0] - w.b[0]) < 1e-6) {
+          const xs = q.map(p => p[0]), zs = q.map(p => p[1]);
+          rects.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]);
+        } else polys.push(q);
+      });
+      (state.arcWalls || []).forEach(w => {
+        const id = 'AW' + w.id;
+        if (state.deletedWalls.includes(id) || state.demolished.includes(id)) return;
+        if (Math.min(top, Math.max(.6, (+w.h || currentFloorH()) / 1000)) < atY - .05) return;
+        const pts = arcSamples(w.a, w.b, +w.bulge || 0, 24), th = Math.max(60, +w.t || 240) / 1000;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const q = fpOrientedRect([wx(pts[i][0]), wz(pts[i][1])], [wx(pts[i + 1][0]), wz(pts[i + 1][1])], th, 0, 0, inset);
+          if (q) polys.push(q);
+        }
+      });
+      return { rects, polys };
+    }
+    function fpHoles(atY = 0) {                                   // 板面开洞区域（世界米 AABB）：井洞 + 柱子类 + 烟道风道 + 全部墙体占地
+      return fpHoleRects(atY).concat(fpWallFootprints(atY).rects);
+    }
+    let fpHolePolyCache = new Map();
+    function fpHolePolys(atY = 0) {                              // 板面开洞多边形（世界米 CCW 点列）：直洞合并 + 斜墙 / 弧形墙
+      if (fpHolePolyCache.has(atY)) return fpHolePolyCache.get(atY);
+      const EPS = .004, GAP = .003;                              // 输入内缩 + 合并再内缩：相邻洞口间留 6mm 实板，避免 Earcut 共边破面
+      const rects = fpHoles(atY).map(h => [h[0] + EPS, h[1] + EPS, h[2] - EPS, h[3] - EPS]).filter(r => r[2] - r[0] > .02 && r[3] - r[1] > .02);
+      const polys = fpMergeRects(rects).map(r => [r[0] + GAP, r[1] + GAP, r[2] - GAP, r[3] - GAP]).filter(r => r[2] - r[0] > .02 && r[3] - r[1] > .02)
+        .map(r => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]);
+      fpWallFootprints(atY, EPS).polys.forEach(q => {           // 斜墙 / 弧形墙：逐块扣掉已接受洞口，保证互不重叠
+        let parts = [q];
+        polys.forEach(h => { parts = parts.flatMap(p => fpSubtractConvex(p, h, GAP)); });
+        parts.forEach(p => polys.push(p));
+      });
+      const final = polys.map(p => fpShrinkConvex(p, GAP)).filter(Boolean);
+      fpHolePolyCache.set(atY, final);
+      return final;
     }
     function fpOf() { return { rooms: fpRooms(), rects: fpRects(), topRects: fpTopRects(), balc: fpBalconies(), holes: fpHoles() }; }
     function isGroundFloor(id) {                                  // 是否底层（z 最小的楼层）：底层地面整片可走（户外草地），上层只在建筑足迹内可走
@@ -25343,10 +25543,11 @@
     };
     const tagPick = (o, kind, id) => { if (o && id != null) o.userData.pick3d = { kind, id }; return o; };   // 3D 点击选中标记
     const markNew = (start, kind, id) => { for (let i = start; i < archUp.children.length; i++) { const o = archUp.children[i]; if (!o.userData.pick3d) tagPick(o, kind, id); } };   // 已标记的（如墙垛）保持原归属
+    const wallTopCapMat = y => wallTopSlabFlush && y >= H - .02 ? mat('#e6e0d4', { roughness: .92 }) : capMat;
     function wallBox([x0, y0, x1, y1], yb, yt, m) {
       if (yt - yb <= .001) return;
       const bm = curWallBodyMat(), bw = M(x1 - x0), bh = yt - yb, bd = M(y1 - y0);
-      const o = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(bw, bh, bd), bw, bh, bd), m || [bm, bm, capMat, bm, bm, bm]);
+      const o = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(bw, bh, bd), bw, bh, bd), m || [bm, bm, wallTopCapMat(yt), bm, bm, bm]);
       o.position.set(wx((x0 + x1) / 2), (yb + yt) / 2, wz((y0 + y1) / 2)); o.castShadow = o.receiveShadow = true; tagPick(o, pickWallKind, pickWallId); archUp.add(o);
       // 漫游辅助：墙体棱线 + 踢脚线，让相邻墙面、墙角一眼可分（仅漫游模式显示）
       const ln = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), edgeMat); ln.position.copy(o.position); ln.userData.walkOnly = true; ln.visible = opt.mode === 'walk'; archUp.add(ln);
@@ -25375,7 +25576,7 @@
     function wallSeg3D(P0, P1, T, yb, yt, capTop = true) {   // capTop：墙顶是否用剖面深色（矮墙顶部朝上、会被看到时传 false，避免看起来像一块黑面）
       const L = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]);
       if (L < 1 || yt - yb <= .001) return;
-      const bm = curWallBodyMat(), topMat = capTop ? capMat : bm, bw = M(L), bh = yt - yb, bd = M(T);
+      const bm = curWallBodyMat(), topMat = capTop ? wallTopCapMat(yt) : bm, bw = M(L), bh = yt - yb, bd = M(T);
       const o = new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(bw, bh, bd), bw, bh, bd), [bm, bm, topMat, bm, bm, bm]);
       const [mx, mz] = wallMid(P0, P1);
       o.position.set(mx, (yb + yt) / 2, mz); o.rotation.y = wallAngle(P0, P1);
@@ -26004,12 +26205,20 @@
         const mx0 = s.x - (s.w || 200) / 2, mx1 = s.x + (s.w || 200) / 2, my0 = s.y - (s.d || 200) / 2, my1 = s.y + (s.d || 200) / 2;
         const shape = new THREE.Shape();
         shape.moveTo(wx(mx0), wz(my0)); shape.lineTo(wx(mx1), wz(my0)); shape.lineTo(wx(mx1), wz(my1)); shape.lineTo(wx(mx0), wz(my1));
-        const clip = [];                                         // 楼梯间 / 电梯井 / 板洞穿过板面的矩形自动开洞（地板与层顶楼板同样响应镂空）
-        fpHoles().forEach(h => {
-          const ix0 = Math.max(h[0], wx(mx0)), ix1 = Math.min(h[2], wx(mx1)), iy0 = Math.max(h[1], wz(my0)), iy1 = Math.min(h[3], wz(my1));
-          if (ix1 > ix0 + .05 && iy1 > iy0 + .05) clip.push([ix0, iy0, ix1, iy1]);
+        const slabPoly = [[wx(mx0), wz(my0)], [wx(mx1), wz(my0)], [wx(mx1), wz(my1)], [wx(mx0), wz(my1)]];
+        fpHolePolys(plateY).forEach(h => {                       // 整块楼板：墙体 + 柱子类 + 井洞 / 板洞占位全部镂空
+          const raw = clipPolyToConvex(h, slabPoly, .008);
+          const pts = [];
+          raw.forEach(q => { const l = pts[pts.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 1e-4) pts.push(q); });
+          if (pts.length > 1) { const f = pts[0], l = pts[pts.length - 1]; if (Math.hypot(f[0] - l[0], f[1] - l[1]) < 1e-4) pts.pop(); }
+          if (pts.length < 3) return;
+          let area = 0;
+          for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; area += a[0] * b[1] - b[0] * a[1]; }
+          if (Math.abs(area) / 2 < .01) return;
+          const p = new THREE.Path();
+          pts.forEach(([X, Z], i) => p[i ? 'lineTo' : 'moveTo'](X, Z));
+          shape.holes.push(p);
         });
-        shape.holes = clip.map(h => { const p = new THREE.Path(); p.moveTo(h[0], h[1]); p.lineTo(h[2], h[1]); p.lineTo(h[2], h[3]); p.lineTo(h[0], h[3]); return p; });
         geo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false });
         geo.rotateX(Math.PI / 2);                                // (x,y,z)→(x,−z,y)：拉伸方向转为 −y（向下），平面 y 映射到世界 z
       } else {
@@ -28773,34 +28982,35 @@
       post.position.set(wx(X[0]), sill + wh / 2, wz(X[1])); post.castShadow = true; archUp.add(post);
     }
     function shapeOf(poly, flip) { const s = new THREE.Shape(); poly.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](wx(x), flip ? wz(y) : -wz(y))); return s; }
-    function clipPolyToRect(poly, x0, z0, x1, z1) {               // 世界米 [x,z] 多边形按矩形裁剪（Sutherland–Hodgman；矩形是凸的，对凹房间多边形同样适用）
-      const cut = (pts, inside, inter) => {
-        if (!pts.length) return pts;
-        const out = [];
-        for (let i = 0; i < pts.length; i++) {
-          const a = pts[i], b = pts[(i + 1) % pts.length], ia = inside(a), ib = inside(b);
-          if (ia) out.push(a);
-          if (ia !== ib) out.push(inter(a, b));
-        }
-        return out;
-      };
-      const ix = (a, b, X) => { const t = (X - a[0]) / ((b[0] - a[0]) || 1e-9); return [X, a[1] + (b[1] - a[1]) * t]; };
-      const iz = (a, b, Z) => { const t = (Z - a[1]) / ((b[1] - a[1]) || 1e-9); return [a[0] + (b[0] - a[0]) * t, Z]; };
+    function clipPolyToConvex(poly, clip, inset = 0) {            // 世界米 [x,z] 多边形按任意 CCW 凸多边形裁剪（Sutherland–Hodgman；inset 将裁剪边内移）
       let p = poly;
-      p = cut(p, q => q[0] >= x0, (a, b) => ix(a, b, x0));
-      p = cut(p, q => q[0] <= x1, (a, b) => ix(a, b, x1));
-      p = cut(p, q => q[1] >= z0, (a, b) => iz(a, b, z0));
-      p = cut(p, q => q[1] <= z1, (a, b) => iz(a, b, z1));
+      for (let i = 0; i < clip.length && p.length; i++) {
+        const a = clip[i], b = clip[(i + 1) % clip.length];
+        const ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez) || 1;
+        const sx = a[0] - ez / L * inset, sz = a[1] + ex / L * inset;   // CCW 内法线 (-ez, ex)
+        const side = q => ex * (q[1] - sz) - ez * (q[0] - sx);
+        const inc = q => side(q) >= -1e-9;
+        const out = [];
+        for (let k = 0; k < p.length; k++) {
+          const c = p[k], d = p[(k + 1) % p.length], ic = inc(c), id = inc(d);
+          if (ic) out.push(c);
+          if (ic !== id) { const sc = side(c), sd = side(d), t = sc / (sc - sd); out.push([c[0] + (d[0] - c[0]) * t, c[1] + (d[1] - c[1]) * t]); }
+        }
+        p = out;
+      }
       return p;
     }
-    function holePathsFor(polyMM) {                               // 平面 mm 房间多边形 → 与本层每个洞口矩形求交（世界米点列），供房间地面 / 天花挖洞
+    function clipPolyToRect(poly, x0, z0, x1, z1) {               // 世界米 [x,z] 多边形按矩形裁剪
+      return clipPolyToConvex(poly, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
+    }
+    function holePathsFor(polyMM, atY = 0) {                      // 平面 mm 房间多边形 → 与本层每个洞口求交（世界米点列），供房间地面 / 天花挖洞
       const pw = polyMM.map(([x, y]) => [wx(x), wz(y)]);
       let roomArea = 0;
       for (let i = 0; i < pw.length; i++) { const a = pw[i], b = pw[(i + 1) % pw.length]; roomArea += a[0] * b[1] - b[0] * a[1]; }
       roomArea = Math.abs(roomArea) / 2;
       const out = [], inset = .012;                               // 洞边内缩 12mm：避免 hole 与房间外轮廓共边，Earcut 三角化更稳
-      fpHoles().forEach(h => {
-        const raw = clipPolyToRect(pw, h[0] + inset, h[1] + inset, h[2] - inset, h[3] - inset);
+      fpHolePolys(atY).forEach(h => {
+        const raw = clipPolyToConvex(pw, h, inset);
         const pts = [];
         raw.forEach(q => { const l = pts[pts.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 1e-4) pts.push(q); });
         if (pts.length > 1) { const f = pts[0], l = pts[pts.length - 1]; if (Math.hypot(f[0] - l[0], f[1] - l[1]) < 1e-4) pts.pop(); }
@@ -28816,6 +29026,8 @@
     }
 
     function buildArch() {
+      fpHolePolyCache.clear();                                     // 楼板洞口缓存随重建刷新（方案 / 楼层 / 剖切高度变化）
+      wallTopSlabFlush = opt.slabs !== false && opt.full && (state.slabs || []).some(s => (s.top || s.farea) && !s.well);
       window.clearDoorHover?.();                                   // 门被重建后悬停高亮引用已失效，立即清除
       hiClear();                                                   // 对象列表悬停框同样随场景重建清掉，updateHi 下一帧按 ui.objHover 重画
       selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selKey = null; selMeshes = [];
@@ -28854,7 +29066,7 @@
         const noCeil = roomNoCeil(r), ch = roomCeilMM(r) / 1000;
         if (!noCeil && gen) {
           const csh = shapeOf(r.poly, true);
-          holePathsFor(r.poly).forEach(pts => {                  // 天花同样跟随洞口挖穿：否则楼梯间 / 电梯井 / 板洞被实心天花盖平，从上往下看像楼板没镂空
+          holePathsFor(r.poly, ch).forEach(pts => {              // 天花同样跟随洞口挖穿：否则楼梯间 / 电梯井 / 板洞 / 通高柱被实心天花盖平，从上往下看像楼板没镂空
             const p = new THREE.Path();
             pts.forEach(([X, Z], i) => p[i ? 'lineTo' : 'moveTo'](X, Z));
             csh.holes.push(p);
@@ -28893,6 +29105,25 @@
         if (sill > .001) wallSeg3D(P0, P1, T, 0, sill);
         if (ht > head) wallSeg3D(P0, P1, T, head, ht);
       };
+      const pillarCap3D = (ref, A, B, T, ht, c0, c1, capTop) => {  // 柱高低于墙高：在柱洞上方补砌墙段，并避开同墙门窗洞
+        if (!(capTop > .001 && capTop < ht - .001)) return;
+        const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+        const a = Math.max(c0, 0), b = Math.min(c1, L);
+        if (b - a < 1) return;
+        let segs = [[a, b]];
+        wallCuts(ref, L).forEach(([s, e, t3]) => {
+          if (t3 != null) return;                              // 只扣门窗洞，不扣柱洞
+          const s0 = Math.max(a, s), e0 = Math.min(b, e);
+          if (e0 <= s0) return;
+          segs = segs.flatMap(([x, y]) => y <= s0 || x >= e0 ? [[x, y]] : [...(x < s0 ? [[x, s0]] : []), ...(y > e0 ? [[e0, y]] : [])]);
+        });
+        segs.forEach(([x, y]) => {
+          if (y - x < 1) return;
+          const [P0, P1] = segPts(A, B, x, y);
+          wallSeg3D(P0, P1, T, capTop, ht);
+          pushWallCollider(P0, P1, T, ht, capTop);
+        });
+      };
       WALLS.forEach((w, i) => {
         const id = 'w' + i;
         pickWallId = id;                                         // 本面墙及门洞墙段归属这个 id，3D 可直接点选
@@ -28910,6 +29141,7 @@
           else wallSegHoles3D(P0, P1, s.T, ht, boxHolesOf(id, ht).map(h => ({ c0: h.c0 - c0, c1: h.c1 - c0, yb: h.yb, yt: h.yt })).filter(h => h.c1 > 0 && h.c0 < c1 - c0));
           pushWallCollider(P0, P1, s.T, ht);
         });
+        cuts.forEach(([a, b, capTop]) => pillarCap3D(id, s.A, s.B, s.T, ht, a, b, capTop));
         os.forEach(o => { const s0 = archUp.children.length; buildOpening3D(s.A, s.B, o, ht, s.T); markNew(s0, 'open', o.id); });   // 自画门窗：点击可开合并选中
       });
       // 自己画的墙（含斜墙）：统一用带角度的墙段盒
@@ -28937,6 +29169,7 @@
           }
           pushWallCollider(P0, P1, cwT(w), ht);
         });
+        if (k0 !== 'g' && k0 !== 'lg') wallCuts(id, L).forEach(([a, b, capTop]) => pillarCap3D(id, w.a, w.b, cwT(w), ht, a, b, capTop));
         openingsOf(id).forEach(o => { const s0 = archUp.children.length; buildOpening3D(w.a, w.b, o, ht, cwT(w)); markNew(s0, 'open', o.id); });
       });
       // 弧形墙：按折线分段生成墙体与碰撞体
@@ -28947,8 +29180,18 @@
         const pts = arcSamples(w.a, w.b, +w.bulge || 0, 24), th = Math.max(60, +w.t || 240);
         const ht = Math.min(top, Math.max(.6, (+w.h || currentFloorH()) / 1000));
         for (let i = 0; i < pts.length - 1; i++) {
-          wallSeg3D(pts[i], pts[i + 1], th, 0, ht);
-          pushWallCollider(pts[i], pts[i + 1], th, ht);
+          const A = pts[i], B = pts[i + 1], segL = Math.hypot(B[0] - A[0], B[1] - A[1]);
+          const cuts = pillarSegCuts(A, B, th);             // 柱 / 构造柱接触处同样挖空弧形墙
+          if (!cuts.length) { wallSeg3D(A, B, th, 0, ht); pushWallCollider(A, B, th, ht); continue; }
+          let x = 0;
+          cuts.sort((a, b) => a[0] - b[0]).forEach(([a, b, capTop]) => {
+            const c0 = Math.max(0, a), c1 = Math.min(segL, b);
+            if (c1 <= c0 + 1) return;
+            if (c0 > x + 1) { const [P0, P1] = segPts(A, B, x, c0); wallSeg3D(P0, P1, th, 0, ht); pushWallCollider(P0, P1, th, ht); }
+            if (capTop > .001 && capTop < ht - .001) { const [P0, P1] = segPts(A, B, c0, c1); wallSeg3D(P0, P1, th, capTop, ht); pushWallCollider(P0, P1, th, ht, capTop); }
+            x = Math.max(x, c1);
+          });
+          if (x < segL - 1) { const [P0, P1] = segPts(A, B, x, segL); wallSeg3D(P0, P1, th, 0, ht); pushWallCollider(P0, P1, th, ht); }
         }
       });
       pickWallId = null; pickWallKind = 'wall';                // 后续洞口过梁等不属于任何可选墙
@@ -33027,7 +33270,8 @@
               const z = T3 === 'chimney' ? Math.max(0, M(e.z || 2800)) : 0;
               const m = mat('#c2bbab', { roughness: .92 });
               if (z < .3) colliders.push([px - sw / 2 - .02, pz - sd / 2 - .02, px + sw / 2 + .02, pz + sd / 2 + .02, z, z + h]);   // 落地构造柱挡人；烟囱从屋面起，不挡地面行走
-              box(sw, h, sd, px, z + h / 2, pz, m);
+              const tmat = wallTopSlabFlush && T3 === 'tiecol' && z + h >= H - .02 ? mat('#e6e0d4', { roughness: .92 }) : m;
+              box(sw, h, sd, px, z + h / 2, pz, tmat === m ? m : [m, m, tmat, m, m, m]);
               if (T3 === 'chimney') {
                 box(sw + .08, .08, sw + .08, px, z + h + .04, pz, mat('#a9a293', { roughness: .9 }));
                 box(sw * .5, .06, sw * .5, px, z + h + .11, pz, mat('#4b453c', { roughness: 1 }));
