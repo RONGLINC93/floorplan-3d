@@ -22849,7 +22849,7 @@
       for (let i = 0; i < poly.length && p.length >= 3; i++) p = fpClipHalf(p, poly[i], poly[(i + 1) % poly.length], d, true);
       return p.length >= 3 && fpPolyArea(p) > .0004 ? p : null;
     }
-    function fpHoleRects(atY = 0) {                             // 板面轴对齐洞口：楼梯间 / 电梯井 / 楼板洞口 / 烟囱 / 烟道风道（柱与构造柱由楼板压顶截断，不在板上开洞）
+    function fpHoleRects(atY = 0) {                             // 板面轴对齐洞口：楼梯间 / 电梯井 / 楼板洞口 / 柱子类 / 烟囱 / 烟道风道
       const out = [];
       (state.slabs || []).forEach(s => {
         if (!s.well) return;
@@ -22857,34 +22857,24 @@
         out.push([wx(s.x) - w, wz(s.y) - d, wx(s.x) + w, wz(s.y) + d]);
       });
       (state.extras || []).forEach(e => {
-        if (e.type !== 'slabhole' && e.type !== 'chimney') return;
+        if (e.type !== 'slabhole' && e.type !== 'tiecol' && e.type !== 'chimney') return;
         const base = e.type === 'chimney' ? Math.max(0, (+e.z || 0) / 1000) : 0;
-        const hi = e.type === 'chimney' ? base + Math.max(.1, (+e.h || 2800) / 1000) : Infinity;
+        const hi = e.type === 'chimney' ? base + Math.max(.1, (+e.h || 2800) / 1000) : (+e.h > 0 ? e.h / 1000 : Infinity);
         if (base > atY + .05 || hi < atY - .05) return;
-        const ew = e.w || 0, ed = e.d || ew;
+        const ew = e.w || (e.type === 'tiecol' ? 240 : 0), ed = e.d || ew;
         const w = Math.max(.06, ew / 1000) / 2, d = Math.max(.06, ed / 1000) / 2;
-        out.push([wx(e.x) - w, wz(e.y) - d, wx(e.x) + w, wz(e.y) + d]);
-      });
-      (state.flues || []).forEach(f => {
-        const base = Math.max(0, (+f.z || 0) / 1000), hi = base + Math.max(.5, (+f.h || 2800) / 1000);
-        if (base > atY + .05 || hi < atY - .05) return;
-        const w = Math.max(.1, (f.w || 300) / 1000) / 2, d = Math.max(.1, (f.d || f.w || 300) / 1000) / 2;
-        out.push([wx(f.x) - w, wz(f.y) - d, wx(f.x) + w, wz(f.y) + d]);
-      });
-      return out;
-    }
-    // 通高柱 / 构造柱占地（世界米 AABB）：楼板在这些位置保留实心压住柱顶，柱身截到板底
-    function fpColRects(atY = 0) {
-      const out = [];
-      (state.extras || []).forEach(e => {
-        if (e.type !== 'tiecol' || (+e.h > 0 ? e.h / 1000 : Infinity) < atY - .05) return;
-        const w = Math.max(.06, (e.w || 240) / 1000) / 2, d = Math.max(.06, (e.d || e.w || 240) / 1000) / 2;
         out.push([wx(e.x) - w, wz(e.y) - d, wx(e.x) + w, wz(e.y) + d]);
       });
       (state.pillars || []).forEach(c => {
         if ((+c.h > 0 ? c.h / 1000 : Infinity) < atY - .05) return;
         const w = Math.max(.06, (c.w || 400) / 1000) / 2, d = Math.max(.06, (c.d || c.w || 400) / 1000) / 2;
         out.push([wx(c.x) - w, wz(c.y) - d, wx(c.x) + w, wz(c.y) + d]);
+      });
+      (state.flues || []).forEach(f => {
+        const base = Math.max(0, (+f.z || 0) / 1000), hi = base + Math.max(.5, (+f.h || 2800) / 1000);
+        if (base > atY + .05 || hi < atY - .05) return;
+        const w = Math.max(.1, (f.w || 300) / 1000) / 2, d = Math.max(.1, (f.d || f.w || 300) / 1000) / 2;
+        out.push([wx(f.x) - w, wz(f.y) - d, wx(f.x) + w, wz(f.y) + d]);
       });
       return out;
     }
@@ -22942,12 +22932,6 @@
         polys.forEach(h => { parts = parts.flatMap(p => fpSubtractConvex(p, h, GAP)); });
         parts.forEach(p => polys.push(p));
       });
-      const cols = fpColRects(atY).map(r => [[r[0] - .002, r[1] - .002], [r[2] + .002, r[1] - .002], [r[2] + .002, r[3] + .002], [r[0] - .002, r[3] + .002]]);
-      if (cols.length) {                                         // 墙洞中扣回柱 / 构造柱占位：楼板实心压在柱顶，看不到柱顶或凹坑
-        const next = [];
-        polys.forEach(p => { let parts = [p]; cols.forEach(c => { parts = parts.flatMap(q => fpSubtractConvex(q, c, GAP)); }); next.push(...parts); });
-        polys.length = 0; polys.push(...next);
-      }
       const final = polys.map(p => fpShrinkConvex(p, GAP)).filter(Boolean);
       fpHolePolyCache.set(atY, final);
       return final;
@@ -29047,8 +29031,6 @@
       fpHolePolyCache.clear();                                     // 楼板洞口缓存随重建刷新（方案 / 楼层 / 剖切高度变化）
       wallTopSlabFlush = opt.slabs !== false && opt.full && (state.slabs || []).some(s => (s.top || s.farea) && !s.well);
       const wallTopY = wallTopSlabFlush ? H - .004 : H;            // 楼板挖空时通高墙顶比板面低 4mm，避免共面 z-fighting 与阴影斜纹
-      const topSlab = (state.slabs || []).find(s => s.top);
-      const colTopY = wallTopSlabFlush && topSlab ? Math.max(.1, H - Math.max(.04, (topSlab.thick ?? 120) / 1000) - .002) : H - .004;   // 通高柱 / 构造柱终止于层顶楼板底面，由整块楼板压顶
       window.clearDoorHover?.();                                   // 门被重建后悬停高亮引用已失效，立即清除
       hiClear();                                                   // 对象列表悬停框同样随场景重建清掉，updateHi 下一帧按 ui.objHover 重画
       selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selKey = null; selMeshes = [];
@@ -33187,7 +33169,7 @@
             b.position.set(x, y, z); b.rotation.y = ry; b.castShadow = b.receiveShadow = true; archUp.add(b); return b;
           };
           if (isExtraPt(T3)) {                                  // 点构件：雨水管 / 构造柱 / 烟囱 / 景观树 / 安防监控
-            const h = Math.max(.3, M(e.h || (T3 === 'tiecol' ? currentFloorH() : 2800))) - (T3 === 'tiecol' && !(+e.h > 0) && wallTopSlabFlush ? H - colTopY : 0), px = wx(e.x), pz = wz(e.y);   // 通高构造柱截到层顶楼板底面
+            const h = Math.max(.3, M(e.h || (T3 === 'tiecol' ? currentFloorH() : 2800))), px = wx(e.x), pz = wz(e.y);   // 构造柱未填高度 = 当前楼层高度，穿过楼板洞口
             if (isFacility(T3)) {                               // 非标志类道路设施：独立建模
               buildFacility3D(T3, e, px, pz, h, null, colliders); return;
             }
@@ -34694,7 +34676,7 @@
         });
       });
       (state.pillars || []).forEach(c => {                   // 柱子：方 / 圆 / L 形 / 十字形，从地面起，高度留空 / 0 = 通到楼层顶
-        const r = c.w / 2000, sd = (+c.d > 0 ? c.d : c.w) / 1000, shape = pillarShape(c), top = Math.max(.1, M(+c.h > 0 ? c.h : currentFloorH()) - (!(+c.h > 0) && wallTopSlabFlush ? H - colTopY : 0));
+        const r = c.w / 2000, sd = (+c.d > 0 ? c.d : c.w) / 1000, shape = pillarShape(c), top = Math.max(.1, M(+c.h > 0 ? c.h : currentFloorH()));
         let m;
         if (shape === 'round') m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, top, 24), wallMat);
         else if (shape === 'L' || shape === 'cross') {
@@ -38122,6 +38104,7 @@
       const b = document.querySelector('#toggles3d [data-t="slabs"]');
       if (b) b.classList.toggle('on', v);
       ui.layers.slab = v;                                       // 与图层设置保持一致（随方案保存）
+      sync();                                                   // 开关参与 3D 重建签名：必须同步重建墙顶 / 柱高与楼板洞口，否则隐藏再显示后挖空不一致
       selKey = ''; if (inited && active) updateSel();           // 隐藏楼板时同步清掉已选楼板的橙色包围盒，重新显示后恢复
     }
 
