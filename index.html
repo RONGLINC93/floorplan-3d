@@ -22921,11 +22921,11 @@
     let fpHolePolyCache = new Map();
     function fpHolePolys(atY = 0) {                              // 板面开洞多边形（世界米 CCW 点列）：直洞合并 + 斜墙 / 弧形墙
       if (fpHolePolyCache.has(atY)) return fpHolePolyCache.get(atY);
-      const EPS = .004, GAP = .003;                              // 输入内缩 + 合并再内缩：相邻洞口间留 6mm 实板，避免 Earcut 共边破面
-      const rects = fpHoles(atY).map(h => [h[0] + EPS, h[1] + EPS, h[2] - EPS, h[3] - EPS]).filter(r => r[2] - r[0] > .02 && r[3] - r[1] > .02);
+      const EXP = .012, GAP = .0005;                             // 洞口先外扩 12mm（楼板绝不压墙 / 柱），合并块间只留 2mm 分离缝防 Earcut 共边
+      const rects = fpHoles(atY).map(h => [h[0] - EXP, h[1] - EXP, h[2] + EXP, h[3] + EXP]);
       const polys = fpMergeRects(rects).map(r => [r[0] + GAP, r[1] + GAP, r[2] - GAP, r[3] - GAP]).filter(r => r[2] - r[0] > .02 && r[3] - r[1] > .02)
         .map(r => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]);
-      fpWallFootprints(atY, EPS).polys.forEach(q => {           // 斜墙 / 弧形墙：逐块扣掉已接受洞口，保证互不重叠
+      fpWallFootprints(atY, -EXP).polys.forEach(q => {           // 斜墙 / 弧形墙：逐块扣掉已接受洞口，保证互不重叠
         let parts = [q];
         polys.forEach(h => { parts = parts.flatMap(p => fpSubtractConvex(p, h, GAP)); });
         parts.forEach(p => polys.push(p));
@@ -26207,7 +26207,7 @@
         shape.moveTo(wx(mx0), wz(my0)); shape.lineTo(wx(mx1), wz(my0)); shape.lineTo(wx(mx1), wz(my1)); shape.lineTo(wx(mx0), wz(my1));
         const slabPoly = [[wx(mx0), wz(my0)], [wx(mx1), wz(my0)], [wx(mx1), wz(my1)], [wx(mx0), wz(my1)]];
         fpHolePolys(plateY).forEach(h => {                       // 整块楼板：墙体 + 柱子类 + 井洞 / 板洞占位全部镂空
-          const raw = clipPolyToConvex(h, slabPoly, .008);
+          const raw = clipPolyToConvex(h, slabPoly, .0005);      // 板边只退 0.5mm 防共边：洞口仍比墙 / 柱占地大约 10mm，不再压墙
           const pts = [];
           raw.forEach(q => { const l = pts[pts.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 1e-4) pts.push(q); });
           if (pts.length > 1) { const f = pts[0], l = pts[pts.length - 1]; if (Math.hypot(f[0] - l[0], f[1] - l[1]) < 1e-4) pts.pop(); }
@@ -29008,7 +29008,7 @@
       let roomArea = 0;
       for (let i = 0; i < pw.length; i++) { const a = pw[i], b = pw[(i + 1) % pw.length]; roomArea += a[0] * b[1] - b[0] * a[1]; }
       roomArea = Math.abs(roomArea) / 2;
-      const out = [], inset = .012;                               // 洞边内缩 12mm：避免 hole 与房间外轮廓共边，Earcut 三角化更稳
+      const out = [], inset = .002;                               // 洞边只退 2mm：避免与房间外轮廓共边，同时保证洞口大于墙 / 柱占地
       fpHolePolys(atY).forEach(h => {
         const raw = clipPolyToConvex(pw, h, inset);
         const pts = [];
