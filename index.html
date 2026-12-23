@@ -22921,7 +22921,7 @@
     let fpHolePolyCache = new Map();
     function fpHolePolys(atY = 0) {                              // 板面开洞多边形（世界米 CCW 点列）：直洞合并 + 斜墙 / 弧形墙
       if (fpHolePolyCache.has(atY)) return fpHolePolyCache.get(atY);
-      const EXP = .012, GAP = .0005;                             // 洞口先外扩 12mm（楼板绝不压墙 / 柱），合并块间只留 2mm 分离缝防 Earcut 共边
+      const EXP = .001, GAP = .0002;                             // 洞口贴齐墙 / 柱占地（外扩 1mm），合并块间只留 0.8mm 分离缝防 Earcut 共边
       const rects = fpHoles(atY).map(h => [h[0] - EXP, h[1] - EXP, h[2] + EXP, h[3] + EXP]);
       const polys = fpMergeRects(rects).map(r => [r[0] + GAP, r[1] + GAP, r[2] - GAP, r[3] - GAP]).filter(r => r[2] - r[0] > .02 && r[3] - r[1] > .02)
         .map(r => [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]);
@@ -26198,7 +26198,7 @@
       if (s.well || stackSkipSlabs.has(s.id)) return;             // 整栋模式：被上层地板完全盖住的层顶板不生成，避免共面闪烁 / 双倍厚度
       const W = Math.max(.1, (s.w || 0) / 1000), D = Math.max(.1, (s.d || 0) / 1000);
       const T = Math.max(.04, (s.thick ?? 120) / 1000), Y = (s.z ?? 0) / 1000;
-      const fa = !!s.farea, top = !!s.top;                       // 地板：层底实体楼面；楼板：层顶实体板，顶面与本层层高齐平（略低 5mm 防与天花共面闪烁）
+      const fa = !!s.farea, top = !!s.top;                       // 地板：层底实体楼面；楼板：层顶实体板，顶面与本层层高齐平（与墙顶同高，挖空处无缝衔接）
       const plateY = top ? H : Y;                               // 层顶楼板按本层层高就位；整栋模式下 H 已切为该层高
       let geo;
       if (fa || top) {
@@ -26207,7 +26207,7 @@
         shape.moveTo(wx(mx0), wz(my0)); shape.lineTo(wx(mx1), wz(my0)); shape.lineTo(wx(mx1), wz(my1)); shape.lineTo(wx(mx0), wz(my1));
         const slabPoly = [[wx(mx0), wz(my0)], [wx(mx1), wz(my0)], [wx(mx1), wz(my1)], [wx(mx0), wz(my1)]];
         fpHolePolys(plateY).forEach(h => {                       // 整块楼板：墙体 + 柱子类 + 井洞 / 板洞占位全部镂空
-          const raw = clipPolyToConvex(h, slabPoly, .0005);      // 板边只退 0.5mm 防共边：洞口仍比墙 / 柱占地大约 10mm，不再压墙
+          const raw = clipPolyToConvex(h, slabPoly, .0002);      // 板边只退 0.2mm 防共边：洞口与墙 / 柱占地贴齐，无压墙也无明显缝隙
           const pts = [];
           raw.forEach(q => { const l = pts[pts.length - 1]; if (!l || Math.hypot(q[0] - l[0], q[1] - l[1]) > 1e-4) pts.push(q); });
           if (pts.length > 1) { const f = pts[0], l = pts[pts.length - 1]; if (Math.hypot(f[0] - l[0], f[1] - l[1]) < 1e-4) pts.pop(); }
@@ -26225,7 +26225,7 @@
         geo = new THREE.BoxGeometry(W, T, D);
       }
       const m = new THREE.Mesh(geo, fa || top ? mat('#e6e0d4', { roughness: .92 }) : mat('#d8d2c6', { roughness: .85 }));
-      m.position.set(fa || top ? 0 : wx(s.x), fa || top ? plateY - .005 : Y + T / 2, fa || top ? 0 : wz(s.y));
+      m.position.set(fa || top ? 0 : wx(s.x), fa || top ? plateY : Y + T / 2, fa || top ? 0 : wz(s.y));
       m.castShadow = m.receiveShadow = true; tagPick(m, 'slab', s.id);
       if (s.ceil) m.userData.ceilMesh = true;                    // 吊顶不属于楼板开关的管理范围
       else m.visible = opt.slabs !== false;                      // 楼板开关：关闭时隐藏地板 / 楼板（房间地面在 buildArch 里同步隐藏）
@@ -29008,7 +29008,7 @@
       let roomArea = 0;
       for (let i = 0; i < pw.length; i++) { const a = pw[i], b = pw[(i + 1) % pw.length]; roomArea += a[0] * b[1] - b[0] * a[1]; }
       roomArea = Math.abs(roomArea) / 2;
-      const out = [], inset = .002;                               // 洞边只退 2mm：避免与房间外轮廓共边，同时保证洞口大于墙 / 柱占地
+      const out = [], inset = .0005;                              // 洞边只退 0.5mm：避免与房间外轮廓共边，洞口与墙 / 柱占地贴齐
       fpHolePolys(atY).forEach(h => {
         const raw = clipPolyToConvex(pw, h, inset);
         const pts = [];
