@@ -21832,12 +21832,14 @@
         toast(tr('自动保存失败：服务器不可达，正在重试…', 'Autosave failed — server unreachable, retrying…'));
       }
     }
-    async function autoSave() {
+    async function autoSave(unload = false) {
       const name = autoTarget();
       const cur = serializePlan();
       if (cur === autoSaved && name === autoSavedName) return;
       try {
-        const r = await fetch(planURL(name), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: cur, keepalive: true });
+        // keepalive 请求体上限 64 KiB：大方案普通自动保存不能带 keepalive，否则 fetch 直接抛错（表现为「服务器不可达」并不断重试）
+        const keep = unload && new Blob([cur]).size <= 60000;
+        const r = await fetch(planURL(name), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: cur, keepalive: keep });
         if (r.ok) {
           clearTimeout(autoRetryT); autoRetryT = null; autoSaveFailNotified = false;
           autoSaved = cur; autoSavedName = name;
@@ -21848,11 +21850,11 @@
         autoSaveFailed('自动保存失败：服务器不可达', name);
       }
     }
-    /* 关闭 / 切走页面时把未写入的改动立即落盘（keepalive 让请求在页面关闭后仍能发完） */
+    /* 关闭 / 切走页面时把未写入的改动立即落盘（小方案用 keepalive 让请求在页面关闭后仍能发完） */
     function flushAutoSave() {
       clearTimeout(autoSaveT); autoSaveT = null;
       clearTimeout(autoRetryT); autoRetryT = null;
-      autoSave();
+      autoSave(true);
     }
     addEventListener('beforeunload', flushAutoSave);
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushAutoSave(); });
@@ -22847,7 +22849,7 @@
       for (let i = 0; i < poly.length && p.length >= 3; i++) p = fpClipHalf(p, poly[i], poly[(i + 1) % poly.length], d, true);
       return p.length >= 3 && fpPolyArea(p) > .0004 ? p : null;
     }
-    function fpHoleRects(atY = 0) {                             // 板面轴对齐洞口：楼梯间 / 电梯井 / 楼板洞口 / 柱子类 / 烟道风道
+    function fpHoleRects(atY = 0) {                             // 板面轴对齐洞口：楼梯间 / 电梯井 / 楼板洞口 / 烟囱 / 烟道风道（柱与构造柱由楼板压顶截断，不在板上开洞）
       const out = [];
       (state.slabs || []).forEach(s => {
         if (!s.well) return;
@@ -22855,24 +22857,34 @@
         out.push([wx(s.x) - w, wz(s.y) - d, wx(s.x) + w, wz(s.y) + d]);
       });
       (state.extras || []).forEach(e => {
-        if (e.type !== 'slabhole' && e.type !== 'tiecol' && e.type !== 'chimney') return;
+        if (e.type !== 'slabhole' && e.type !== 'chimney') return;
         const base = e.type === 'chimney' ? Math.max(0, (+e.z || 0) / 1000) : 0;
-        const hi = e.type === 'chimney' ? base + Math.max(.1, (+e.h || 2800) / 1000) : (+e.h > 0 ? e.h / 1000 : Infinity);
+        const hi = e.type === 'chimney' ? base + Math.max(.1, (+e.h || 2800) / 1000) : Infinity;
         if (base > atY + .05 || hi < atY - .05) return;
-        const ew = e.w || (e.type === 'tiecol' ? 240 : 0), ed = e.d || ew;
+        const ew = e.w || 0, ed = e.d || ew;
         const w = Math.max(.06, ew / 1000) / 2, d = Math.max(.06, ed / 1000) / 2;
         out.push([wx(e.x) - w, wz(e.y) - d, wx(e.x) + w, wz(e.y) + d]);
-      });
-      (state.pillars || []).forEach(c => {
-        if ((+c.h > 0 ? c.h / 1000 : Infinity) < atY - .05) return;
-        const w = Math.max(.06, (c.w || 400) / 1000) / 2, d = Math.max(.06, (c.d || c.w || 400) / 1000) / 2;
-        out.push([wx(c.x) - w, wz(c.y) - d, wx(c.x) + w, wz(c.y) + d]);
       });
       (state.flues || []).forEach(f => {
         const base = Math.max(0, (+f.z || 0) / 1000), hi = base + Math.max(.5, (+f.h || 2800) / 1000);
         if (base > atY + .05 || hi < atY - .05) return;
         const w = Math.max(.1, (f.w || 300) / 1000) / 2, d = Math.max(.1, (f.d || f.w || 300) / 1000) / 2;
         out.push([wx(f.x) - w, wz(f.y) - d, wx(f.x) + w, wz(f.y) + d]);
+      });
+      return out;
+    }
+    // 通高柱 / 构造柱占地（世界米 AABB）：楼板在这些位置保留实心压住柱顶，柱身截到板底
+    function fpColRects(atY = 0) {
+      const out = [];
+      (state.extras || []).forEach(e => {
+        if (e.type !== 'tiecol' || (+e.h > 0 ? e.h / 1000 : Infinity) < atY - .05) return;
+        const w = Math.max(.06, (e.w || 240) / 1000) / 2, d = Math.max(.06, (e.d || e.w || 240) / 1000) / 2;
+        out.push([wx(e.x) - w, wz(e.y) - d, wx(e.x) + w, wz(e.y) + d]);
+      });
+      (state.pillars || []).forEach(c => {
+        if ((+c.h > 0 ? c.h / 1000 : Infinity) < atY - .05) return;
+        const w = Math.max(.06, (c.w || 400) / 1000) / 2, d = Math.max(.06, (c.d || c.w || 400) / 1000) / 2;
+        out.push([wx(c.x) - w, wz(c.y) - d, wx(c.x) + w, wz(c.y) + d]);
       });
       return out;
     }
@@ -22930,6 +22942,12 @@
         polys.forEach(h => { parts = parts.flatMap(p => fpSubtractConvex(p, h, GAP)); });
         parts.forEach(p => polys.push(p));
       });
+      const cols = fpColRects(atY).map(r => [[r[0] - .002, r[1] - .002], [r[2] + .002, r[1] - .002], [r[2] + .002, r[3] + .002], [r[0] - .002, r[3] + .002]]);
+      if (cols.length) {                                         // 墙洞中扣回柱 / 构造柱占位：楼板实心压在柱顶，看不到柱顶或凹坑
+        const next = [];
+        polys.forEach(p => { let parts = [p]; cols.forEach(c => { parts = parts.flatMap(q => fpSubtractConvex(q, c, GAP)); }); next.push(...parts); });
+        polys.length = 0; polys.push(...next);
+      }
       const final = polys.map(p => fpShrinkConvex(p, GAP)).filter(Boolean);
       fpHolePolyCache.set(atY, final);
       return final;
@@ -29028,6 +29046,9 @@
     function buildArch() {
       fpHolePolyCache.clear();                                     // 楼板洞口缓存随重建刷新（方案 / 楼层 / 剖切高度变化）
       wallTopSlabFlush = opt.slabs !== false && opt.full && (state.slabs || []).some(s => (s.top || s.farea) && !s.well);
+      const wallTopY = wallTopSlabFlush ? H - .004 : H;            // 楼板挖空时通高墙顶比板面低 4mm，避免共面 z-fighting 与阴影斜纹
+      const topSlab = (state.slabs || []).find(s => s.top);
+      const colTopY = wallTopSlabFlush && topSlab ? Math.max(.1, H - Math.max(.04, (topSlab.thick ?? 120) / 1000) - .002) : H - .004;   // 通高柱 / 构造柱终止于层顶楼板底面，由整块楼板压顶
       window.clearDoorHover?.();                                   // 门被重建后悬停高亮引用已失效，立即清除
       hiClear();                                                   // 对象列表悬停框同样随场景重建清掉，updateHi 下一帧按 ui.objHover 重画
       selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selKey = null; selMeshes = [];
@@ -29085,7 +29106,7 @@
       const wallTop = (id, def) => {                           // 墙高（米）：单独设过就按设定值画，只有「剖切墙」模式才切到剖切高度
         const v = +((state.wallH || {})[id]);
         if (!(Number.isFinite(v) && v > 0)) return def;
-        return Math.min(opt.cut < H ? opt.cut : Infinity, v / 1000);
+        return Math.min(opt.cut < H ? opt.cut : wallTopY, v / 1000);
       };
       const lbCornerAt = (ref, end) => {                       // 该墙这一端是不是 转角飘窗 / 转角窗的转角端
         const ends = wallEnds(ref), WL = ends ? Math.hypot(ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]) : 0;
@@ -29128,7 +29149,7 @@
         const id = 'w' + i;
         pickWallId = id;                                         // 本面墙及门洞墙段归属这个 id，3D 可直接点选
         if (state.deletedWalls.includes(id) || state.demolished.includes(id)) return;
-        const s = builtinSeg(i), os = openingsOf(id), cuts = wallCuts(id, s.L), ht = wallTop(id, wallTypeOf(i) === 'low' ? Math.min(1, top) : top);
+        const s = builtinSeg(i), os = openingsOf(id), cuts = wallCuts(id, s.L), ht = wallTop(id, wallTypeOf(i) === 'low' ? Math.min(1, top) : wallTopY);
         if (!cuts.length) {
           wallBox(w, 0, ht);
           colliders.push([wx(w[0]), wz(w[1]), wx(w[2]), wz(w[3]), 0, ht]);
@@ -29154,7 +29175,7 @@
         const e0 = segs.length && segs[0][0] === 0 ? wallEndExt(w, 0) : 0;                    // 与 2D 一致：墙角外扩补全
         const e1 = segs.length && segs[segs.length - 1][1] === L ? wallEndExt(w, 1) : 0;
         const k0 = cwType(w);
-        const dflt = (k0 === 'g' || k0 === 'lg') ? (k0 === 'lg' ? Math.min(1.2, top) : top) : k0 === 'low' ? Math.min(1, top) : top;
+        const dflt = (k0 === 'g' || k0 === 'lg') ? (k0 === 'lg' ? Math.min(1.2, top) : wallTopY) : k0 === 'low' ? Math.min(1, top) : wallTopY;
         const ht = wallTop(id, dflt);                        // 墙高：自定义值优先，否则按类型默认（矮墙 1m、玻璃矮隔断 1.2m、其余通顶）
         segs.forEach(([c0, c1]) => {
           const c0x = c0 > 0 ? c0 : -e0, c1x = c1 < L ? c1 : L + e1;
@@ -29178,7 +29199,7 @@
         pickWallId = id; pickWallKind = 'arcwall';
         if (state.deletedWalls.includes(id) || state.demolished.includes(id)) return;
         const pts = arcSamples(w.a, w.b, +w.bulge || 0, 24), th = Math.max(60, +w.t || 240);
-        const ht = Math.min(top, Math.max(.6, (+w.h || currentFloorH()) / 1000));
+        const ht = Math.min(wallTopY, Math.max(.6, (+w.h || currentFloorH()) / 1000));
         for (let i = 0; i < pts.length - 1; i++) {
           const A = pts[i], B = pts[i + 1], segL = Math.hypot(B[0] - A[0], B[1] - A[1]);
           const cuts = pillarSegCuts(A, B, th);             // 柱 / 构造柱接触处同样挖空弧形墙
@@ -33166,7 +33187,7 @@
             b.position.set(x, y, z); b.rotation.y = ry; b.castShadow = b.receiveShadow = true; archUp.add(b); return b;
           };
           if (isExtraPt(T3)) {                                  // 点构件：雨水管 / 构造柱 / 烟囱 / 景观树 / 安防监控
-            const h = Math.max(.3, M(e.h || (T3 === 'tiecol' ? currentFloorH() : 2800))), px = wx(e.x), pz = wz(e.y);   // 构造柱未填高度 = 当前楼层高度
+            const h = Math.max(.3, M(e.h || (T3 === 'tiecol' ? currentFloorH() : 2800))) - (T3 === 'tiecol' && !(+e.h > 0) && wallTopSlabFlush ? H - colTopY : 0), px = wx(e.x), pz = wz(e.y);   // 通高构造柱截到层顶楼板底面
             if (isFacility(T3)) {                               // 非标志类道路设施：独立建模
               buildFacility3D(T3, e, px, pz, h, null, colliders); return;
             }
@@ -33270,8 +33291,7 @@
               const z = T3 === 'chimney' ? Math.max(0, M(e.z || 2800)) : 0;
               const m = mat('#c2bbab', { roughness: .92 });
               if (z < .3) colliders.push([px - sw / 2 - .02, pz - sd / 2 - .02, px + sw / 2 + .02, pz + sd / 2 + .02, z, z + h]);   // 落地构造柱挡人；烟囱从屋面起，不挡地面行走
-              const tmat = wallTopSlabFlush && T3 === 'tiecol' && z + h >= H - .02 ? mat('#e6e0d4', { roughness: .92 }) : m;
-              box(sw, h, sd, px, z + h / 2, pz, tmat === m ? m : [m, m, tmat, m, m, m]);
+              box(sw, h, sd, px, z + h / 2, pz, m);
               if (T3 === 'chimney') {
                 box(sw + .08, .08, sw + .08, px, z + h + .04, pz, mat('#a9a293', { roughness: .9 }));
                 box(sw * .5, .06, sw * .5, px, z + h + .11, pz, mat('#4b453c', { roughness: 1 }));
@@ -34674,7 +34694,7 @@
         });
       });
       (state.pillars || []).forEach(c => {                   // 柱子：方 / 圆 / L 形 / 十字形，从地面起，高度留空 / 0 = 通到楼层顶
-        const r = c.w / 2000, sd = (+c.d > 0 ? c.d : c.w) / 1000, shape = pillarShape(c), top = Math.max(.1, M(+c.h > 0 ? c.h : currentFloorH()));
+        const r = c.w / 2000, sd = (+c.d > 0 ? c.d : c.w) / 1000, shape = pillarShape(c), top = Math.max(.1, M(+c.h > 0 ? c.h : currentFloorH()) - (!(+c.h > 0) && wallTopSlabFlush ? H - colTopY : 0));
         let m;
         if (shape === 'round') m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, top, 24), wallMat);
         else if (shape === 'L' || shape === 'cross') {
@@ -35425,6 +35445,7 @@
     /* ======================= 选择 / 拾取 ======================= */
     const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
     let doorHiRef = null;                                          // init() 里创建的门悬停高亮层（供 pick 跳过）
+    const rayVis = o => { for (let p = o; p && p !== scene; p = p.parent) if (!p.visible) return false; return true; };   // Three.js Raycaster 不检查 visible：隐藏的楼板 / 地面等必须自行跳过（含父级隐藏）
     function pick(e) {
       if (!e) ptr.set(0, 0);
       else { const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); }
@@ -35435,6 +35456,7 @@
       let seatHit = null;                                              // 车内座位命中先暂存：门把手 / 玻璃按钮优先，座椅不挡鼠标；空白 / 车身内饰不返回命中
       for (const h of hits) {
         let o = h.object;
+        if (!rayVis(o)) continue;                                     // 隐藏的楼板 / 房间地面（或隐藏图层）不参与拾取，射线继续往后找可见对象
         if ((o.material === glassMat && !o.userData.pickGlass) || o === doorHiRef) continue;   // 玻璃（门窗扇除外）与门悬停高亮层不参与拾取
         if (o.userData.walkOnly || o.userData.driveBeam || o.isLine || o.isLineSegments) continue;   // 漫游棱线 / 踢脚线 / 车灯光束只是辅助显示，不挡拾取（否则关着的门 / 车灯按钮永远拾取不到）
         let sel = null;                                                  // 沿父链找通用构件标记 / 家具
@@ -35479,7 +35501,7 @@
       const plane = yBase ? new THREE.Plane(new THREE.Vector3(0, 1, 0), -yBase) : ground0;
       if (!ray.ray.intersectPlane(plane, hit) || hit.distanceTo(camera.position) > 60) return null;
       // 视线先碰到墙体（或飘窗台）时，落点取碰到的位置，而不是穿过墙落到看不见的墙后
-      const wall = ray.intersectObjects([archUp, archFloor], true).find(h => h.object.material !== glassMat && h.object.visible && !h.object.userData.driveBeam);
+      const wall = ray.intersectObjects([archUp, archFloor], true).find(h => rayVis(h.object) && h.object.material !== glassMat && !h.object.userData.driveBeam);
       if (wall && wall.distance < hit.distanceTo(camera.position) - .01) hit.set(wall.point.x, 0, wall.point.z);
       const px = v => new THREE.Vector2(v.x * r.width / 2, v.y * r.height / 2), a = px(hit.clone().project(camera));
       const s = Math.max(a.distanceTo(px(hit.clone().add(new THREE.Vector3(1, 0, 0)).project(camera))),
@@ -35800,7 +35822,7 @@
           if (t && String(t.id) === String(sel.id) && (t.kind === sel.kind || (lampKind && t.kind === ex.type))) out.push(o);
         });
       }
-      return out;
+      return out.filter(rayVis);   // 隐藏楼板 / 地面不画选中框、不参与 3D 拖动
     }
     let hiHelpers = [], hiKey = '';
     function hiClear() {
@@ -36980,7 +37002,7 @@
       ray.setFromCamera(ptr, camera);
       let hit = null;                                            // 漫游辅助线 / 玻璃 / 高亮层不挡子弹
       for (const h of ray.intersectObjects([archUp, archFloor, furnG], true)) {
-        if (h.object.material === glassMat || h.object === doorHiRef || h.object.userData.walkOnly || h.object.userData.driveBeam || h.object.isLine || h.object.isLineSegments) continue;
+        if (!rayVis(h.object) || h.object.material === glassMat || h.object === doorHiRef || h.object.userData.walkOnly || h.object.userData.driveBeam || h.object.isLine || h.object.isLineSegments) continue;
         hit = h; break;
       }
       const from = camera.position.clone().add(new THREE.Vector3(.12, -.09, 0).applyQuaternion(camera.quaternion));   // 枪口在视点右下
@@ -38100,6 +38122,7 @@
       const b = document.querySelector('#toggles3d [data-t="slabs"]');
       if (b) b.classList.toggle('on', v);
       ui.layers.slab = v;                                       // 与图层设置保持一致（随方案保存）
+      selKey = ''; if (inited && active) updateSel();           // 隐藏楼板时同步清掉已选楼板的橙色包围盒，重新显示后恢复
     }
 
     function projectMM(x, y, h = .9) {                             // 户型 mm 平面点 → 视口像素（3D 旋转 gizmo 叠加层定位用）
