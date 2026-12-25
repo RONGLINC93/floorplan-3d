@@ -1016,6 +1016,30 @@
       text-decoration: underline
     }
 
+    /* 状态栏版本号旁的更新提示徽标：服务端每日检查发现新版本时显示，点击进设置「更新」页 */
+    #updBadge {
+      margin-left: 6px;
+      padding: 1px 7px;
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.5;
+      vertical-align: 1px;
+      cursor: pointer
+    }
+
+    #updBadge:hover {
+      background: var(--accent);
+      color: #fff
+    }
+
+    #updBadge[hidden] {
+      display: none
+    }
+
     #tip {
       overflow: hidden;
       text-overflow: ellipsis
@@ -5997,7 +6021,7 @@
       <span id="hover" class="only2d"></span>
       <span class="spacer"></span>
       <span id="tip"></span>
-      <span class="copy"><b data-en="Floor Plan Designer">户型装修设计</b> v<span id="appVer"></span> · © 2026 RONGLINC93 · <a
+      <span class="copy"><b data-en="Floor Plan Designer">户型装修设计</b> v<span id="appVer"></span><button type="button" id="updBadge" hidden></button> · © 2026 RONGLINC93 · <a
           href="https://github.com/RONGLINC93/floorplan-3d" target="_blank" rel="noopener" data-en="GitHub">GitHub
           仓库</a></span>
     </footer>
@@ -6057,6 +6081,7 @@
       document.querySelectorAll('[data-en-title]').forEach(el => { el.dataset.zhTitle ??= el.title; el.title = tr(el.dataset.zhTitle, el.dataset.enTitle); });
       document.querySelectorAll('[data-en-placeholder]').forEach(el => { el.dataset.zhPh ??= el.placeholder; el.placeholder = tr(el.dataset.zhPh, el.dataset.enPlaceholder); });
       document.querySelectorAll('#langSel [data-lang]').forEach(b => { const on = b.dataset.lang === LANG; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      renderUpdBadge();
     }
 
     /* 当前方案名：显示在浏览器标签页标题和页头标题后面（保存 / 打开 / 导入 / 新建时同步） */
@@ -22995,7 +23020,7 @@
       ['setUpdCheckBtn', '检查更新', 'Check for updates'],
       ['setUpdDoLbl', '下载 FPK 安装包', 'Download FPK package'],
       ['setUpdDoBtn', '更新', 'Update'],
-      ['setUpdHint', '检查 GitHub Releases 最新稳定版；发现新版本后点「更新」会自动下载与 NAS 架构匹配的 .fpk 安装包，下载完成后在 fnOS 应用中心 → 手动安装 即可升级，已有方案数据不受影响。', 'Checks the latest stable GitHub Release. When an update is found, “Update” downloads the .fpk matching your NAS architecture; then install it via fnOS App Center → Manual Install. Existing plans are kept.'],
+      ['setUpdHint', '服务端每日自动检查 GitHub Releases 最新稳定版，发现新版本会在底部状态栏版本号旁提示；也可点「检查更新」立即查询。点「更新」会自动下载与 NAS 架构匹配的 .fpk 安装包，下载完成后在 fnOS 应用中心 → 手动安装 即可升级，已有方案数据不受影响。', 'The server checks the latest stable GitHub Release daily and shows a hint next to the version number in the status bar; you can also click “Check for updates” anytime. “Update” downloads the .fpk matching your NAS architecture; then install it via fnOS App Center → Manual Install. Existing plans are kept.'],
       ['setUpdNote', '更新来源：https://github.com/RONGLINC93/floorplan-3d/releases', 'Update source: https://github.com/RONGLINC93/floorplan-3d/releases']
     ];
     /* ======================= 设置「更新」：GitHub Releases 检查与 FPK 下载 ======================= */
@@ -23025,7 +23050,17 @@
       };
     }
     function setUpdMsg(zh, en, link = false) { updMsg = { zh, en, link }; renderUpdUI(); }
+    function renderUpdBadge() {
+      const b = $('#updBadge'); if (!b) return;
+      const hasNew = !!(updInfo && updNewer(updInfo.version, APP_VER) && updInfo.assets?.[updArch]);
+      b.hidden = !hasNew;
+      if (hasNew) {
+        b.textContent = tr('● 有新版本 v' + updInfo.version, '● Update v' + updInfo.version);
+        b.title = tr('服务器检测到新版本，点击查看并下载安装包', 'A new version is available — click to open update options');
+      }
+    }
     function renderUpdUI() {
+      renderUpdBadge();
       const mask = $('#setMask'); if (!mask) return;
       const q = s => mask.querySelector(s);
       const asset = updInfo?.assets?.[updArch];
@@ -23081,11 +23116,34 @@
       setUpdMsg('已开始下载安装包，完成后在 fnOS 应用中心 → 手动安装 更新', 'Download started — then install it in fnOS App Center → Manual Install', true);
       toast(tr('已开始下载更新包', 'Update download started'));
     }
-    async function loadServerArch() {
+    function applyServerUpdate(u) {
+      if (!u || !u.latest) return;
+      const toAsset = a => a && typeof a.url === 'string' && a.url.startsWith(UPD_DL_PREFIX)
+        ? { name: a.name || '', browser_download_url: a.url } : undefined;
+      const ver = String(u.latest).replace(/^v/i, '');
+      updInfo = {
+        version: ver, tag: 'v' + ver, htmlUrl: UPD_PAGE,
+        assets: { x86: toAsset(u.assets?.x86), arm: toAsset(u.assets?.arm) }
+      };
+      if (updNewer(ver, APP_VER)) {
+        const ok = !!updInfo.assets[updArch];
+        setUpdMsg(ok
+          ? `服务器检测到新版本 v${ver}，可点击「更新」下载安装包`
+          : `服务器检测到新版本 v${ver}，但暂无 ${updArch.toUpperCase()} 架构的 FPK 安装包`,
+          ok
+            ? `Server found v${ver} — click “Update” to download the installer`
+            : `Server found v${ver}, but no FPK package for ${updArch.toUpperCase()}`, true);
+      } else {
+        setUpdMsg(`当前已是最新版本 v${APP_VER}（服务端每日自动检查）`, `Up to date (v${APP_VER}) — checked daily by the server`, true);
+      }
+    }
+    async function loadServerInfo() {
       try {
         const r = await fetch('/api/info'); if (!r.ok) return;
         const d = await r.json();
-        if (d && (d.arch === 'arm' || d.arch === 'x86')) { updArch = d.arch; renderUpdUI(); }
+        if (d && (d.arch === 'arm' || d.arch === 'x86')) updArch = d.arch;
+        if (d?.update) applyServerUpdate(d.update);
+        renderUpdUI();
       } catch (e) { /* 服务器不可达：沿用默认 x86 */ }
     }
     function settingsMask() {
@@ -23508,8 +23566,9 @@
       (mask.querySelector('.set-pane:not([hidden]) input, .set-pane:not([hidden]) select') || mask.querySelector('#setTabs .btn.on'))?.focus();
     }
     $('#settingsBtn').onclick = openSettings;
+    $('#updBadge').onclick = () => { openSettings(); setSetTab('update'); };
     loadSettingsFromServer();                                    // 打开页面即从服务器同步设置
-    loadServerArch();                                            // 从服务器读取 NAS 架构，自动匹配 FPK 安装包
+    loadServerInfo();                                            // 读取 NAS 架构与服务端每日检查的更新结果
 
     /* 方案弹窗骨架：标题 + 副标题 + 可选名称输入行 + 方案列表 + 底部按钮；mode: 'save' | 'open' */
     function cloudMask(mode) {

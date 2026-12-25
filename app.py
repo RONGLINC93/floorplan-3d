@@ -3,7 +3,7 @@
 # 启动：python app.py [--port 8765] [--data-dir plans]
 #       飞牛 fnOS 原生应用由 cmd/main 传入 --port 与 --data-dir（应用数据目录）
 """Floor-plan app: stdlib-only server hosting the web UI and plan storage API."""
-import argparse, gzip, hashlib, json, platform, socket, sys, threading, time, webbrowser
+import argparse, gzip, hashlib, json, platform, re, socket, sys, threading, time, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -62,6 +62,77 @@ def _plan_lock(path: Path) -> threading.Lock:
         if lk is None:
             lk = _PLAN_LOCKS[path] = threading.Lock()
         return lk
+
+
+# 服务端每日定时检查 GitHub Releases：结果缓存在内存，供前端状态栏版本号提示与「更新」页使用
+UPDATE_API = "https://api.github.com/repos/RONGLINC93/floorplan-3d/releases/latest"
+UPDATE_DL_PREFIX = "https://github.com/RONGLINC93/floorplan-3d/releases/download/"
+UPDATE_INTERVAL = 24 * 3600          # 成功检查后每 24 小时复查一次
+UPDATE_RETRY = 3600                  # 网络失败时 1 小时后重试
+_UPDATE_LOCK = threading.Lock()
+_UPDATE_STATE = {"checkedAt": 0, "latest": "", "available": False, "assets": {}, "error": ""}
+
+
+def app_version() -> str:
+    """从 manifest / index.html 读取当前版本号，避免与页面 APP_VER 脱节。"""
+    for path, pat in ((BASE / "manifest", r"(?m)^version=([^\s]+)"),
+                      (WWW / "index.html", r"const APP_VER\s*=\s*'([^']+)'")):
+        try:
+            m = re.search(pat, path.read_text(encoding="utf-8"))
+            if m:
+                return m.group(1).strip().lstrip("vV")
+        except OSError:
+            pass
+    return ""
+
+
+def _ver_tuple(s: str):
+    return tuple(int(x) for x in re.findall(r"\d+", s or ""))
+
+
+def _update_check_once():
+    """请求最新 Release 并缓存版本号与 FPK 下载地址；异常静默，交给下一轮重试。"""
+    ver = app_version()
+    if not ver:
+        return
+    try:
+        req = urllib.request.Request(UPDATE_API, headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "floorplan3d-update-checker/" + ver,
+        })
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read(200000).decode("utf-8"))
+        tag = str(data.get("tag_name") or "")
+        latest = tag.lstrip("vV")
+        assets = {}
+        for a in data.get("assets") or []:
+            name = str(a.get("name") or "")
+            url = str(a.get("browser_download_url") or "")
+            m = re.search(r"-fnos-(x86|arm)\.fpk$", name, re.I)
+            if m and url.startswith(UPDATE_DL_PREFIX):
+                assets[m.group(1).lower()] = {"name": name, "url": url}
+        with _UPDATE_LOCK:
+            _UPDATE_STATE.update({
+                "checkedAt": time.time(), "latest": latest,
+                "available": bool(latest) and _ver_tuple(latest) > _ver_tuple(ver),
+                "assets": assets, "error": "",
+            })
+    except Exception as e:
+        with _UPDATE_LOCK:
+            _UPDATE_STATE["checkedAt"] = time.time()
+            _UPDATE_STATE["error"] = str(e)[:200]
+
+
+def _update_loop():
+    while True:
+        _update_check_once()
+        with _UPDATE_LOCK:
+            delay = UPDATE_RETRY if _UPDATE_STATE.get("error") else UPDATE_INTERVAL
+        time.sleep(delay)
+
+
+def start_update_checker():
+    threading.Thread(target=_update_loop, name="update-checker", daemon=True).start()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -128,10 +199,20 @@ class Handler(BaseHTTPRequestHandler):
         if self._static(path):
             return
         if path == "/api/info":
-            # 供前端更新检查自动匹配 fnOS 安装包架构（x86 / ARM）
+            # 供前端自动匹配 fnOS 安装包架构（x86 / ARM）并读取每日定时检查的更新结果
             machine = platform.machine().lower()
             arch = "arm" if machine.startswith(("aarch64", "arm")) else "x86"
-            self._reply(200, {"arch": arch, "machine": machine})
+            with _UPDATE_LOCK:
+                u = dict(_UPDATE_STATE)
+            self._reply(200, {
+                "arch": arch, "machine": machine,
+                "update": {
+                    "available": u["available"],
+                    "latest": u["latest"],
+                    "checkedAt": u["checkedAt"],
+                    "assets": u["assets"],
+                },
+            })
             return
         if path == "/api/settings":
             try:
@@ -348,6 +429,7 @@ def main():
     args = ap.parse_args()
     global DATA_DIR
     DATA_DIR = Path(args.data_dir)
+    start_update_checker()
     if not args.no_browser:
         threading.Thread(target=lambda: (time.sleep(1.2), webbrowser.open(
             "http://localhost:%d/" % args.port)), daemon=True).start()
