@@ -1164,7 +1164,7 @@
       border-bottom: 1px dashed var(--line)
     }
 
-    .face-mat-row > span {
+    .face-mat-row>span {
       font-weight: 600;
       color: var(--ink);
       min-width: 0;
@@ -2348,7 +2348,7 @@
     }
 
     .set-grid label.full,
-    .set-grid > .form.full {
+    .set-grid>.form.full {
       grid-column: 1 / -1
     }
 
@@ -2540,11 +2540,47 @@
     .upd-status a {
       color: var(--accent);
       text-decoration: none;
-      margin-left: 6px
+      margin-left: 10px
     }
 
     .upd-status a:hover {
       text-decoration: underline
+    }
+
+    /* 设置「更新」排版：说明文字与行标签 / 卡片内容左边缘齐平，行距与分组统一 */
+    .set-pane[data-settab="update"] .set-hint {
+      margin: 8px 0 8px;
+      padding: 0 11px
+    }
+
+    .set-pane[data-settab="update"] .set-hint.upd-status {
+      margin-bottom: 14px
+    }
+
+    .set-pane[data-settab="update"] .about-card {
+      margin-bottom: 8px
+    }
+
+    .set-pane[data-settab="update"] .about-note {
+      margin-top: 8px;
+      padding-left: 8px
+    }
+
+    .set-pane[data-settab="update"] .upd-ver-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px
+    }
+
+    .upd-ver {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px
+    }
+
+    .upd-ver>span {
+      color: var(--muted)
     }
 
     #setDemo {
@@ -4640,20 +4676,37 @@
           <details class="menu">
             <summary class="btn" data-en="File ▾"><i data-lucide="folder"></i>文件 ▾</summary>
             <div class="menu-pop">
-              <button class="btn" id="newPlan" title="清空当前布置，新建空白方案（可撤销）" data-en-title="Clear the current layout and start a blank plan (undoable)" data-en="New empty plan">新建空方案</button>
-              <button class="btn" id="openPlan" title="打开服务器上已保存的方案" data-en-title="Open a plan saved on the server" data-en="Open plan…">打开方案…</button>
-              <button class="btn" id="cloudSave" title="保存到服务器；点击已有方案可覆盖" data-en-title="Save to the server; click an existing plan to overwrite" data-en="Save plan">保存方案</button>
-              <button class="btn" id="closePlan" title="回到空白画板；未保存的修改会丢失" data-en-title="Return to a blank canvas; unsaved changes are lost" data-en="Close plan">关闭方案</button>
+              <button class="btn" id="newPlan" title="清空当前布置，新建空白方案（可撤销）"
+                data-en-title="Clear the current layout and start a blank plan (undoable)"
+                data-en="New empty plan">新建空方案</button>
+              <button class="btn" id="openPlan" title="打开服务器上已保存的方案" data-en-title="Open a plan saved on the server"
+                data-en="Open plan…">打开方案…</button>
+              <button class="btn" id="cloudSave" title="保存到服务器；点击已有方案可覆盖"
+                data-en-title="Save to the server; click an existing plan to overwrite"
+                data-en="Save plan">保存方案</button>
+              <button class="btn" id="closePlan" title="回到空白画板；未保存的修改会丢失"
+                data-en-title="Return to a blank canvas; unsaved changes are lost" data-en="Close plan">关闭方案</button>
               <div class="sep"></div>
-              <button class="btn" id="importJson" title="从本地 JSON 文件导入方案（覆盖当前方案）" data-en-title="Import a plan from a local JSON file (overwrites the current plan)" data-en="Import plan">导入方案</button>
-              <button class="btn" id="exportJson" title="把当前方案导出为 JSON 文件" data-en-title="Export the current plan as a JSON file" data-en="Export plan JSON">导出方案 JSON</button>
-              <button class="btn" id="exportPng" title="导出当前视图图片（2D 图纸或 3D 场景）" data-en-title="Export the current view as an image (2D plan or 3D scene)" data-en="Export image">导出图片</button>
+              <button class="btn" id="importJson" title="从本地 JSON 文件导入方案（覆盖当前方案）"
+                data-en-title="Import a plan from a local JSON file (overwrites the current plan)"
+                data-en="Import plan">导入方案</button>
+              <button class="btn" id="exportJson" title="把当前方案导出为 JSON 文件"
+                data-en-title="Export the current plan as a JSON file" data-en="Export plan JSON">导出方案 JSON</button>
+              <button class="btn" id="exportPng" title="导出当前视图图片（2D 图纸或 3D 场景）"
+                data-en-title="Export the current view as an image (2D plan or 3D scene)"
+                data-en="Export image">导出图片</button>
               <div class="sep"></div>
-              <button class="btn" id="printCurrent" title="只打印当前楼层一页（2D 图纸或 3D 当前层）" data-en-title="Print only the current floor on one page" data-en="Print Current Floor">打印当前楼层</button>
-              <button class="btn" id="printPlan" title="打印当前视图的全部楼层（3D 含全楼层总览）" data-en-title="Print all floors in the current view (3D includes the all-floors overview)" data-en="Print All Floors">打印所有楼层</button>
-              <button class="btn" id="printAllDrawings" title="一次打印 2D 全部楼层 + 3D 全楼层总览与各层" data-en-title="Print all 2D floors plus the 3D all-floors overview and every floor" data-en="Print All Drawings">打印全部图纸</button>
+              <button class="btn" id="printCurrent" title="只打印当前楼层一页（2D 图纸或 3D 当前层）"
+                data-en-title="Print only the current floor on one page" data-en="Print Current Floor">打印当前楼层</button>
+              <button class="btn" id="printPlan" title="打印当前视图的全部楼层（3D 含全楼层总览）"
+                data-en-title="Print all floors in the current view (3D includes the all-floors overview)"
+                data-en="Print All Floors">打印所有楼层</button>
+              <button class="btn" id="printAllDrawings" title="一次打印 2D 全部楼层 + 3D 全楼层总览与各层"
+                data-en-title="Print all 2D floors plus the 3D all-floors overview and every floor"
+                data-en="Print All Drawings">打印全部图纸</button>
               <div class="sep"></div>
-              <button class="btn danger" id="reset" title="恢复为默认设计方案（可撤销）" data-en-title="Restore the default design (undoable)" data-en="Reset to default">重置为默认方案</button>
+              <button class="btn danger" id="reset" title="恢复为默认设计方案（可撤销）"
+                data-en-title="Restore the default design (undoable)" data-en="Reset to default">重置为默认方案</button>
             </div>
           </details>
           <button class="btn" id="quickSave" title="保存方案 (Ctrl+S)" data-en="Save"><i data-lucide="save"></i>保存</button>
@@ -4802,8 +4855,9 @@
               title="旋转：点选对象后显示交叉双环，按住左键拖水平环转向 / 竖直环俯仰（对象支持时才显示）；Ctrl+点选可多选，点空白处取消 / 换选"
               data-en-title="Rotate: selected objects show crossed rings — hover to highlight, drag the horizontal ring to turn or the vertical ring to tilt (when supported); click empty space for a new base point, or type an angle below"
               data-en="Rotate"><i data-lucide="rotate-cw"></i>旋转</button>
-            <button class="btn chip" data-dt="paint" title="材质刷：在绘制属性窗口选地面 / 墙体 / 柱面材质，3D 中点哪面刷哪面、可逐面连刷；2D 中点房间 / 墙 / 柱刷整体；也可先用「选择」点样板取材质"
-            data-en-title="Material brush: pick a floor / wall / column material in Drawing settings, then click each face in 3D to paint one by one (2D paints the whole object); or select a sample object first"
+            <button class="btn chip" data-dt="paint"
+              title="材质刷：在绘制属性窗口选地面 / 墙体 / 柱面材质，3D 中点哪面刷哪面、可逐面连刷；2D 中点房间 / 墙 / 柱刷整体；也可先用「选择」点样板取材质"
+              data-en-title="Material brush: pick a floor / wall / column material in Drawing settings, then click each face in 3D to paint one by one (2D paints the whole object); or select a sample object first"
               data-en="Paint"><i data-lucide="paint-bucket"></i>材质刷</button>
           </div>
           <div class="dtg">
@@ -4820,7 +4874,8 @@
             <button class="btn chip" data-dt="north" title="指南针：点击放置或移动位置，朝向角度可在右侧改"
               data-en-title="Compass: click to place or move; angle editable in the panel" data-en="Compass"><i
                 data-lucide="compass"></i>指南针</button>
-            <button class="btn chip" data-dt="sheetInfo" title="图纸信息表：点击图纸放置或移动；图纸名称 / 图号 / 页码按当前楼层自动生成且只读，其余信息自动填入或双击修改，跨所有楼层显示"
+            <button class="btn chip" data-dt="sheetInfo"
+              title="图纸信息表：点击图纸放置或移动；图纸名称 / 图号 / 页码按当前楼层自动生成且只读，其余信息自动填入或双击修改，跨所有楼层显示"
               data-en-title="Title block: click to place or move; drawing title, no. and sheet no. are auto-generated from the active floor (read-only), other fields auto-filled or double-click to edit, shown on every floor"
               data-en="Title block"><i data-lucide="file-text"></i>图纸信息表</button>
             <button class="btn chip" data-dt="axisOrigin"
@@ -5547,31 +5602,38 @@
             <button class="btn chip" data-dt="facLaneLight" title="车道信号灯：点击放置；3D 点击灯杆切红/绿（漫游按 E），右侧可改杆径 / 杆高 / 信号 / 朝向"
               data-en-title="Lane signal light: click to place; click the pole in 3D to toggle red / green (E in walk); edit pole / height / signal / angle in the panel"
               data-en="Lane signal light"><i data-lucide="traffic-cone"></i>车道信号灯</button>
-            <button class="btn chip" data-dt="signbd" title="门头广告牌：沿店面外墙点起点、终点；灯箱 / 铝塑板 / 霓虹字 / 喷绘灯布四种样式，可改招牌文字、配色、照明与正面朝向，默认厚度 120、高 800、标高 2800"
+            <button class="btn chip" data-dt="signbd"
+              title="门头广告牌：沿店面外墙点起点、终点；灯箱 / 铝塑板 / 霓虹字 / 喷绘灯布四种样式，可改招牌文字、配色、照明与正面朝向，默认厚度 120、高 800、标高 2800"
               data-en-title="Fascia signboard: click start and end along the shopfront wall; lightbox / aluminum panel / neon lettering / fabric banner styles, editable text, colours, lighting and front side; 120 thick × 800 high at 2800 by default"
               data-en="Fascia signboard"><i data-lucide="gallery-horizontal"></i>门头广告牌</button>
-            <button class="btn chip" data-dt="facAdLightbox" title="广告灯箱：点击放置；落地 / 立柱 / 壁挂三种样式，双面发光画面，可改广告文字、字体、字号、配色、照明与朝向，3D 先选中再点已选中开 / 关灯（漫游按 E）"
+            <button class="btn chip" data-dt="facAdLightbox"
+              title="广告灯箱：点击放置；落地 / 立柱 / 壁挂三种样式，双面发光画面，可改广告文字、字体、字号、配色、照明与朝向，3D 先选中再点已选中开 / 关灯（漫游按 E）"
               data-en-title="Advertising lightbox: click to place; freestanding / pole / wall-mounted styles with double-sided illuminated ad face; edit text, colours, lighting and angle; click in 3D (E in walk) to toggle light"
               data-en="Advertising lightbox"><i data-lucide="lightbulb"></i>广告灯箱</button>
             <button class="btn chip" data-dt="barrier" title="路障：点击放置；右侧可切换交通锥 / 水马 / 铁马 / 石墩，改尺寸与朝向"
               data-en-title="Barrier: click to place; switch between traffic cone / water-filled barrier / steel horse / concrete block in the panel"
               data-en="Barrier"><i data-lucide="cone"></i>路障</button>
-            <button class="btn chip" data-dt="facCheval" title="拒马：点击放置；黄黑警示钢管拒马（梯形端架 + 三角斜撑 + 万向脚轮），3D 挡人挡车，右侧可改长 / 宽 / 高 / 朝向"
+            <button class="btn chip" data-dt="facCheval"
+              title="拒马：点击放置；黄黑警示钢管拒马（梯形端架 + 三角斜撑 + 万向脚轮），3D 挡人挡车，右侧可改长 / 宽 / 高 / 朝向"
               data-en-title="Cheval de frise: click to place; yellow-and-black tubular steel barrier with triangular bracing and caster wheels, blocks walking and vehicles in 3D; edit length / width / height / angle in the panel"
               data-en="Cheval de frise"><i data-lucide="shield"></i>拒马</button>
             <button class="btn chip" data-dt="facChevalRow" title="拒马排：点起点、终点，按单座长度与间距沿连线自动排布整排拒马；默认直角，按住 Shift 自由角度"
               data-en-title="Cheval row: click start and end to place a row of cheval de frise at the given length and gap; orthogonal by default, hold Shift for free angle"
               data-en="Cheval row"><i data-lucide="fence"></i>拒马排</button>
-            <button class="btn chip" data-dt="facBarrierWall" title="施工围挡/水马墙：点击放置；可切彩钢围挡与注水水马墙，固定式 3D 挡人挡车、不可推开，右侧可改长 / 高 / 厚 / 朝向"
+            <button class="btn chip" data-dt="facBarrierWall"
+              title="施工围挡/水马墙：点击放置；可切彩钢围挡与注水水马墙，固定式 3D 挡人挡车、不可推开，右侧可改长 / 高 / 厚 / 朝向"
               data-en-title="Construction / water barrier: click to place; switch steel hoarding or water-filled wall; fixed 3D barrier that blocks people and vehicles, cannot be swung aside; edit size / angle"
               data-en="Construction / water barrier"><i data-lucide="hard-hat"></i>施工围挡/水马墙</button>
-            <button class="btn chip" data-dt="facImpactBlock" title="防冲撞隔离墩：点击放置；新泽西混凝土墩或注水塑料墩，带黄黑反光带与连接销，固定式 3D 挡人挡车、不可推开"
+            <button class="btn chip" data-dt="facImpactBlock"
+              title="防冲撞隔离墩：点击放置；新泽西混凝土墩或注水塑料墩，带黄黑反光带与连接销，固定式 3D 挡人挡车、不可推开"
               data-en-title="Crash barrier block: click to place; concrete Jersey or water-filled block with reflective bands; fixed 3D barrier that blocks people and vehicles, cannot be swung aside"
               data-en="Crash barrier block"><i data-lucide="triangle-alert"></i>防冲撞隔离墩</button>
-            <button class="btn chip" data-dt="facCordonTape" title="临时警戒带：点击放置；双立柱 + 黄黑 / 红白警戒带，固定式 3D 挡人挡车、不可推开，右侧可改跨度 / 高度 / 涂装"
+            <button class="btn chip" data-dt="facCordonTape"
+              title="临时警戒带：点击放置；双立柱 + 黄黑 / 红白警戒带，固定式 3D 挡人挡车、不可推开，右侧可改跨度 / 高度 / 涂装"
               data-en-title="Caution tape: click to place; two stanchions with yellow-black / red-white tape; fixed 3D barrier that blocks people and vehicles, cannot be swung aside"
               data-en="Caution tape"><i data-lucide="triangle"></i>临时警戒带</button>
-            <button class="btn chip" data-dt="facRiotFence" title="可移动防暴护栏：点击放置；钢管框 + 密排竖栅 + 桥式支脚 + 端部挂钩与套环，可串联，固定式 3D 挡人挡车、不可推开"
+            <button class="btn chip" data-dt="facRiotFence"
+              title="可移动防暴护栏：点击放置；钢管框 + 密排竖栅 + 桥式支脚 + 端部挂钩与套环，可串联，固定式 3D 挡人挡车、不可推开"
               data-en-title="Mobile riot fence: click to place; tubular frame with vertical pickets, bridge feet and hook-and-loop end connectors; fixed 3D barrier that blocks people and vehicles, cannot be swung aside"
               data-en="Mobile riot fence"><i data-lucide="shield"></i>可移动防暴护栏</button>
             <button class="btn chip" data-dt="flag" title="旗杆：点击放置（默认杆径 120、高 6000），3D 为锥形杆 + 顶球 + 旗面，可拖动"
@@ -5852,13 +5914,16 @@
             <button class="btn chip" data-dt="carport" title="电动车棚：两次点击对角点；默认 5000×3000、檐高 2500、柱径 100，3D 为钢柱 + 轻钢平顶"
               data-en-title="Bike shed: click two opposite corners; 5000×3000, eave 2500, posts 100 by default; steel posts + flat roof in 3D"
               data-en="Bike shed"><i data-lucide="warehouse"></i>电动车棚</button>
-            <button class="btn chip" data-dt="facFireOperation" title="消防登高操作面：点击放置；黄斜线禁占网格或红框标注，2D / 3D 贴地标线不挡人挡车，右侧可改长 / 进深 / 朝向"
+            <button class="btn chip" data-dt="facFireOperation"
+              title="消防登高操作面：点击放置；黄斜线禁占网格或红框标注，2D / 3D 贴地标线不挡人挡车，右侧可改长 / 进深 / 朝向"
               data-en-title="Fire apparatus operating area: click to place; yellow hatched no-occupy grid or red border, flat ground marking in 2D / 3D; edit length / depth / angle"
               data-en="Fire operation area"><i data-lucide="flame"></i>消防登高操作面</button>
-            <button class="btn chip" data-dt="facAccessRamp" title="无障碍坡道：点击放置；直线或折返坡道，带两侧扶手与盲道警示条，3D 为可步行斜坡，右侧可改宽 / 长 / 抬升高度"
+            <button class="btn chip" data-dt="facAccessRamp"
+              title="无障碍坡道：点击放置；直线或折返坡道，带两侧扶手与盲道警示条，3D 为可步行斜坡，右侧可改宽 / 长 / 抬升高度"
               data-en-title="Accessible ramp: click to place; straight or switchback with handrails and tactile strips; walkable slope in 3D; edit width / run / rise"
               data-en="Accessible ramp"><i data-lucide="accessibility"></i>无障碍坡道</button>
-            <button class="btn chip" data-dt="facEVCanopy" title="非机动车充电棚：点击放置；光伏 / 彩钢单坡顶棚 + 充电插座立柱 + 棚下照明 + 标识牌，3D 仅立柱挡路，右侧可改长 / 进深 / 净高"
+            <button class="btn chip" data-dt="facEVCanopy"
+              title="非机动车充电棚：点击放置；光伏 / 彩钢单坡顶棚 + 充电插座立柱 + 棚下照明 + 标识牌，3D 仅立柱挡路，右侧可改长 / 进深 / 净高"
               data-en-title="E-bike charging canopy: click to place; solar or color-steel mono-pitch roof, charging pedestals, under-roof lights and sign; only posts collide; edit size"
               data-en="E-bike charging canopy"><i data-lucide="battery-charging"></i>非机动车充电棚</button>
             <button class="btn chip" data-dt="fence" title="围墙：第一次点起点，第二次点终点；默认 200 厚 × 1800 高，带压顶与立柱，长度 / 厚 / 高可改"
@@ -6021,8 +6086,9 @@
       <span id="hover" class="only2d"></span>
       <span class="spacer"></span>
       <span id="tip"></span>
-      <span class="copy"><b data-en="Floor Plan Designer">户型装修设计</b> v<span id="appVer"></span><button type="button" id="updBadge" hidden></button> · © 2026 RONGLINC93 · <a
-          href="https://github.com/RONGLINC93/floorplan-3d" target="_blank" rel="noopener" data-en="GitHub">GitHub
+      <span class="copy"><b data-en="Floor Plan Designer">户型装修设计</b> v<span id="appVer"></span><button type="button"
+          id="updBadge" hidden></button> · © 2026 RONGLINC93 · <a href="https://github.com/RONGLINC93/floorplan-3d"
+          target="_blank" rel="noopener" data-en="GitHub">GitHub
           仓库</a></span>
     </footer>
   </div>
@@ -6333,8 +6399,10 @@
       ['sheetNo', '页码', 'Sheet no.'], ['remark', '备注', 'Remarks']
     ];
     const SHEET_LOCKED = new Set(['title', 'drawingNo', 'sheetNo']);   // 图纸名称 / 图号 / 页码由当前楼层自动生成，只读不可改
-    const SHEET_DEF_FIELDS = () => ({ project: '', title: '', drawingNo: '', designer: '', checker: '', reviewer: '', approver: '',
-      scale: '1:100', date: new Date().toISOString().slice(0, 10), revision: 'A', stage: tr('施工图', 'Construction'), unit: 'mm', sheetNo: '', remark: '' });
+    const SHEET_DEF_FIELDS = () => ({
+      project: '', title: '', drawingNo: '', designer: '', checker: '', reviewer: '', approver: '',
+      scale: '1:100', date: new Date().toISOString().slice(0, 10), revision: 'A', stage: tr('施工图', 'Construction'), unit: 'mm', sheetNo: '', remark: ''
+    });
     /* 图纸信息表自动字段：从方案名 / 当前楼层 / 视图比例 / 日期自动填入；未手改的字段随上下文实时同步 */
     function autoSheetFields() {
       const fs = state?.floors || [], idx = fs.findIndex(f => f.id === state.activeFloor), no = idx >= 0 ? idx + 1 : 1;
@@ -6366,10 +6434,12 @@
     }
     function makeSheetInfo(x, y) {
       const p = ui.drawPresets?.sheetInfo || SET.drawDef?.sheetInfo || {};   // 绘制属性窗口预设的图签宽 / 深
-      return { x: Math.round(x / 10) * 10, y: Math.round(y / 10) * 10,
+      return {
+        x: Math.round(x / 10) * 10, y: Math.round(y / 10) * 10,
         w: Math.max(2000, Math.min(30000, Math.round(+p.w || 6000))),
         d: Math.max(1200, Math.min(20000, Math.round(+p.d || 3000))),
-        fields: { ...SHEET_DEF_FIELDS(), ...autoSheetFields() }, manual: {} };
+        fields: { ...SHEET_DEF_FIELDS(), ...autoSheetFields() }, manual: {}
+      };
     }
     const SOCKET_STYLES = {
       dual: ['二三插（五孔）', '2+3 pin (5-hole)'], two: ['二插（两孔）', '2 pin'], three: ['三插 10A', '3 pin 10A'],
@@ -10493,13 +10563,13 @@
       facAdLightbox: {
         wl: ['画面宽度', 'Face width'], wmin: 600, wmax: 4000, hl: ['总高度', 'Total height'], hmin: 1200, hmax: 4500, dl: ['灯箱厚度', 'Box depth'], dmin: 120, dmax: 600,
         sels: [['style', '灯箱样式', 'Mount', [['standing', '落地立式', 'Freestanding'], ['pole', '立柱式', 'Pole-mounted'], ['wall', '壁挂式', 'Wall-mounted']]],
-          ['textDir', '文字方向', 'Text direction', [['h', '横向', 'Horizontal'], ['v', '纵向', 'Vertical']]],
-          ['font', '字体', 'Font', AD_FONTS]],
+        ['textDir', '文字方向', 'Text direction', [['h', '横向', 'Horizontal'], ['v', '纵向', 'Vertical']]],
+        ['font', '字体', 'Font', AD_FONTS]],
         nums: [['fontSize', '字号 (mm)', 'Font size (mm)', 60, 2000, 25]],
         texts: [['text', '广告文字', 'Ad text', '广告灯箱', 40]],
         cols: [['color', '画面底色', 'Face colour', '#1f5f99'], ['textColor', '文字颜色', 'Text colour', '#ffffff']],
         chks: [['bold', '文字加粗', 'Bold text'], ['italic', '文字斜体', 'Italic text'],
-          ['on', '灯箱照明开启（3D 选中后再点切换 / 漫游按 E）', 'Backlight on (select then click in 3D / press E in walk)']],
+        ['on', '灯箱照明开启（3D 选中后再点切换 / 漫游按 E）', 'Backlight on (select then click in 3D / press E in walk)']],
         def: { style: 'standing', textDir: 'h', font: 'Microsoft YaHei', fontSize: 1000, bold: true, italic: false, text: '广告灯箱', color: '#1f5f99', textColor: '#ffffff', on: true },
         tip: ['广告灯箱：点击放置，落地立式（配重底座 + 双立柱 + 双面灯箱）、立柱式（圆底座 + 单杆 + 高位灯箱）或壁挂式（按底标高悬挂）；3D 生成金属边框、双面发光广告画面、顶部 LED 灯带与投光灯，画面文字 / 底色 / 字色均可改，文字可选横向或纵向逐字竖排；设计态先选中再点已选中开 / 关灯、预览态点按 / 漫游按 E 直接开 / 关灯并写回方案，2D 俯视同步配色、发光带与旋转文字；宽 / 高 / 厚 / 朝向 / 底标高可改，纳入框选、整组拖动、复制、删除与撤销。', 'Advertising lightbox: click to place; freestanding (weighted base + twin posts), pole-mounted (round base + single pole) or wall-mounted (at base level). 3D builds a metal frame, double-sided illuminated ad faces, LED strips and spotlights, with editable ad text, font, size, face and text colours, and horizontal or vertical (stacked) text direction. In design mode select first, then click again to toggle the light; in preview mode tap or press E in walk to toggle directly, saved to the plan; 2D plan mirrors the colours, glow strips and rotated label. Edit width / height / depth / angle / base level; supports box select, group drag, copy, delete and undo.']
       }
@@ -11294,7 +11364,7 @@
         };
         let o = rail(-D / 2) + rail(D / 2);
         o += ln(-W / 2, -topD / 2, W / 2, -topD / 2, yel, tw * .65)
-           + ln(-W / 2, topD / 2, W / 2, topD / 2, yel, tw * .65);    // 上横管投影
+          + ln(-W / 2, topD / 2, W / 2, topD / 2, yel, tw * .65);    // 上横管投影
         const n = Math.max(2, Math.min(8, Math.round(W / 650))), pitch = W / n;
         for (let i = 0; i < n; i++) {                         // 三角斜撑投影
           const x0 = -W / 2 + i * pitch, x1 = x0 + pitch;
@@ -14329,25 +14399,25 @@
                                                           : e.type === 'facBarrierGate' ? tr('自动道闸机点击放置：3D 点击机箱或闸杆升降（漫游按 E），2D 闸杆落下实线横跨、抬起虚线缩短；右侧可改闸杆长 / 机箱高 / 开合 / 朝向。可与地感线圈、车牌识别、收费机配合组成停车场入口。', 'Barrier gate: click to place; click the box or arm in 3D to raise / lower (E in walk); 2D shows a solid arm when lowered and a dashed short arm when raised. Edit arm length / box height / open state / angle in the panel.')
                                                             : e.type === 'facLaneLight' ? tr('车道信号灯点击放置：3D 点击灯杆切红 / 绿（漫游按 E），2D 俯视两状态点同步；右侧可改杆径 / 杆高 / 信号 / 朝向。', 'Lane signal light: click to place; click the pole in 3D to toggle red / green (E in walk); 2D shows the two states. Edit pole / height / signal / angle in the panel.')
                                                               : e.type === 'facAdLightbox' ? tr('广告灯箱点击放置：落地立式 / 立柱式 / 壁挂式三种样式，双面发光广告画面，右侧可改广告文字、底色、字色、照明与朝向；3D 点击 / 预览态点按 / 漫游按 E 开 / 关灯，2D 同步发光带与旋转文字，改动进撤销历史。', 'Advertising lightbox: click to place; freestanding / pole / wall-mounted styles with double-sided illuminated ad faces; edit text, colours, lighting and angle in the panel; click in 3D / preview or press E in walk to toggle the light, 2D synced, undoable.')
-                                                              : e.type === 'facGuardBooth' ? tr('保安亭点击放置：3D 为带门、窗、屋顶的值守岗亭，2D 俯视画亭体轮廓与门窗；右侧可改宽 / 进深 / 高 / 朝向。', 'Guard booth: click to place; a booth with door, windows and roof in 3D, plan view shows the outline and openings. Edit width / depth / height / angle in the panel.')
-                                                                : e.type === 'facPlateCam' ? tr('车牌识别点击放置：立杆顶部装摄像机并画取景扇形；右侧可改杆径 / 杆高 / 朝向。', 'License plate camera: a pole with a camera head and view cone; edit pole / height / angle in the panel.')
-                                                                  : e.type === 'facLoopDetector' ? tr('地感线圈点击放置：3D 为贴地矩形检测线圈（不挡人），2D 俯视为虚线矩形；右侧可改宽 / 长 / 朝向，用于触发道闸。', 'Loop detector: a ground-level rectangular vehicle sensor (walk-through) in 3D, dashed rectangle in 2D; edit width / depth / angle to trigger the barrier.')
-                                                                    : e.type === 'facPayMachine' ? tr('收费/刷卡机点击放置：3D 为立柱机箱 + 操作屏，2D 俯视为机箱方块；右侧可改机身宽 / 高 / 朝向。', 'Payment machine: a pedestal box with a screen in 3D, box symbol in 2D; edit width / height / angle in the panel.')
-                                                                      : e.type === 'signbd' ? tr('门头广告牌：沿店面外墙点起点、终点，默认直角（自由模式下按住 Shift 临时锁轴）；右侧可切换灯箱 / 铝塑板 / 霓虹发光字 / 喷绘灯布四种样式，编辑招牌文字、文字方向（横向 / 纵向逐字竖排）、面板底色、文字颜色、照明开关与正面朝向；3D 生成金属边框、招牌面、顶部投光灯与墙面支架，2D 俯视同步面板配色、正面发光带与旋转文字；起点不动、拖终点手柄可改长度，底标高 / 厚度 / 招牌高度 / 旋转角均可改，也支持「旋转」工具按指定基点转向。', 'Fascia signboard: click start then end along the shopfront wall (orthogonal by default; hold Shift in free mode to lock the axis). Choose lightbox / aluminum panel / neon lettering / fabric banner, edit sign text, horizontal / vertical (stacked) text direction, panel and text colours, lighting and front side; 3D builds a metal frame, graphic face, top spotlights and wall brackets, while 2D shows the panel colour, front glow strip and rotated label; drag the end handle to change length and edit base level / thickness / height / rotation angle in the panel, or use the Rotate tool for a custom base point.')
-                                                                        : e.type === 'barrier' ? tr('路障点击放置，右侧可切换交通锥 / 水马 / 铁马 / 石墩；2D 按样式画符号，3D 生成对应模型并可设朝向，四种样式在漫游中均可挡人。', 'Barrier: click to place, switch cone / water / steel horse / concrete block in the panel; 2D symbols and 3D models follow the style, all four block walking.')
-                                                                        : e.type === 'solarlamp' ? tr('太阳能路灯白天靠顶部光伏板充电，切入夜景自动开灯并持续耗电，电量耗尽自动熄灭（白天可再充满）；红色指示灯一直闪烁。3D 点灯杆可手动开 / 关，没电时无法开灯。右侧可改当前电量、白天充电速度与夜晚耗电速度，以及杆高 / 杆径 / 悬臂长 / 朝向 / 照亮半径。', 'Solar street lamp charges through the roof panel by day, switches on automatically at night and drains the battery, then switches off when empty (rechargeable next day). The red indicator keeps blinking. Click the pole in 3D to toggle; it cannot be switched on with an empty battery. Edit battery level, day charge / night drain rates, height / pole / arm / angle / light radius in the panel.')
-                                                                          : e.type === 'serverrack' ? tr('服务器机柜点击放置，右侧可选 3U~48U（1U=44.45mm，高度自动换算），宽 / 进深 / 朝向 / 颜色可改；3D 点击柜门开合（漫游按 E），门状态写回方案可撤销。2D 俯视画柜体与门开合弧线，机柜整体挡人。', 'Server rack: click to place, choose 3U–48U in the panel (1U=44.45 mm, height computed automatically); edit width / depth / angle / colour; click the door in 3D to open (E in walk), door state is saved and undoable. 2D plan shows the cabinet and door swing; the rack blocks walking.')
-                                                                            : e.type === 'deskfan' ? tr('台式风扇点击放置：2D 俯视画圆形网罩与旋转三叶扇，机头旁的绿色 / 灰色圆点显示开 / 关；3D 为圆盘底座 + 立柱 + 网罩机头 + 三叶转子，机头顶部有开关按钮，点机头顶部开关按钮开 / 关（漫游按 E），扇叶按风速转动。右侧可改风速 / 网罩直径 / 机头高度 / 朝向 / 开关 / 颜色。', 'Desk fan: click to place; 2D plan shows a round grille, spinning three-blade rotor and a green / grey switch dot; 3D builds a disc base, stem, grille head and rotor with a switch on top of the head. Click the switch on the head to toggle (E in walk); blades spin at the chosen speed. Edit speed / head diameter / height / angle / on-off / colour in the panel.')
-                                                                              : e.type === 'streetlamp' ? tr('路灯点击放置，右侧可切换单臂 / 双臂 / 庭院灯 / 高杆灯；2D 俯视画底座与悬臂灯头（亮灯暖黄、灭灯灰暗），3D 生成锥形灯杆与发光灯头。3D 里点击灯杆可开 / 关，切换到夜景会自动开灯并照亮周围（夜景中仍可手动关）；杆高 / 杆径 / 悬臂长 / 朝向 / 照亮半径均可改。', 'Street lamp: click to place, switch single-arm / double-arm / courtyard / high-mast; 2D plan shows base and glowing head, 3D builds a tapered pole with glowing head. Click the pole in 3D to toggle; switching to night mode automatically turns lamps on and lights the surroundings (can still be switched off manually at night). Edit height / pole / arm / angle / light radius.')
-                                                                                : e.type === 'traflight' ? tr('交通信号灯点击放置，默认每 4 秒自动轮播红 / 绿 / 黄（面板可关）。3D 里点击灯杆可立即切换信号，杆顶灯箱三灯与 2D 俯视状态点同步显示当前信号。杆径 / 杆高 / 朝向 / 当前信号均可在右侧改。', 'Traffic light: click to place; auto-cycles red / green / yellow every 4s (toggle in panel). Click the pole in 3D to cycle the signal immediately; the three-lamp head and the 2D status dots follow. Edit pole / height / angle / signal in the panel.')
-                                                                                  : isTrafficSign(e.type) ? tr('交通标志点击放置：杆顶挂图形牌面，牌面图案按类型绘制（直行 / 左转 / 右转 / 掉头箭头、限速值、停车让行、禁止驶入、注意行人、蓝底指路文字）。2D 俯视画杆点与牌面条带及示意字符。杆高 / 板宽 / 朝向在右侧改，限速标志可改限速值，指路牌可改牌面文字。', 'Traffic sign: click to place; a graphic plate on a pole, the face drawn by type (straight / left / right / U-turn arrows, speed value, stop, no entry, pedestrian warning, blue guide text). 2D shows the pole and the plate band with a glyph. Edit height / width / angle; speed limit value and board text are editable.')
-                                                                                    : e.type === 'tree' ? tr('景观树点击放置，2D 画双层树冠，3D 为树干与球状树冠。', 'Landscape tree with a spherical canopy in 3D.')
-                                                                                      : PARK_EXT[e.type] ? tr(...PARK_EXT[e.type].tip)
-                                                                                        : e.type === 'dpRoute' ? tr('连续画管：点起点后逐点拐弯，双击 / Enter 结束；2D 按管径画折线管路并在转角画接头圆点，3D 生成空心管段并按坡度抬升。右侧可改管径 / 底标高 / 坡度，长度按折线逐段计算并计入工程量表。', 'Pipe run: click the start, then each corner, double-click / Enter to finish; 2D shows the polyline with joint dots, 3D builds hollow segments rising with the slope. Edit diameter / base level / slope; total length is counted in the quantity table.')
-                                                                                          : DP_WALL_TYPES.includes(e.type) || DP_POINT_TYPES.includes(e.type) ? tr('给排水构件：贴墙类自动吸附距墙面 30mm，尺寸 / 底标高可改；雨水斗自动关联最近雨水管，分水器可改支路数。面板下方显示净高（不足 100mm 会提示），工程量表按管径分类统计。', 'Plumbing object: wall-mounted types snap 30 mm off the wall; edit size / base level. Rain inlets link to the nearest downspout, manifolds have editable branch counts. Clearance is shown below (warning under 100 mm), and lengths are counted by diameter in the quantity table.')
-                                                                                            : DP_FIT_TYPES.includes(e.type) ? tr('管件点击墙边放置，强制吸附到距墙面 30mm 处，支管 / 出水口朝墙外：三通带水平支管、90°弯上竖后转横、45°弯斜向上、蓄水弯为 S 弯水封。直径 / 高度在右侧改，拖动时保持贴墙滑动。', 'Fitting: click beside a wall to place — always snaps 30 mm off the wall, branch / outlet facing away: tee has a horizontal branch, 90° turns up then out, 45° angles up diagonally, trap is an S-bend water seal. Edit diameter / height in the panel; dragging keeps it sliding along walls.')
-                                                                                              : e.type === 'drainpipe' ? tr('水管点击墙边放置，强制吸附到距墙面 30mm 处，每隔 1 米一道固定卡扣（卡箍 + 连接臂 + 墙面背板），卡扣始终朝墙。竖向立管默认与所在墙同高。给水 / 排水通用，直径 / 高度 / 底标高 / 俯仰在右侧改，拖动时保持贴墙滑动。', 'Water pipe: click to place — always snaps 30 mm off the nearest wall face, a fixing clamp (ring + arm + wall plate) every 1 m facing the wall. Vertical riser matches the wall height by default. Edit diameter / height / base level / pitch in the panel; dragging keeps it sliding along walls.')
-                                                                                                : tr('雨水管贴墙布置，2D 为圆加十字，3D 为竖向落水管；可拖动整体移动。', 'Downspout: circle in 2D, vertical pipe in 3D.');
+                                                                : e.type === 'facGuardBooth' ? tr('保安亭点击放置：3D 为带门、窗、屋顶的值守岗亭，2D 俯视画亭体轮廓与门窗；右侧可改宽 / 进深 / 高 / 朝向。', 'Guard booth: click to place; a booth with door, windows and roof in 3D, plan view shows the outline and openings. Edit width / depth / height / angle in the panel.')
+                                                                  : e.type === 'facPlateCam' ? tr('车牌识别点击放置：立杆顶部装摄像机并画取景扇形；右侧可改杆径 / 杆高 / 朝向。', 'License plate camera: a pole with a camera head and view cone; edit pole / height / angle in the panel.')
+                                                                    : e.type === 'facLoopDetector' ? tr('地感线圈点击放置：3D 为贴地矩形检测线圈（不挡人），2D 俯视为虚线矩形；右侧可改宽 / 长 / 朝向，用于触发道闸。', 'Loop detector: a ground-level rectangular vehicle sensor (walk-through) in 3D, dashed rectangle in 2D; edit width / depth / angle to trigger the barrier.')
+                                                                      : e.type === 'facPayMachine' ? tr('收费/刷卡机点击放置：3D 为立柱机箱 + 操作屏，2D 俯视为机箱方块；右侧可改机身宽 / 高 / 朝向。', 'Payment machine: a pedestal box with a screen in 3D, box symbol in 2D; edit width / height / angle in the panel.')
+                                                                        : e.type === 'signbd' ? tr('门头广告牌：沿店面外墙点起点、终点，默认直角（自由模式下按住 Shift 临时锁轴）；右侧可切换灯箱 / 铝塑板 / 霓虹发光字 / 喷绘灯布四种样式，编辑招牌文字、文字方向（横向 / 纵向逐字竖排）、面板底色、文字颜色、照明开关与正面朝向；3D 生成金属边框、招牌面、顶部投光灯与墙面支架，2D 俯视同步面板配色、正面发光带与旋转文字；起点不动、拖终点手柄可改长度，底标高 / 厚度 / 招牌高度 / 旋转角均可改，也支持「旋转」工具按指定基点转向。', 'Fascia signboard: click start then end along the shopfront wall (orthogonal by default; hold Shift in free mode to lock the axis). Choose lightbox / aluminum panel / neon lettering / fabric banner, edit sign text, horizontal / vertical (stacked) text direction, panel and text colours, lighting and front side; 3D builds a metal frame, graphic face, top spotlights and wall brackets, while 2D shows the panel colour, front glow strip and rotated label; drag the end handle to change length and edit base level / thickness / height / rotation angle in the panel, or use the Rotate tool for a custom base point.')
+                                                                          : e.type === 'barrier' ? tr('路障点击放置，右侧可切换交通锥 / 水马 / 铁马 / 石墩；2D 按样式画符号，3D 生成对应模型并可设朝向，四种样式在漫游中均可挡人。', 'Barrier: click to place, switch cone / water / steel horse / concrete block in the panel; 2D symbols and 3D models follow the style, all four block walking.')
+                                                                            : e.type === 'solarlamp' ? tr('太阳能路灯白天靠顶部光伏板充电，切入夜景自动开灯并持续耗电，电量耗尽自动熄灭（白天可再充满）；红色指示灯一直闪烁。3D 点灯杆可手动开 / 关，没电时无法开灯。右侧可改当前电量、白天充电速度与夜晚耗电速度，以及杆高 / 杆径 / 悬臂长 / 朝向 / 照亮半径。', 'Solar street lamp charges through the roof panel by day, switches on automatically at night and drains the battery, then switches off when empty (rechargeable next day). The red indicator keeps blinking. Click the pole in 3D to toggle; it cannot be switched on with an empty battery. Edit battery level, day charge / night drain rates, height / pole / arm / angle / light radius in the panel.')
+                                                                              : e.type === 'serverrack' ? tr('服务器机柜点击放置，右侧可选 3U~48U（1U=44.45mm，高度自动换算），宽 / 进深 / 朝向 / 颜色可改；3D 点击柜门开合（漫游按 E），门状态写回方案可撤销。2D 俯视画柜体与门开合弧线，机柜整体挡人。', 'Server rack: click to place, choose 3U–48U in the panel (1U=44.45 mm, height computed automatically); edit width / depth / angle / colour; click the door in 3D to open (E in walk), door state is saved and undoable. 2D plan shows the cabinet and door swing; the rack blocks walking.')
+                                                                                : e.type === 'deskfan' ? tr('台式风扇点击放置：2D 俯视画圆形网罩与旋转三叶扇，机头旁的绿色 / 灰色圆点显示开 / 关；3D 为圆盘底座 + 立柱 + 网罩机头 + 三叶转子，机头顶部有开关按钮，点机头顶部开关按钮开 / 关（漫游按 E），扇叶按风速转动。右侧可改风速 / 网罩直径 / 机头高度 / 朝向 / 开关 / 颜色。', 'Desk fan: click to place; 2D plan shows a round grille, spinning three-blade rotor and a green / grey switch dot; 3D builds a disc base, stem, grille head and rotor with a switch on top of the head. Click the switch on the head to toggle (E in walk); blades spin at the chosen speed. Edit speed / head diameter / height / angle / on-off / colour in the panel.')
+                                                                                  : e.type === 'streetlamp' ? tr('路灯点击放置，右侧可切换单臂 / 双臂 / 庭院灯 / 高杆灯；2D 俯视画底座与悬臂灯头（亮灯暖黄、灭灯灰暗），3D 生成锥形灯杆与发光灯头。3D 里点击灯杆可开 / 关，切换到夜景会自动开灯并照亮周围（夜景中仍可手动关）；杆高 / 杆径 / 悬臂长 / 朝向 / 照亮半径均可改。', 'Street lamp: click to place, switch single-arm / double-arm / courtyard / high-mast; 2D plan shows base and glowing head, 3D builds a tapered pole with glowing head. Click the pole in 3D to toggle; switching to night mode automatically turns lamps on and lights the surroundings (can still be switched off manually at night). Edit height / pole / arm / angle / light radius.')
+                                                                                    : e.type === 'traflight' ? tr('交通信号灯点击放置，默认每 4 秒自动轮播红 / 绿 / 黄（面板可关）。3D 里点击灯杆可立即切换信号，杆顶灯箱三灯与 2D 俯视状态点同步显示当前信号。杆径 / 杆高 / 朝向 / 当前信号均可在右侧改。', 'Traffic light: click to place; auto-cycles red / green / yellow every 4s (toggle in panel). Click the pole in 3D to cycle the signal immediately; the three-lamp head and the 2D status dots follow. Edit pole / height / angle / signal in the panel.')
+                                                                                      : isTrafficSign(e.type) ? tr('交通标志点击放置：杆顶挂图形牌面，牌面图案按类型绘制（直行 / 左转 / 右转 / 掉头箭头、限速值、停车让行、禁止驶入、注意行人、蓝底指路文字）。2D 俯视画杆点与牌面条带及示意字符。杆高 / 板宽 / 朝向在右侧改，限速标志可改限速值，指路牌可改牌面文字。', 'Traffic sign: click to place; a graphic plate on a pole, the face drawn by type (straight / left / right / U-turn arrows, speed value, stop, no entry, pedestrian warning, blue guide text). 2D shows the pole and the plate band with a glyph. Edit height / width / angle; speed limit value and board text are editable.')
+                                                                                        : e.type === 'tree' ? tr('景观树点击放置，2D 画双层树冠，3D 为树干与球状树冠。', 'Landscape tree with a spherical canopy in 3D.')
+                                                                                          : PARK_EXT[e.type] ? tr(...PARK_EXT[e.type].tip)
+                                                                                            : e.type === 'dpRoute' ? tr('连续画管：点起点后逐点拐弯，双击 / Enter 结束；2D 按管径画折线管路并在转角画接头圆点，3D 生成空心管段并按坡度抬升。右侧可改管径 / 底标高 / 坡度，长度按折线逐段计算并计入工程量表。', 'Pipe run: click the start, then each corner, double-click / Enter to finish; 2D shows the polyline with joint dots, 3D builds hollow segments rising with the slope. Edit diameter / base level / slope; total length is counted in the quantity table.')
+                                                                                              : DP_WALL_TYPES.includes(e.type) || DP_POINT_TYPES.includes(e.type) ? tr('给排水构件：贴墙类自动吸附距墙面 30mm，尺寸 / 底标高可改；雨水斗自动关联最近雨水管，分水器可改支路数。面板下方显示净高（不足 100mm 会提示），工程量表按管径分类统计。', 'Plumbing object: wall-mounted types snap 30 mm off the wall; edit size / base level. Rain inlets link to the nearest downspout, manifolds have editable branch counts. Clearance is shown below (warning under 100 mm), and lengths are counted by diameter in the quantity table.')
+                                                                                                : DP_FIT_TYPES.includes(e.type) ? tr('管件点击墙边放置，强制吸附到距墙面 30mm 处，支管 / 出水口朝墙外：三通带水平支管、90°弯上竖后转横、45°弯斜向上、蓄水弯为 S 弯水封。直径 / 高度在右侧改，拖动时保持贴墙滑动。', 'Fitting: click beside a wall to place — always snaps 30 mm off the wall, branch / outlet facing away: tee has a horizontal branch, 90° turns up then out, 45° angles up diagonally, trap is an S-bend water seal. Edit diameter / height in the panel; dragging keeps it sliding along walls.')
+                                                                                                  : e.type === 'drainpipe' ? tr('水管点击墙边放置，强制吸附到距墙面 30mm 处，每隔 1 米一道固定卡扣（卡箍 + 连接臂 + 墙面背板），卡扣始终朝墙。竖向立管默认与所在墙同高。给水 / 排水通用，直径 / 高度 / 底标高 / 俯仰在右侧改，拖动时保持贴墙滑动。', 'Water pipe: click to place — always snaps 30 mm off the nearest wall face, a fixing clamp (ring + arm + wall plate) every 1 m facing the wall. Vertical riser matches the wall height by default. Edit diameter / height / base level / pitch in the panel; dragging keeps it sliding along walls.')
+                                                                                                    : tr('雨水管贴墙布置，2D 为圆加十字，3D 为竖向落水管；可拖动整体移动。', 'Downspout: circle in 2D, vertical pipe in 3D.');
       return `<section><h3>${nm}</h3>
     <div class="form">${nameField(e, nm + ' ' + objNo(state.extras, e, q => q.type))}${rows}</div>
     <div class="muted" style="margin-top:8px">${tip}</div>
@@ -23149,7 +23219,7 @@
             ? `Server found v${ver} — click “Update” to download the installer`
             : `Server found v${ver}, but no FPK package for ${updArch.toUpperCase()}`, true);
       } else {
-        setUpdMsg(`当前已是最新版本 v${APP_VER}（服务端每日自动检查）`, `Up to date (v${APP_VER}) — checked daily by the server`, true);
+        setUpdMsg(`当前已是最新版本 v${APP_VER}`, `Up to date (v${APP_VER}) — checked daily by the server`, true);
       }
     }
     async function loadServerInfo() {
@@ -23285,8 +23355,7 @@
           <div class="set-row"><label for="setAutoUpdate" id="setAutoUpdateLabel"></label><input type="checkbox" id="setAutoUpdate"></div>
           <div class="set-hint" id="setAutoUpdateHint"></div>
           <div class="about-card">
-            <div class="about-row"><span id="setUpdCurLbl"></span><b id="setUpdCur"></b></div>
-            <div class="about-row"><span id="setUpdLatestLbl"></span><b id="setUpdLatest">—</b></div>
+            <div class="about-row upd-ver-row"><div class="upd-ver"><span id="setUpdCurLbl"></span><b id="setUpdCur"></b></div><div class="upd-ver"><span id="setUpdLatestLbl"></span><b id="setUpdLatest">—</b></div></div>
           </div>
           <div class="set-row"><label for="setUpdArch" id="setUpdArchLbl"></label><select id="setUpdArch" class="upd-sel"><option value="x86" id="setUpdArchX86"></option><option value="arm" id="setUpdArchArm"></option></select></div>
           <div class="set-row"><label id="setUpdCheckLbl"></label><button type="button" class="btn upd-btn primary" id="setUpdCheckBtn"></button></div>
@@ -24994,42 +25063,42 @@
               : k === 'rotaryKey' ? rotaryKeyTip(ex, h.park.key, 'design')
                 : k === 'cheval' ? chevalTip(ex, 'design', ui.sel?.kind === 'extra' && String(ui.sel.id) === String(ex.id))
                   : k === 'bollard' ? (ex.up ? tr('点击落下升降柱 · 放行', 'Click to lower bollard · go') : tr('点击升起升降柱 · 禁行', 'Click to raise bollard · stop'))
-                  : k === 'gate' ? (ex.open ? tr('点击展开伸缩门 · 关闭', 'Click to unfold gate · close') : tr('点击收拢伸缩门 · 放行', 'Click to fold gate · open'))
-                    : k === 'sensor' ? (ex.occ ? tr('点击切为空位 · 绿灯', 'Click to set free · green') : tr('点击切为有车 · 红灯', 'Click to set occupied · red'))
-                      : k === 'san' ? (() => {
-                        if (ex.type === 'sanSortBin') {
-                          const CN = ['蓝', '红', '绿', '灰'], EN = ['blue', 'red', 'green', 'grey'], part = h.park.part ?? 0;
-                          const open = sanBinStates(ex)[part] === true;
-                          return tr(`点击${open ? '合上' : '打开'}${CN[part]}桶盖`, `Click to ${open ? 'close' : 'open'} the ${EN[part]} lid`);
-                        }
-                        if (ex.type === 'sanCollectPoint' && h.park.part != null) {
-                          const part = h.park.part;
-                          const sv = sanVisuals.get(String(ex.id)), n = sv?.cpAnims?.length || Math.max(2, Math.round(M(ex.w || 2400) / .7));
-                          const open = cpBinStates(ex, n)[part] === true;
-                          return tr(`点击${open ? '合上' : '打开'}第 ${part + 1} 个桶盖`, `Click to ${open ? 'close' : 'open'} bin ${part + 1} lid`);
-                        }
-                        if (ex.type === 'sanRecycleStation' && h.park.part != null) {
-                          const CN = ['蓝', '红', '绿'], EN = ['blue', 'red', 'green'], part = h.park.part;
-                          const open = sanPortStates(ex)[part] === true;
-                          return tr(`点击${open ? '合上' : '打开'}${CN[part]}色投放口`, `Click to ${open ? 'close' : 'open'} the ${EN[part]} port`);
-                        }
-                        const S = SAN_TOAST[ex.type] || ['开启', '关闭', 'On', 'Off'];
-                        return tr(`点击${ex.on ? S[1] : S[0]}`, `Click to ${ex.on ? S[3] : S[2]}`);
-                      })()
-                        : k === 'wt' ? (() => {
-                          const S = WT_TOAST[ex.type] || ['开启', '关闭', 'On', 'Off'];
+                    : k === 'gate' ? (ex.open ? tr('点击展开伸缩门 · 关闭', 'Click to unfold gate · close') : tr('点击收拢伸缩门 · 放行', 'Click to fold gate · open'))
+                      : k === 'sensor' ? (ex.occ ? tr('点击切为空位 · 绿灯', 'Click to set free · green') : tr('点击切为有车 · 红灯', 'Click to set occupied · red'))
+                        : k === 'san' ? (() => {
+                          if (ex.type === 'sanSortBin') {
+                            const CN = ['蓝', '红', '绿', '灰'], EN = ['blue', 'red', 'green', 'grey'], part = h.park.part ?? 0;
+                            const open = sanBinStates(ex)[part] === true;
+                            return tr(`点击${open ? '合上' : '打开'}${CN[part]}桶盖`, `Click to ${open ? 'close' : 'open'} the ${EN[part]} lid`);
+                          }
+                          if (ex.type === 'sanCollectPoint' && h.park.part != null) {
+                            const part = h.park.part;
+                            const sv = sanVisuals.get(String(ex.id)), n = sv?.cpAnims?.length || Math.max(2, Math.round(M(ex.w || 2400) / .7));
+                            const open = cpBinStates(ex, n)[part] === true;
+                            return tr(`点击${open ? '合上' : '打开'}第 ${part + 1} 个桶盖`, `Click to ${open ? 'close' : 'open'} bin ${part + 1} lid`);
+                          }
+                          if (ex.type === 'sanRecycleStation' && h.park.part != null) {
+                            const CN = ['蓝', '红', '绿'], EN = ['blue', 'red', 'green'], part = h.park.part;
+                            const open = sanPortStates(ex)[part] === true;
+                            return tr(`点击${open ? '合上' : '打开'}${CN[part]}色投放口`, `Click to ${open ? 'close' : 'open'} the ${EN[part]} port`);
+                          }
+                          const S = SAN_TOAST[ex.type] || ['开启', '关闭', 'On', 'Off'];
                           return tr(`点击${ex.on ? S[1] : S[0]}`, `Click to ${ex.on ? S[3] : S[2]}`);
                         })()
-                          : k === 'wash' ? (ex.busy ? tr('洗车进行中 · 请稍候', 'Washing · please wait') : tr('点击启动洗车', 'Click to start the wash'))
-                            : k === 'sanSwitch' ? (ex.on ? tr('点击关灯（门边开关）', 'Click to turn off (wall switch)') : tr('点击开灯（门边开关）', 'Click to turn on (wall switch)'))
-                              : k === 'sandoor' ? (ex.doorOpen !== false ? tr('点击关门', 'Click to close the door') : tr('点击开门', 'Click to open the door'))
-                                : k === 'sancab' ? (ex.cabOpen === true ? tr('点击关上柜门', 'Click to close the cabinet door') : tr('点击打开柜门', 'Click to open the cabinet door'))
-                                  : k === 'pump' ? (ex.busy ? tr('点击切为空闲 · 绿灯', 'Click to set idle · green') : tr('点击切为加油中 · 黄灯', 'Click to set refueling · amber'))
-                                    : k === 'vapor' ? (ex.on ? tr('点击切为待机 · 黄灯', 'Click to standby · amber') : tr('点击切为运行 · 绿灯', 'Click to run · green'))
-                                      : k === 'ext' ? (ex.on ? tr('点击关上灭火器箱门', 'Click to close the cabinet') : tr('点击打开灭火器箱门', 'Click to open the cabinet'))
-                                        : k === 'tanklid' ? (ex.lidOpen ? tr('点击关上人孔盖', 'Click to close the manhole cover') : tr('点击打开人孔盖', 'Click to open the manhole cover'))
-                                          : k === 'unloadlid' ? (ex.lidOpen ? tr('点击关上卸油口井盖', 'Click to close the unloading cover') : tr('点击打开卸油口井盖', 'Click to open the unloading cover'))
-                                            : (ex.busy ? tr('点击切为空闲 · 绿灯', 'Click to set idle · green') : tr('点击切为充电中 · 蓝灯', 'Click to set charging · blue'));
+                          : k === 'wt' ? (() => {
+                            const S = WT_TOAST[ex.type] || ['开启', '关闭', 'On', 'Off'];
+                            return tr(`点击${ex.on ? S[1] : S[0]}`, `Click to ${ex.on ? S[3] : S[2]}`);
+                          })()
+                            : k === 'wash' ? (ex.busy ? tr('洗车进行中 · 请稍候', 'Washing · please wait') : tr('点击启动洗车', 'Click to start the wash'))
+                              : k === 'sanSwitch' ? (ex.on ? tr('点击关灯（门边开关）', 'Click to turn off (wall switch)') : tr('点击开灯（门边开关）', 'Click to turn on (wall switch)'))
+                                : k === 'sandoor' ? (ex.doorOpen !== false ? tr('点击关门', 'Click to close the door') : tr('点击开门', 'Click to open the door'))
+                                  : k === 'sancab' ? (ex.cabOpen === true ? tr('点击关上柜门', 'Click to close the cabinet door') : tr('点击打开柜门', 'Click to open the cabinet door'))
+                                    : k === 'pump' ? (ex.busy ? tr('点击切为空闲 · 绿灯', 'Click to set idle · green') : tr('点击切为加油中 · 黄灯', 'Click to set refueling · amber'))
+                                      : k === 'vapor' ? (ex.on ? tr('点击切为待机 · 黄灯', 'Click to standby · amber') : tr('点击切为运行 · 绿灯', 'Click to run · green'))
+                                        : k === 'ext' ? (ex.on ? tr('点击关上灭火器箱门', 'Click to close the cabinet') : tr('点击打开灭火器箱门', 'Click to open the cabinet'))
+                                          : k === 'tanklid' ? (ex.lidOpen ? tr('点击关上人孔盖', 'Click to close the manhole cover') : tr('点击打开人孔盖', 'Click to open the manhole cover'))
+                                            : k === 'unloadlid' ? (ex.lidOpen ? tr('点击关上卸油口井盖', 'Click to close the unloading cover') : tr('点击打开卸油口井盖', 'Click to open the unloading cover'))
+                                              : (ex.busy ? tr('点击切为空闲 · 绿灯', 'Click to set idle · green') : tr('点击切为充电中 · 蓝灯', 'Click to set charging · blue'));
           } else if (ex.type === 'deskfan') {
             doorTip.textContent = ex.on === false ? tr('点机头开关按钮打开风扇', 'Click the head switch to turn on') : tr('点机头开关按钮关闭风扇', 'Click the head switch to turn off');
           } else {
@@ -26782,7 +26851,7 @@
     const wallFaceMats = (capTop, yt) => {                       // 墙面六面材质数组（BoxGeometry 面序 +x -x +y -y +z -z）
       const topSet = pickWallId && (state.wallMats || {})[faceStoreKey(pickWallId, 'top')] !== undefined;
       return [curWallBodyMat('endA'), curWallBodyMat('endB'), topSet ? curWallBodyMat('top') : (capTop ? wallTopCapMat(yt) : curWallBodyMat('front')),
-        curWallBodyMat('bottom'), curWallBodyMat('front'), curWallBodyMat('back')];
+      curWallBodyMat('bottom'), curWallBodyMat('front'), curWallBodyMat('back')];
     };
     const tagPick = (o, kind, id) => { if (o && id != null) o.userData.pick3d = { kind, id }; return o; };   // 3D 点击选中标记
     const markNew = (start, kind, id) => { for (let i = start; i < archUp.children.length; i++) { const o = archUp.children[i]; if (!o.userData.pick3d) tagPick(o, kind, id); } };   // 已标记的（如墙垛）保持原归属
@@ -34085,7 +34154,7 @@
           g.setLineDash([Math.max(10, ch * .08), Math.max(6, ch * .04)]);
           g.strokeRect(pad, pad, cw - pad * 2, ch - pad * 2); g.setLineDash([]);
           g.fillStyle = '#d8dde2';
-          for (let i = 0; i <= 6; i++) { const gx = pad + (cw - pad * 2) * i / 6; [pad, ch - pad].forEach(gy => { g.beginPath(); g.arc(gx, gy, Math.max(4, ch * .02), 0, Math.PI * 2); g.fill(); }); }
+          for (let i = 0; i <= 6; i++) { const gx = pad + (cw - pad * 2) * i / 6;[pad, ch - pad].forEach(gy => { g.beginPath(); g.arc(gx, gy, Math.max(4, ch * .02), 0, Math.PI * 2); g.fill(); }); }
         } else {
           g.strokeStyle = neon ? fg : 'rgba(255,255,255,.7)'; g.lineWidth = Math.max(3, ch * .025);
           if (neon) { g.shadowColor = fg; g.shadowBlur = ch * .12; }
@@ -37703,16 +37772,16 @@
         let p = c.clone(), n = new THREE.Vector3();
         if (geo.type === 'BoxGeometry') {
           const h = sz.clone().multiplyScalar(.5);
-          const d = { endA: [1,0,0], endB: [-1,0,0], top: [0,1,0], bottom: [0,-1,0], front: [0,0,1], back: [0,0,-1] }[face] || [0,0,1];
-          n.set(...d); p.set(c.x + d[0]*h.x, c.y + d[1]*h.y, c.z + d[2]*h.z);
+          const d = { endA: [1, 0, 0], endB: [-1, 0, 0], top: [0, 1, 0], bottom: [0, -1, 0], front: [0, 0, 1], back: [0, 0, -1] }[face] || [0, 0, 1];
+          n.set(...d); p.set(c.x + d[0] * h.x, c.y + d[1] * h.y, c.z + d[2] * h.z);
         } else if (nCyl) {
           const r = geo.parameters?.radiusTop || sz.x / 2;
-          if (face === 'front') { const dx = camLocal.x - c.x, dz = camLocal.z - c.z, l = Math.hypot(dx, dz) || 1; n.set(dx/l, 0, dz/l); p.set(c.x + n.x*r, c.y, c.z + n.z*r); }
-          else if (face === 'top') { n.set(0,1,0); p.set(c.x, c.y + sz.y/2, c.z); }
-          else { n.set(0,-1,0); p.set(c.x, c.y - sz.y/2, c.z); }
+          if (face === 'front') { const dx = camLocal.x - c.x, dz = camLocal.z - c.z, l = Math.hypot(dx, dz) || 1; n.set(dx / l, 0, dz / l); p.set(c.x + n.x * r, c.y, c.z + n.z * r); }
+          else if (face === 'top') { n.set(0, 1, 0); p.set(c.x, c.y + sz.y / 2, c.z); }
+          else { n.set(0, -1, 0); p.set(c.x, c.y - sz.y / 2, c.z); }
         } else if (nExt) {
-          if (face === 'top') { n.set(0,0,1); p.set(c.x, c.y, c.z + sz.z/2); }
-          else { const dx = camLocal.x - c.x, dy = camLocal.y - c.y, l = Math.hypot(dx, dy) || 1; n.set(dx/l, dy/l, 0); p.set(c.x + n.x*sz.x/2, c.y + n.y*sz.y/2, c.z); }
+          if (face === 'top') { n.set(0, 0, 1); p.set(c.x, c.y, c.z + sz.z / 2); }
+          else { const dx = camLocal.x - c.x, dy = camLocal.y - c.y, l = Math.hypot(dx, dy) || 1; n.set(dx / l, dy / l, 0); p.set(c.x + n.x * sz.x / 2, c.y + n.y * sz.y / 2, c.z); }
         }
         mesh.localToWorld(p);
         n.transformDirection(mesh.matrixWorld);
@@ -39658,45 +39727,45 @@
               : k === 'rotaryKey' ? rotaryKeyTip(ex, h.park.key, tap ? 'tap' : 'key')
                 : k === 'cheval' ? chevalTip(ex, tap ? 'tap' : 'key')
                   : k === 'bollard' ? (ex.up ? (tap ? tr('点按落下升降柱 · 放行', 'Tap to lower bollard · go') : tr('E 落下升降柱 · 放行', 'Press E to lower bollard · go')) : (tap ? tr('点按升起升降柱 · 禁行', 'Tap to raise bollard · stop') : tr('E 升起升降柱 · 禁行', 'Press E to raise bollard · stop')))
-                  : k === 'gate' ? (ex.open ? (tap ? tr('点按展开伸缩门', 'Tap to unfold gate') : tr('E 展开伸缩门', 'Press E to unfold gate')) : (tap ? tr('点按收拢伸缩门', 'Tap to fold gate') : tr('E 收拢伸缩门', 'Press E to fold gate')))
-                    : k === 'sensor' ? (ex.occ ? (tap ? tr('点按切为空位 · 绿灯', 'Tap to set free · green') : tr('E 切为空位 · 绿灯', 'Press E to set free · green')) : (tap ? tr('点按切为有车 · 红灯', 'Tap to set occupied · red') : tr('E 切为有车 · 红灯', 'Press E to set occupied · red')))
-                      : k === 'charger' ? (ex.busy ? (tap ? tr('点按切为空闲 · 绿灯', 'Tap to set idle · green') : tr('E 切为空闲 · 绿灯', 'Press E to set idle · green')) : (tap ? tr('点按切为充电中 · 蓝灯', 'Tap to set charging · blue') : tr('E 切为充电中 · 蓝灯', 'Press E to set charging · blue')))
-                        : k === 'sanSwitch' ? (ex.on ? (tap ? tr('点按关灯（门边开关）', 'Tap to turn off (wall switch)') : tr('E 关灯（门边开关）', 'Press E to turn off (wall switch)')) : (tap ? tr('点按开灯（门边开关）', 'Tap to turn on (wall switch)') : tr('E 开灯（门边开关）', 'Press E to turn on (wall switch)')))
-                          : k === 'sandoor' ? (ex.doorOpen !== false
-                            ? (tap ? tr('点按关门', 'Tap to close the door') : tr('E 关门', 'Press E to close the door'))
-                            : (tap ? tr('点按开门', 'Tap to open the door') : tr('E 开门', 'Press E to open the door')))
-                            : k === 'sancab' ? (ex.cabOpen === true
-                              ? (tap ? tr('点按关上柜门', 'Tap to close the cabinet door') : tr('E 关上柜门', 'Press E to close the cabinet door'))
-                              : (tap ? tr('点按打开柜门', 'Tap to open the cabinet door') : tr('E 打开柜门', 'Press E to open the cabinet door')))
-                              : k === 'san' ? (() => {
-                                if (ex.type === 'sanSortBin') {
-                                  const CN = ['蓝', '红', '绿', '灰'], EN = ['blue', 'red', 'green', 'grey'], part = h.park.part ?? 0;
-                                  const open = sanBinStates(ex)[part] === true, act = open ? '合上' : '打开', actEn = open ? 'close' : 'open';
-                                  return tap ? tr(`点按${act}${CN[part]}桶盖`, `Tap to ${actEn} the ${EN[part]} lid`) : tr(`E ${act}${CN[part]}桶盖`, `Press E to ${actEn} the ${EN[part]} lid`);
-                                }
-                                if (ex.type === 'sanCollectPoint' && h.park.part != null) {
-                                  const part = h.park.part;
-                                  const sv = sanVisuals.get(String(ex.id)), n = sv?.cpAnims?.length || Math.max(2, Math.round(M(ex.w || 2400) / .7));
-                                  const open = cpBinStates(ex, n)[part] === true, act = open ? '合上' : '打开', actEn = open ? 'close' : 'open';
-                                  return tap ? tr(`点按${act}第 ${part + 1} 个桶盖`, `Tap to ${actEn} bin ${part + 1} lid`) : tr(`E ${act}第 ${part + 1} 个桶盖`, `Press E to ${actEn} bin ${part + 1} lid`);
-                                }
-                                if (ex.type === 'sanRecycleStation' && h.park.part != null) {
-                                  const CN = ['蓝', '红', '绿'], EN = ['blue', 'red', 'green'], part = h.park.part;
-                                  const open = sanPortStates(ex)[part] === true, act = open ? '合上' : '打开', actEn = open ? 'close' : 'open';
-                                  return tap ? tr(`点按${act}${CN[part]}色投放口`, `Tap to ${actEn} the ${EN[part]} port`) : tr(`E ${act}${CN[part]}色投放口`, `Press E to ${actEn} the ${EN[part]} port`);
-                                }
-                                const S = SAN_TOAST[ex.type] || ['开启', '关闭', 'On', 'Off']; const zh = ex.on ? S[1] : S[0], en2 = ex.on ? S[3] : S[2]; return tap ? tr(`点按${zh}`, `Tap: ${en2}`) : tr(`E ${zh}`, `E: ${en2}`);
-                              })()
-                                : k === 'wt' ? (() => {
-                                  const S = WT_TOAST[ex.type] || ['开启', '关闭', 'On', 'Off']; const zh = ex.on ? S[1] : S[0], en2 = ex.on ? S[3] : S[2]; return tap ? tr(`点按${zh}`, `Tap: ${en2}`) : tr(`E ${zh}`, `E: ${en2}`);
+                    : k === 'gate' ? (ex.open ? (tap ? tr('点按展开伸缩门', 'Tap to unfold gate') : tr('E 展开伸缩门', 'Press E to unfold gate')) : (tap ? tr('点按收拢伸缩门', 'Tap to fold gate') : tr('E 收拢伸缩门', 'Press E to fold gate')))
+                      : k === 'sensor' ? (ex.occ ? (tap ? tr('点按切为空位 · 绿灯', 'Tap to set free · green') : tr('E 切为空位 · 绿灯', 'Press E to set free · green')) : (tap ? tr('点按切为有车 · 红灯', 'Tap to set occupied · red') : tr('E 切为有车 · 红灯', 'Press E to set occupied · red')))
+                        : k === 'charger' ? (ex.busy ? (tap ? tr('点按切为空闲 · 绿灯', 'Tap to set idle · green') : tr('E 切为空闲 · 绿灯', 'Press E to set idle · green')) : (tap ? tr('点按切为充电中 · 蓝灯', 'Tap to set charging · blue') : tr('E 切为充电中 · 蓝灯', 'Press E to set charging · blue')))
+                          : k === 'sanSwitch' ? (ex.on ? (tap ? tr('点按关灯（门边开关）', 'Tap to turn off (wall switch)') : tr('E 关灯（门边开关）', 'Press E to turn off (wall switch)')) : (tap ? tr('点按开灯（门边开关）', 'Tap to turn on (wall switch)') : tr('E 开灯（门边开关）', 'Press E to turn on (wall switch)')))
+                            : k === 'sandoor' ? (ex.doorOpen !== false
+                              ? (tap ? tr('点按关门', 'Tap to close the door') : tr('E 关门', 'Press E to close the door'))
+                              : (tap ? tr('点按开门', 'Tap to open the door') : tr('E 开门', 'Press E to open the door')))
+                              : k === 'sancab' ? (ex.cabOpen === true
+                                ? (tap ? tr('点按关上柜门', 'Tap to close the cabinet door') : tr('E 关上柜门', 'Press E to close the cabinet door'))
+                                : (tap ? tr('点按打开柜门', 'Tap to open the cabinet door') : tr('E 打开柜门', 'Press E to open the cabinet door')))
+                                : k === 'san' ? (() => {
+                                  if (ex.type === 'sanSortBin') {
+                                    const CN = ['蓝', '红', '绿', '灰'], EN = ['blue', 'red', 'green', 'grey'], part = h.park.part ?? 0;
+                                    const open = sanBinStates(ex)[part] === true, act = open ? '合上' : '打开', actEn = open ? 'close' : 'open';
+                                    return tap ? tr(`点按${act}${CN[part]}桶盖`, `Tap to ${actEn} the ${EN[part]} lid`) : tr(`E ${act}${CN[part]}桶盖`, `Press E to ${actEn} the ${EN[part]} lid`);
+                                  }
+                                  if (ex.type === 'sanCollectPoint' && h.park.part != null) {
+                                    const part = h.park.part;
+                                    const sv = sanVisuals.get(String(ex.id)), n = sv?.cpAnims?.length || Math.max(2, Math.round(M(ex.w || 2400) / .7));
+                                    const open = cpBinStates(ex, n)[part] === true, act = open ? '合上' : '打开', actEn = open ? 'close' : 'open';
+                                    return tap ? tr(`点按${act}第 ${part + 1} 个桶盖`, `Tap to ${actEn} bin ${part + 1} lid`) : tr(`E ${act}第 ${part + 1} 个桶盖`, `Press E to ${actEn} bin ${part + 1} lid`);
+                                  }
+                                  if (ex.type === 'sanRecycleStation' && h.park.part != null) {
+                                    const CN = ['蓝', '红', '绿'], EN = ['blue', 'red', 'green'], part = h.park.part;
+                                    const open = sanPortStates(ex)[part] === true, act = open ? '合上' : '打开', actEn = open ? 'close' : 'open';
+                                    return tap ? tr(`点按${act}${CN[part]}色投放口`, `Tap to ${actEn} the ${EN[part]} port`) : tr(`E ${act}${CN[part]}色投放口`, `Press E to ${actEn} the ${EN[part]} port`);
+                                  }
+                                  const S = SAN_TOAST[ex.type] || ['开启', '关闭', 'On', 'Off']; const zh = ex.on ? S[1] : S[0], en2 = ex.on ? S[3] : S[2]; return tap ? tr(`点按${zh}`, `Tap: ${en2}`) : tr(`E ${zh}`, `E: ${en2}`);
                                 })()
-                                  : k === 'wash' ? (ex.busy ? tr('洗车进行中 · 请稍候', 'Washing · please wait') : (tap ? tr('点按启动洗车', 'Tap to start the wash') : tr('E 启动洗车', 'Press E to start the wash')))
-                                    : k === 'pump' ? (ex.busy ? (tap ? tr('点按切为空闲 · 绿灯', 'Tap: idle · green') : tr('E 切为空闲 · 绿灯', 'E: idle · green')) : (tap ? tr('点按切为加油中 · 黄灯', 'Tap: refueling · amber') : tr('E 切为加油中 · 黄灯', 'E: refueling · amber')))
-                                      : k === 'vapor' ? (ex.on ? (tap ? tr('点按切为待机 · 黄灯', 'Tap: standby · amber') : tr('E 切为待机 · 黄灯', 'E: standby · amber')) : (tap ? tr('点按切为运行 · 绿灯', 'Tap: run · green') : tr('E 切为运行 · 绿灯', 'E: run · green')))
-                                        : k === 'ext' ? (ex.on ? (tap ? tr('点按关上箱门', 'Tap: close cabinet') : tr('E 关上箱门', 'E: close cabinet')) : (tap ? tr('点按打开箱门', 'Tap: open cabinet') : tr('E 打开箱门', 'E: open cabinet')))
-                                          : k === 'tanklid' ? (ex.lidOpen ? (tap ? tr('点按关上人孔盖', 'Tap: close manhole') : tr('E 关上人孔盖', 'E: close manhole')) : (tap ? tr('点按打开人孔盖', 'Tap: open manhole') : tr('E 打开人孔盖', 'E: open manhole')))
-                                            : k === 'unloadlid' ? (ex.lidOpen ? (tap ? tr('点按关上卸油口井盖', 'Tap: close unloading cover') : tr('E 关上卸油口井盖', 'E: close unloading cover')) : (tap ? tr('点按打开卸油口井盖', 'Tap: open unloading cover') : tr('E 打开卸油口井盖', 'E: open unloading cover')))
-                                              : (ex.busy ? (tap ? tr('点按切为空闲 · 绿灯', 'Tap to set idle · green') : tr('E 切为空闲 · 绿灯', 'Press E to set idle · green')) : (tap ? tr('点按切为充电中 · 蓝灯', 'Tap to set charging · blue') : tr('E 切为充电中 · 蓝灯', 'Press E to set charging · blue')));
+                                  : k === 'wt' ? (() => {
+                                    const S = WT_TOAST[ex.type] || ['开启', '关闭', 'On', 'Off']; const zh = ex.on ? S[1] : S[0], en2 = ex.on ? S[3] : S[2]; return tap ? tr(`点按${zh}`, `Tap: ${en2}`) : tr(`E ${zh}`, `E: ${en2}`);
+                                  })()
+                                    : k === 'wash' ? (ex.busy ? tr('洗车进行中 · 请稍候', 'Washing · please wait') : (tap ? tr('点按启动洗车', 'Tap to start the wash') : tr('E 启动洗车', 'Press E to start the wash')))
+                                      : k === 'pump' ? (ex.busy ? (tap ? tr('点按切为空闲 · 绿灯', 'Tap: idle · green') : tr('E 切为空闲 · 绿灯', 'E: idle · green')) : (tap ? tr('点按切为加油中 · 黄灯', 'Tap: refueling · amber') : tr('E 切为加油中 · 黄灯', 'E: refueling · amber')))
+                                        : k === 'vapor' ? (ex.on ? (tap ? tr('点按切为待机 · 黄灯', 'Tap: standby · amber') : tr('E 切为待机 · 黄灯', 'E: standby · amber')) : (tap ? tr('点按切为运行 · 绿灯', 'Tap: run · green') : tr('E 切为运行 · 绿灯', 'E: run · green')))
+                                          : k === 'ext' ? (ex.on ? (tap ? tr('点按关上箱门', 'Tap: close cabinet') : tr('E 关上箱门', 'E: close cabinet')) : (tap ? tr('点按打开箱门', 'Tap: open cabinet') : tr('E 打开箱门', 'E: open cabinet')))
+                                            : k === 'tanklid' ? (ex.lidOpen ? (tap ? tr('点按关上人孔盖', 'Tap: close manhole') : tr('E 关上人孔盖', 'E: close manhole')) : (tap ? tr('点按打开人孔盖', 'Tap: open manhole') : tr('E 打开人孔盖', 'E: open manhole')))
+                                              : k === 'unloadlid' ? (ex.lidOpen ? (tap ? tr('点按关上卸油口井盖', 'Tap: close unloading cover') : tr('E 关上卸油口井盖', 'E: close unloading cover')) : (tap ? tr('点按打开卸油口井盖', 'Tap: open unloading cover') : tr('E 打开卸油口井盖', 'E: open unloading cover')))
+                                                : (ex.busy ? (tap ? tr('点按切为空闲 · 绿灯', 'Tap to set idle · green') : tr('E 切为空闲 · 绿灯', 'Press E to set idle · green')) : (tap ? tr('点按切为充电中 · 蓝灯', 'Tap to set charging · blue') : tr('E 切为充电中 · 蓝灯', 'Press E to set charging · blue')));
           }
           else if (ex.type === 'deskfan') {
             walkTip.textContent = ex.on === false ? (touchWalk ? tr('点按开关按钮打开风扇', 'Tap the switch to turn on') : tr('E 开风扇', 'Press E to turn on (aim at the switch)')) : (touchWalk ? tr('点按开关按钮关闭风扇', 'Tap the switch to turn off') : tr('E 关风扇', 'Press E to turn off (aim at the switch)'));
