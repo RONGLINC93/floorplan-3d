@@ -9857,7 +9857,7 @@
     const isFacility = t => !!FACILITY_DEFS[t];
     const CHEVAL_TYPES = new Set(['facCheval', 'facChevalRow', 'facBarrierWall', 'facImpactBlock', 'facCordonTape', 'facRiotFence']);   // 封控设施几何集合：统一旋转矩形 / 四角手柄 / 2D 绘制
     const CHEV_INTERACTIVE = new Set(['facCheval', 'facChevalRow']);   // 可推开 / 锁止 / 联动道闸的交互集合（仅拒马 / 拒马排；其余封控设施均为固定式）
-    const CHEV_TURN = 1.05, CHEV_ROW_TURN = Math.PI / 2;              // 单座拒马推开角度（约 60°）/ 拒马排两两对开的转角（90° 直角）
+    const CHEV_TURN = Math.PI / 2, CHEV_ROW_TURN = Math.PI / 2;       // 单座拒马与拒马排两两对开的推开角度统一为 90° 直角
     function chevRowCellPose(ax, ay, ux, uy, L, n, gap, cw, i, turn, depth) {   // 拒马排两两对开：相邻两座一组、绕组外侧端向同侧反向摆 90°，组内让出通道、组间沿排方向让出进深避免穿模
       const step = L / n, left = i % 2 === 0;
       const sH = left ? i * step + gap / 2 : (i + 1) * step - gap / 2;
@@ -11891,7 +11891,7 @@
           out.push(`<g data-extra="${e.id}" style="cursor:move">
             ${pl ? `<polyline points="${e.pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="transparent" stroke-width="${Math.max(420, (+e.w || 600) + 200)}"/>`
               : `<line x1="${e.a[0]}" y1="${e.a[1]}" x2="${e.b[0]}" y2="${e.b[1]}" stroke="transparent" stroke-width="${isRoadType(e.type) ? Math.max(420, (+e.w || 600) + 200) : 420}"/>`}
-            ${pl || e.type === 'signbd' ? '' : `<polygon points="${A1[0]},${A1[1]} ${B1[0]},${B1[1]} ${B2[0]},${B2[1]} ${A2[0]},${A2[1]}" fill="${col}" fill-opacity=".06" stroke="${col}" stroke-width="${on ? 2 : 1.1}"${dash} vector-effect="non-scaling-stroke"/>`}${rowHit}${inner}
+            ${pl || e.type === 'signbd' || (e.type === 'facChevalRow' && e.moved && !e.lock) ? '' : `<polygon points="${A1[0]},${A1[1]} ${B1[0]},${B1[1]} ${B2[0]},${B2[1]} ${A2[0]},${A2[1]}" fill="${col}" fill-opacity=".06" stroke="${col}" stroke-width="${on ? 2 : 1.1}"${dash} vector-effect="non-scaling-stroke"/>`}${rowHit}${inner}
             ${T(nmPt[0], nmPt[1], e.type === 'dpRoute' || DP_WALL_TYPES.includes(e.type) ? `${e.no ? e.no + ' ' : ''}DN${e.w || 110}${e.slope ? ` i=${e.slope}%` : ''}${e.pitch ? ` 俯${Math.round(e.pitch)}°` : ''}` : extraName(e), col)}</g>`);
           return;
         }
@@ -13477,7 +13477,7 @@
               });
               s += `<text x="${it.pts[Math.floor(it.pts.length / 2)][0]}" y="${it.pts[Math.floor(it.pts.length / 2)][1] - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(roadLen(it))} mm</text>`;
             } else {
-              s += `<line x1="${it.a[0]}" y1="${it.a[1]}" x2="${it.b[0]}" y2="${it.b[1]}" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
+              if (!(it.type === 'facChevalRow' && it.moved && !it.lock)) s += `<line x1="${it.a[0]}" y1="${it.a[1]}" x2="${it.b[0]}" y2="${it.b[1]}" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;   // 推开后高亮只沿摆开后的各座显示
               [[0, it.a], [1, it.b]].forEach(([end, pt]) => {
                 s += `<circle data-handle="extraEnd" data-end="${end}" cx="${pt[0]}" cy="${pt[1]}" r="${9 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整端点', 'Drag endpoint')}</title></circle>`;
               });
@@ -24710,15 +24710,16 @@
         } else if (h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.kind === 'facAdLightbox' || h?.fanSwitch || h?.gateArm || h?.park) {   // 路灯 / 风扇按钮 / 信号灯 / 车道灯 / 广告灯箱 / 道闸 / 停车场设备：高亮 + 动作提示
           const ex = (state.extras || []).find(x => String(x.id) === String(h.id || h.gateArm || h.park?.id));
           const keyBtn = (h.park?.kind === 'rotaryKey' || h.park?.kind === 'stackKey') && h.mesh ? h.mesh : null;   // 车库按键：只框当前命中的按钮
-          const gl = keyBtn || (ex && archUp.children.find(o => o.userData.pick3d && String(o.userData.pick3d.id) === String(ex.id) && (o.userData.pick3d.kind === ex.type || o.userData.pick3d.kind === 'extra')));
+          const gls = pickGroupList(ex), gl = keyBtn || gls[0];
           if (!gl) { clearDoorHover(); return; }
-          if (doorHover !== gl) {                                        // 高亮层挂到场景：灯杆是 Group 无 geometry 参数，用世界包围盒（排除光晕精灵，避免框比灯大）
-            doorHover = gl;
+          const hiTarget = keyBtn || (gls.length > 1 ? 'row:' + ex.id : gl);   // 拒马排有多个分组：整排一起高亮，不只亮第一座
+          if (doorHover !== hiTarget) {                                  // 高亮层挂到场景：灯杆是 Group 无 geometry 参数，用世界包围盒（排除光晕精灵，避免框比灯大）
+            doorHover = hiTarget;
             if (opt.hi !== false) {                                     // 「交互高亮」关闭时只出气泡、不挂高亮框
               const bb = new THREE.Box3();
               if (keyBtn) bb.expandByObject(keyBtn);
               else if (ex.type === 'deskfan') gl.traverse(c => { if (String(c.userData.fanSwitch) === String(ex.id)) bb.expandByObject(c); });   // 风扇：只高亮机壳顶部的开关按钮，不框整机
-              else gl.children.forEach(c => { if (!c.isSprite) bb.expandByObject(c); });
+              else (gls.length > 1 ? gls : [gl]).forEach(g => g.children.forEach(c => { if (!c.isSprite) bb.expandByObject(c); }));
               if (bb.isEmpty()) { clearDoorHover(); return; }
               const s = bb.getSize(new THREE.Vector3()), hiK = keyBtn ? 1.2 : ex.type === 'deskfan' ? 2.2 : 1.08;
               doorHi.removeFromParent(); doorHi.visible = true;
@@ -37363,6 +37364,11 @@
       }
       return out.filter(rayVis);   // 隐藏楼板 / 地面不画选中框、不参与 3D 拖动
     }
+    function pickGroupList(ex) {                                 // 取扩展构件对应的全部 3D 分组（拒马排一对象多分组，高亮 / 提示需整排一起定位）
+      if (!ex) return [];
+      return archUp.children.filter(o => o.userData.pick3d && String(o.userData.pick3d.id) === String(ex.id)
+        && (o.userData.pick3d.kind === ex.type || o.userData.pick3d.kind === 'extra'));
+    }
     let hiHelpers = [], hiKey = '';
     function hiClear() {
       hiHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); hiHelpers = []; hiKey = '';
@@ -39371,13 +39377,13 @@
       } else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp' || h?.kind === 'traflight' || h?.kind === 'facLaneLight' || h?.kind === 'facAdLightbox' || h?.fanSwitch || h?.gateArm || h?.park) && h.dist < (h?.fanSwitch ? 2.5 : 3.5) && doorHiRef) {   // 瞄准路灯 / 风扇按钮 / 信号灯 / 车道灯 / 广告灯箱 / 道闸 / 停车场设备：高亮 + 动作提示（风扇按钮 2.5m，其余 3.5m，与点按 / E 判定一致）
         const ex = (state.extras || []).find(x => String(x.id) === String(h.id || h.gateArm || h.park?.id));
         const keyBtn = (h.park?.kind === 'rotaryKey' || h.park?.kind === 'stackKey') && h.mesh ? h.mesh : null;   // 漫游瞄准车库按键：只框当前命中的按钮
-        const gl = keyBtn || (ex && archUp.children.find(o => o.userData.pick3d && String(o.userData.pick3d.id) === String(ex.id) && (o.userData.pick3d.kind === ex.type || o.userData.pick3d.kind === 'extra')));
+        const gls = pickGroupList(ex), gl = keyBtn || gls[0];
         let shown = false;
         if (gl) {
           const bb = _tipBB.makeEmpty();                             // 排除光晕精灵，高亮框只框住杆 / 悬臂 / 灯头（复用临时包围盒）
           if (keyBtn) bb.expandByObject(keyBtn);
           else if (ex.type === 'deskfan') gl.traverse(c => { if (String(c.userData.fanSwitch) === String(ex.id)) bb.expandByObject(c); });   // 风扇：准星只高亮开关按钮
-          else gl.children.forEach(c => { if (!c.isSprite) bb.expandByObject(c); });
+          else (gls.length > 1 ? gls : [gl]).forEach(g => g.children.forEach(c => { if (!c.isSprite) bb.expandByObject(c); }));   // 拒马排：准星整排一起高亮
           if (!bb.isEmpty()) {
             if (hiOn) {
               const s = bb.getSize(_tipV), hiK = keyBtn ? 1.2 : ex.type === 'deskfan' ? 2.2 : 1.08;
