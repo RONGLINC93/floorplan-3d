@@ -3,7 +3,7 @@
 # 启动：python app.py [--port 8765] [--data-dir plans]
 #       飞牛 fnOS 原生应用由 cmd/main 传入 --port 与 --data-dir（应用数据目录）
 """Floor-plan app: stdlib-only server hosting the web UI and plan storage API."""
-import argparse, gzip, hashlib, json, socket, sys, threading, time, webbrowser
+import argparse, gzip, hashlib, json, platform, socket, sys, threading, time, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -126,6 +126,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
         if self._static(path):
+            return
+        if path == "/api/info":
+            # 供前端更新检查自动匹配 fnOS 安装包架构（x86 / ARM）
+            machine = platform.machine().lower()
+            arch = "arm" if machine.startswith(("aarch64", "arm")) else "x86"
+            self._reply(200, {"arch": arch, "machine": machine})
             return
         if path == "/api/settings":
             try:

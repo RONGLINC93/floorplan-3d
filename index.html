@@ -2269,6 +2269,10 @@
       background: var(--paper)
     }
 
+    .set-row[hidden] {
+      display: none
+    }
+
     .set-row label {
       font-size: 12.5px;
       font-weight: 600
@@ -2468,6 +2472,55 @@
       font-size: 11px;
       line-height: 1.6;
       color: var(--muted)
+    }
+
+    /* 设置「更新」：检查 GitHub Releases、下载匹配架构的 FPK 安装包 */
+    .upd-btn {
+      flex: none;
+      padding: 6px 16px;
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent)
+    }
+
+    .upd-btn.primary {
+      background: var(--accent);
+      color: #fff
+    }
+
+    .upd-btn:disabled {
+      opacity: .55;
+      cursor: default
+    }
+
+    .upd-sel {
+      flex: none;
+      max-width: 240px;
+      padding: 5px 8px;
+      font: inherit;
+      font-size: 12px;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      outline: none
+    }
+
+    .upd-sel:focus {
+      border-color: var(--accent)
+    }
+
+    .upd-status a {
+      color: var(--accent);
+      text-decoration: none;
+      margin-left: 6px
+    }
+
+    .upd-status a:hover {
+      text-decoration: underline
     }
 
     #setDemo {
@@ -22931,8 +22984,110 @@
       ['setAboutShortcutsBtn', '查看', 'View'],
       ['setAboutChangelogLabel', '更新日志', 'Changelog'],
       ['setAboutShortcutsHint', '点「查看」会跳到右侧「属性」页的总览并定位到「键盘快捷键」；常用：V 预览、E 绘制、W 画墙、Ctrl+Z 撤销、Shift 临时轴锁 / 自由角度。', '“View” jumps to the Overview in the right-hand Properties tab and scrolls to Keyboard Shortcuts. Common: V preview, E draw, W wall, Ctrl+Z undo, Shift for temporary axis / free-angle lock.'],
-      ['setAboutChangelogBtn', '查看更新日志', 'View changelog']
+      ['setAboutChangelogBtn', '查看更新日志', 'View changelog'],
+      ['setSecUpdate', '更新', 'Update'],
+      ['setUpdCurLbl', '当前版本', 'Current version'],
+      ['setUpdLatestLbl', '最新版本', 'Latest version'],
+      ['setUpdArchLbl', 'NAS 架构', 'NAS architecture'],
+      ['setUpdArchX86', 'x86（Intel / AMD）', 'x86 (Intel / AMD)'],
+      ['setUpdArchArm', 'ARM（飞牛 ARM 机型）', 'ARM (fnOS ARM)'],
+      ['setUpdCheckLbl', '在线检查新版本', 'Check online for updates'],
+      ['setUpdCheckBtn', '检查更新', 'Check for updates'],
+      ['setUpdDoLbl', '下载 FPK 安装包', 'Download FPK package'],
+      ['setUpdDoBtn', '更新', 'Update'],
+      ['setUpdHint', '检查 GitHub Releases 最新稳定版；发现新版本后点「更新」会自动下载与 NAS 架构匹配的 .fpk 安装包，下载完成后在 fnOS 应用中心 → 手动安装 即可升级，已有方案数据不受影响。', 'Checks the latest stable GitHub Release. When an update is found, “Update” downloads the .fpk matching your NAS architecture; then install it via fnOS App Center → Manual Install. Existing plans are kept.'],
+      ['setUpdNote', '更新来源：https://github.com/RONGLINC93/floorplan-3d/releases', 'Update source: https://github.com/RONGLINC93/floorplan-3d/releases']
     ];
+    /* ======================= 设置「更新」：GitHub Releases 检查与 FPK 下载 ======================= */
+    const UPD_API = 'https://api.github.com/repos/RONGLINC93/floorplan-3d/releases/latest';
+    const UPD_PAGE = 'https://github.com/RONGLINC93/floorplan-3d/releases';
+    const UPD_DL_PREFIX = 'https://github.com/RONGLINC93/floorplan-3d/releases/download/';
+    let updArch = 'x86';                                         // 默认 x86，启动时由服务器 /api/info 校正为 NAS 实际架构
+    let updInfo = null;                                          // { version, tag, htmlUrl, assets: { x86, arm } }
+    let updBusy = false;
+    let updMsg = { zh: '尚未检查更新；点「检查更新」获取最新版本。', en: 'Not checked yet — click “Check for updates” to see the latest release.', link: true };
+    function updVer(s) { return String(s || '').replace(/^v/i, '').split(/[.-]/).map(x => parseInt(x, 10) || 0); }
+    function updNewer(a, b) {
+      const x = updVer(a), y = updVer(b), n = Math.max(x.length, y.length);
+      for (let i = 0; i < n; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; }
+      return false;
+    }
+    function parseUpdRelease(d) {
+      if (!d || !d.tag_name) return null;
+      const assets = Array.isArray(d.assets) ? d.assets : [];
+      const pick = arch => assets.find(a => a && typeof a.name === 'string'
+        && new RegExp('-fnos-' + arch + '\\.fpk$', 'i').test(a.name)
+        && String(a.browser_download_url || '').startsWith(UPD_DL_PREFIX));
+      return {
+        version: String(d.tag_name).replace(/^v/i, ''), tag: d.tag_name,
+        htmlUrl: String(d.html_url || '').startsWith(UPD_PAGE + '/') ? d.html_url : UPD_PAGE,
+        assets: { x86: pick('x86'), arm: pick('arm') }
+      };
+    }
+    function setUpdMsg(zh, en, link = false) { updMsg = { zh, en, link }; renderUpdUI(); }
+    function renderUpdUI() {
+      const mask = $('#setMask'); if (!mask) return;
+      const q = s => mask.querySelector(s);
+      const asset = updInfo?.assets?.[updArch];
+      const hasNew = !!(updInfo && updNewer(updInfo.version, APP_VER));
+      q('#setUpdCur').textContent = 'v' + APP_VER;
+      q('#setUpdLatest').textContent = updInfo ? 'v' + updInfo.version : '—';
+      q('#setUpdArch').value = updArch;
+      const chk = q('#setUpdCheckBtn');
+      chk.disabled = updBusy;
+      chk.textContent = updBusy ? tr('检查中…', 'Checking…') : tr('检查更新', 'Check for updates');
+      q('#setUpdDoRow').hidden = !(hasNew && asset);
+      if (hasNew) q('#setUpdDoLbl').textContent = tr('发现新版本 v' + updInfo.version, 'New version v' + updInfo.version + ' available');
+      q('#setUpdDoBtn').textContent = tr('更新', 'Update');
+      const st = q('#setUpdStatus');
+      st.textContent = tr(updMsg.zh, updMsg.en);
+      if (updMsg.link) {
+        const a = document.createElement('a');
+        a.href = UPD_PAGE; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = tr('打开发布页 ↗', 'Open releases ↗');
+        st.appendChild(a);
+      }
+    }
+    async function checkUpdate() {
+      if (updBusy) return;
+      updBusy = true;
+      setUpdMsg('正在检查 GitHub Releases…', 'Checking GitHub Releases…');
+      try {
+        const r = await fetch(UPD_API, { headers: { 'Accept': 'application/vnd.github+json' } });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        updInfo = parseUpdRelease(await r.json());
+        if (!updInfo) throw new Error('no release');
+        if (updNewer(updInfo.version, APP_VER)) {
+          const asset = updInfo.assets[updArch];
+          setUpdMsg(asset
+            ? `发现新版本 v${updInfo.version}，可点击「更新」下载安装包`
+            : `发现新版本 v${updInfo.version}，但暂无 ${updArch.toUpperCase()} 架构的 FPK 安装包`,
+            asset
+              ? `Version v${updInfo.version} is available — click “Update” to download the installer`
+              : `Version v${updInfo.version} is available, but no FPK package for ${updArch.toUpperCase()}`, true);
+        } else {
+          setUpdMsg(`当前已是最新版本 v${APP_VER}`, `You are up to date (v${APP_VER})`, true);
+        }
+      } catch (e) {
+        setUpdMsg('检查更新失败：请确认网络可访问 GitHub 后重试，或打开发布页手动下载', 'Update check failed — check access to GitHub and retry, or open the releases page', true);
+      } finally { updBusy = false; renderUpdUI(); }
+    }
+    function downloadUpdate() {
+      const asset = updInfo?.assets?.[updArch];
+      if (!asset?.browser_download_url) return;
+      const a = document.createElement('a');
+      a.href = asset.browser_download_url; a.download = asset.name; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+      setUpdMsg('已开始下载安装包，完成后在 fnOS 应用中心 → 手动安装 更新', 'Download started — then install it in fnOS App Center → Manual Install', true);
+      toast(tr('已开始下载更新包', 'Update download started'));
+    }
+    async function loadServerArch() {
+      try {
+        const r = await fetch('/api/info'); if (!r.ok) return;
+        const d = await r.json();
+        if (d && (d.arch === 'arm' || d.arch === 'x86')) { updArch = d.arch; renderUpdUI(); }
+      } catch (e) { /* 服务器不可达：沿用默认 x86 */ }
+    }
     function settingsMask() {
       let mask = $('#setMask');
       if (!mask) {
@@ -22944,6 +23099,7 @@
             <button type="button" class="btn chip" data-settab="3d"><span id="setSec3d"></span></button>
             <button type="button" class="btn chip" data-settab="draw"><span id="setSecDraw"></span></button>
             <button type="button" class="btn chip" data-settab="about"><span id="setSecAbout"></span></button>
+            <button type="button" class="btn chip" data-settab="update"><span id="setSecUpdate"></span></button>
           </div>
           <div class="set-main">
           <div class="set-pane" data-settab="color">
@@ -23052,6 +23208,18 @@
           <div class="set-hint" id="setAboutShortcutsHint"></div>
           <div class="set-row"><label id="setAboutChangelogLabel"></label><a class="btn" id="setAboutChangelogBtn" href="./CHANGELOG.md" target="_blank" rel="noopener"></a></div>
           </div>
+          <div class="set-pane" data-settab="update" hidden>
+          <div class="about-card">
+            <div class="about-row"><span id="setUpdCurLbl"></span><b id="setUpdCur"></b></div>
+            <div class="about-row"><span id="setUpdLatestLbl"></span><b id="setUpdLatest">—</b></div>
+          </div>
+          <div class="set-row"><label for="setUpdArch" id="setUpdArchLbl"></label><select id="setUpdArch" class="upd-sel"><option value="x86" id="setUpdArchX86"></option><option value="arm" id="setUpdArchArm"></option></select></div>
+          <div class="set-row"><label id="setUpdCheckLbl"></label><button type="button" class="btn upd-btn primary" id="setUpdCheckBtn"></button></div>
+          <div class="set-hint upd-status" id="setUpdStatus"></div>
+          <div class="set-row" id="setUpdDoRow" hidden><label id="setUpdDoLbl"></label><button type="button" class="btn upd-btn primary" id="setUpdDoBtn"></button></div>
+          <div class="set-hint" id="setUpdHint"></div>
+          <div class="about-note" id="setUpdNote"></div>
+          </div>
           </div>
           </div>
           <div id="setFoot"><button class="btn" id="setReset"></button><button class="btn primary" id="setClose"></button></div></div>`;
@@ -23113,6 +23281,9 @@
           SET.defaultLayers[el.dataset.layer] = el.checked; persistSettings();
         });
         mask.querySelector('#setResetLayoutBtn').onclick = resetLayout;
+        mask.querySelector('#setUpdArch').onchange = e => { updArch = e.target.value === 'arm' ? 'arm' : 'x86'; renderUpdUI(); };
+        mask.querySelector('#setUpdCheckBtn').onclick = checkUpdate;
+        mask.querySelector('#setUpdDoBtn').onclick = downloadUpdate;
         mask.querySelector('#setAboutShortcutsBtn').onclick = () => {
           mask.classList.remove('open'); ui.sel = null; ui.multi = [];
           drawer('panel', true); setRightTab('prop'); renderPanel();   // 快捷键在「属性」页的总览面板里，先确保右栏展开再切过去
@@ -23215,7 +23386,7 @@
       }).join('');
       const ph = tr('0 = 跟随层高', '0 = follow floor');
       q('#setWallH').placeholder = ph; q('#setWinH').placeholder = ph;
-      syncColorUI();
+      syncColorUI(); renderUpdUI();
     }
     let colorRaf = 0;                                            // 取色器拖动时按帧合并重绘，避免每个 input 事件都全量重排
     function applySetColor(kind, v) {                            // 三种颜色共用：实时改界面显示 + 设置对象，节流写服务器
@@ -23338,6 +23509,7 @@
     }
     $('#settingsBtn').onclick = openSettings;
     loadSettingsFromServer();                                    // 打开页面即从服务器同步设置
+    loadServerArch();                                            // 从服务器读取 NAS 架构，自动匹配 FPK 安装包
 
     /* 方案弹窗骨架：标题 + 副标题 + 可选名称输入行 + 方案列表 + 底部按钮；mode: 'save' | 'open' */
     function cloudMask(mode) {
