@@ -70,6 +70,7 @@ UPDATE_DL_PREFIX = "https://github.com/RONGLINC93/floorplan-3d/releases/download
 UPDATE_INTERVAL = 24 * 3600          # 成功检查后每 24 小时复查一次
 UPDATE_RETRY = 3600                  # 网络失败时 1 小时后重试
 _UPDATE_LOCK = threading.Lock()
+_UPDATE_WAKE = threading.Event()      # 设置里开关「自动检查更新」时立即唤醒检查线程，不必等满 24 小时
 _UPDATE_STATE = {"checkedAt": 0, "latest": "", "available": False, "assets": {}, "error": ""}
 
 
@@ -123,12 +124,26 @@ def _update_check_once():
             _UPDATE_STATE["error"] = str(e)[:200]
 
 
+def auto_update_enabled() -> bool:
+    """读取应用设置里的「自动检查更新」开关，默认开启。"""
+    try:
+        data = json.loads((DATA_DIR / SETTINGS_NAME).read_text(encoding="utf-8"))
+        return data.get("autoUpdate", True) is not False
+    except (OSError, ValueError):
+        return True
+
+
 def _update_loop():
     while True:
-        _update_check_once()
+        if auto_update_enabled():
+            _update_check_once()
+        else:
+            with _UPDATE_LOCK:
+                _UPDATE_STATE.update({"available": False, "checkedAt": 0, "error": ""})
         with _UPDATE_LOCK:
             delay = UPDATE_RETRY if _UPDATE_STATE.get("error") else UPDATE_INTERVAL
-        time.sleep(delay)
+        _UPDATE_WAKE.wait(delay)
+        _UPDATE_WAKE.clear()
 
 
 def start_update_checker():
@@ -341,6 +356,7 @@ class Handler(BaseHTTPRequestHandler):
                     tmp.replace(f)
             except OSError:
                 self._reply(500, {"detail": "设置写入失败（磁盘 / 权限）"}); return
+            _UPDATE_WAKE.set()                          # 自动检查开关变化时立即生效
             self._reply(200, {"ok": True}); return
         if not path.startswith("/api/plans/"):
             self._reply(404, {"detail": "接口不存在"}); return

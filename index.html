@@ -6883,7 +6883,7 @@
       opt: { furn: true, labels: true, hi: true, slabs: true, full: true, night: false, hour: 10, cut: 2.8, idleSpin: true, walkSpeed: 1.4, eyeHeight: 1.6, maxDist: 120, floorName: true },
       drawDef: {}, accent: '#b5653a', uiScale: 100, rightTab: 'prop',
       autoMs: 2000, undoLimit: 150, defScale: 0, exportW: 3200,
-      defaultLayers: null
+      autoUpdate: true, defaultLayers: null
     };
     const LAYER_KEYS = ['dims', 'labels', 'furn', 'links', 'lightRadius', 'grid', 'axis', 'bearing', 'wallSnap', 'notes', 'ghost', 'ghostUp', 'slab'];
     const LAYER_DEF = { dims: true, labels: true, furn: true, links: false, lightRadius: false, grid: false, axis: true, bearing: false, wallSnap: true, notes: true, ghost: true, ghostUp: false, slab: true };
@@ -6914,6 +6914,7 @@
       if (['last', '2d', '3d'].includes(raw.startView)) s.startView = raw.startView;
       if (['last', 'zh', 'zht', 'en'].includes(raw.lang)) s.lang = raw.lang;
       if (['prop', 'obj'].includes(raw.rightTab)) s.rightTab = raw.rightTab;
+      if (typeof raw.autoUpdate === 'boolean') s.autoUpdate = raw.autoUpdate;
       s.defaultLayers = { ...LAYER_DEF };
       if (raw.defaultLayers && typeof raw.defaultLayers === 'object') LAYER_KEYS.forEach(k => { if (typeof raw.defaultLayers[k] === 'boolean') s.defaultLayers[k] = raw.defaultLayers[k]; });
       if (raw.drawDef && typeof raw.drawDef === 'object') {
@@ -23011,6 +23012,8 @@
       ['setAboutShortcutsHint', '点「查看」会跳到右侧「属性」页的总览并定位到「键盘快捷键」；常用：V 预览、E 绘制、W 画墙、Ctrl+Z 撤销、Shift 临时轴锁 / 自由角度。', '“View” jumps to the Overview in the right-hand Properties tab and scrolls to Keyboard Shortcuts. Common: V preview, E draw, W wall, Ctrl+Z undo, Shift for temporary axis / free-angle lock.'],
       ['setAboutChangelogBtn', '查看更新日志', 'View changelog'],
       ['setSecUpdate', '更新', 'Update'],
+      ['setAutoUpdateLabel', '自动检查更新', 'Check for updates automatically'],
+      ['setAutoUpdateHint', '开启后服务端每天自动检查一次 GitHub Releases，发现新版本会在底部状态栏版本号旁提示；关闭后不再定时检查与提示，但仍可手动点「检查更新」。', 'When enabled, the server checks GitHub Releases daily and shows a hint next to the version number in the status bar. Turning it off stops scheduled checks and hints, but you can still click “Check for updates” manually.'],
       ['setUpdCurLbl', '当前版本', 'Current version'],
       ['setUpdLatestLbl', '最新版本', 'Latest version'],
       ['setUpdArchLbl', 'NAS 架构', 'NAS architecture'],
@@ -23052,7 +23055,7 @@
     function setUpdMsg(zh, en, link = false) { updMsg = { zh, en, link }; renderUpdUI(); }
     function renderUpdBadge() {
       const b = $('#updBadge'); if (!b) return;
-      const hasNew = !!(updInfo && updNewer(updInfo.version, APP_VER) && updInfo.assets?.[updArch]);
+      const hasNew = !!(SET.autoUpdate !== false && updInfo && updNewer(updInfo.version, APP_VER) && updInfo.assets?.[updArch]);
       b.hidden = !hasNew;
       if (hasNew) {
         b.textContent = tr('● 有新版本 v' + updInfo.version, '● Update v' + updInfo.version);
@@ -23267,6 +23270,8 @@
           <div class="set-row"><label id="setAboutChangelogLabel"></label><a class="btn" id="setAboutChangelogBtn" href="./CHANGELOG.md" target="_blank" rel="noopener"></a></div>
           </div>
           <div class="set-pane" data-settab="update" hidden>
+          <div class="set-row"><label for="setAutoUpdate" id="setAutoUpdateLabel"></label><input type="checkbox" id="setAutoUpdate"></div>
+          <div class="set-hint" id="setAutoUpdateHint"></div>
           <div class="about-card">
             <div class="about-row"><span id="setUpdCurLbl"></span><b id="setUpdCur"></b></div>
             <div class="about-row"><span id="setUpdLatestLbl"></span><b id="setUpdLatest">—</b></div>
@@ -23339,6 +23344,7 @@
           SET.defaultLayers[el.dataset.layer] = el.checked; persistSettings();
         });
         mask.querySelector('#setResetLayoutBtn').onclick = resetLayout;
+        mask.querySelector('#setAutoUpdate').onchange = e => { SET.autoUpdate = e.target.checked; persistSettings(); renderUpdBadge(); };
         mask.querySelector('#setUpdArch').onchange = e => { updArch = e.target.value === 'arm' ? 'arm' : 'x86'; renderUpdUI(); };
         mask.querySelector('#setUpdCheckBtn').onclick = checkUpdate;
         mask.querySelector('#setUpdDoBtn').onclick = downloadUpdate;
@@ -23428,6 +23434,7 @@
       q('#setDefScale').innerHTML = [[0, '适应窗口', 'Fit window'], [50, '1:50', '1:50'], [60, '1:60', '1:60'], [100, '1:100', '1:100']].map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join(''); q('#setDefScale').value = SET.defScale;
       q('#setRightTab').innerHTML = [['prop', '属性', 'Properties'], ['obj', '对象列表', 'Objects']].map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join(''); q('#setRightTab').value = SET.rightTab;
       q('#setUiScale').innerHTML = [[80, '80%'], [90, '90%'], [100, '100%'], [110, '110%'], [125, '125%']].map(([v, label]) => `<option value="${v}">${label}</option>`).join(''); q('#setUiScale').value = SET.uiScale;
+      q('#setAutoUpdate').checked = SET.autoUpdate !== false;
       q('#setWalkSpeed').value = SET.opt.walkSpeed; q('#setEyeHeight').value = SET.opt.eyeHeight; q('#setMaxDist').value = SET.opt.maxDist; q('#setExportW').value = SET.exportW;
       q('#setDefaultLayers').innerHTML = [
         ['dims', '尺寸', 'Dimensions'], ['labels', '房间名', 'Room labels'], ['furn', '家具', 'Furniture'], ['links', '关联线', 'Switch links'], ['lightRadius', '灯光半径', 'Light radius'], ['grid', '网格', 'Grid'], ['axis', '坐标轴', 'Axes'],
@@ -23539,7 +23546,7 @@
         SET = sanitizeSettings(raw); window.appSettings = SET;
         hiColor = SET.hiColor; selColor = SET.selColor; marqColor = SET.marqueeColor;
         applyTheme();
-        syncColorUI(); renderAll(); window.View3D?.applyColors?.();
+        syncColorUI(); renderAll(); renderUpdUI(); window.View3D?.applyColors?.();
         if (!raw || !Object.keys(raw).length) persistSettings();
       } catch (e) { /* 服务器不可达：沿用默认设置，下次改动再试 */ }
       finally { applyStartView(); }                                // 固定 2D / 固定 3D / 记住上次
