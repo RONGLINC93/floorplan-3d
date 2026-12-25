@@ -11172,6 +11172,20 @@
             window.applyCarLampVisual?.(id);
             return;
           }
+          if (CHEV_INTERACTIVE.has(e0.type) && (k === 'moved' || k === 'linkGate')) {            // 拒马推开 / 联动：不重建 3D，让推开动画连续播放
+            (mutateLive3D)(() => {
+              const e = (state.extras || []).find(x => x.id === id); if (!e) return;
+              if (k === 'moved') setChevMoved(e, el.checked); else e[k] = el.checked;
+              if (k === 'linkGate' && el.checked) {
+                const cx = e.type === 'facChevalRow' ? (e.a[0] + e.b[0]) / 2 : e.x, cy = e.type === 'facChevalRow' ? (e.a[1] + e.b[1]) / 2 : e.y;
+                const gate = (state.extras || []).filter(x => x.type === 'facBarrierGate')
+                  .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
+                if (gate) setChevMoved(e, gate.open === true);
+              }
+            });
+            window.applyParkVisual?.(id); window.applyCarVisual?.(id);
+            return;
+          }
           mutate(() => {
             const e = (state.extras || []).find(x => x.id === id); if (e) {
               const pm = /^port([0-2])$/.exec(k);                                                  // 回收站三口：勾选框写回 e.ports[i]（分类垃圾桶 binOpen 见下）
@@ -14489,16 +14503,20 @@
           upd('exGap', (e, v) => e.gap = v, 0, 3000);
           const st = $('#exStyle'); if (st) st.onchange = () => mutate(() => { const e = (state.extras || []).find(x => x.id === id); if (e) e.style = st.value; });
           [['exLock', 'lock'], ['exLinkGate', 'linkGate'], ['exMoved', 'moved']].forEach(([bid, k]) => {
-            const el = $('#' + bid); if (el) el.onchange = () => mutate(() => {
-              const e = (state.extras || []).find(x => x.id === id); if (!e) return;
-              if (k === 'moved') setChevMoved(e, el.checked); else e[k] = el.checked;
-              if (k === 'linkGate' && el.checked) {
-                const cx = (e.a[0] + e.b[0]) / 2, cy = (e.a[1] + e.b[1]) / 2;
-                const gate = (state.extras || []).filter(x => x.type === 'facBarrierGate')
-                  .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
-                if (gate) setChevMoved(e, gate.open === true);
-              }
-            });
+            const el = $('#' + bid); if (el) el.onchange = () => {
+              const live = k === 'moved' || k === 'linkGate';       // 推开 / 联动不重建 3D，保留现有模型以播放推开动画
+              (live ? mutateLive3D : mutate)(() => {
+                const e = (state.extras || []).find(x => x.id === id); if (!e) return;
+                if (k === 'moved') setChevMoved(e, el.checked); else e[k] = el.checked;
+                if (k === 'linkGate' && el.checked) {
+                  const cx = (e.a[0] + e.b[0]) / 2, cy = (e.a[1] + e.b[1]) / 2;
+                  const gate = (state.extras || []).filter(x => x.type === 'facBarrierGate')
+                    .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
+                  if (gate) setChevMoved(e, gate.open === true);
+                }
+              });
+              if (live) window.applyParkVisual?.(id);
+            };
           });
         }
         const sl = $('#exSlope'); if (sl) sl.onchange = ev => {
@@ -28898,9 +28916,62 @@
       }
       if (sel) window.select?.({ kind: 'extra', id: e.id });
     }
+    function chevTargetPoses(e, moved) {                         // 拒马推开 / 归位的目标 3D 位姿（世界米）：单座按写回方案的 x/y/rot 反推两端，拒马排按两两对开公式算每座
+      if (e.type === 'facChevalRow') {
+        const A = [wx(e.a[0]), wz(e.a[1])], B = [wx(e.b[0]), wz(e.b[1])];
+        const L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < .05) return [];
+        const ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L;
+        const base = Math.atan2(uz, ux), turn = moved && !e.lock ? CHEV_ROW_TURN : 0;
+        const cellW = Math.max(.8, M(e.cell || 2400)), gap = Math.max(0, M(e.gap || 100));
+        const n = Math.max(1, Math.min(24, Math.floor((L + gap) / (cellW + gap)))), cw = Math.max(.6, L / n - gap), dep = M(e.w || 700);
+        const out = [];
+        for (let i = 0; i < n; i++) {
+          const q = chevRowCellPose(A[0], A[1], ux, uz, L, n, gap, cw, i, turn, dep);
+          out.push({ x: q.x, z: q.y, ry: -(base + q.rot), a: base + q.rot });
+        }
+        return out;
+      }
+      let x = e.x, y = e.y, deg = ((+e.rot || 0) % 360 + 360) % 360;
+      if (!!e.moved !== !!moved) {                               // 与 setChevMoved 的绕左端 90° 位移严格互逆，反推归位 / 推开两端位姿
+        const W = Math.max(150, +e.w || 2400), sgn = moved ? 1 : -1;
+        const a = (moved ? deg : deg + 90) * Math.PI / 180;
+        x += sgn * (-W / 2 * Math.cos(a) + W / 2 * Math.sin(a));
+        y += sgn * (-W / 2 * Math.sin(a) - W / 2 * Math.cos(a));
+        deg = (deg + (moved ? -90 : 90) + 360) % 360;
+      }
+      const ang = deg * Math.PI / 180;
+      return [{ x: wx(x), z: wz(y), ry: -ang, a: ang }];
+    }
+    function chevAnimStart(e, target) {                          // 拒马推开 / 归位动画：从当前 3D 位姿缓动到目标状态，模型与碰撞逐帧同步
+      const idS = String(e.id), isRow = e.type === 'facChevalRow';
+      const match = v => v != null && (String(v) === idS || (isRow && String(v).startsWith(idS + '_')));
+      const poses = chevTargetPoses(e, target);
+      const groups = archUp.children.filter(o => match(o.userData?.chevalId));
+      const cols = colliders.filter(c => match(c.chevalId) && c.obb);
+      const gFrom = groups.map(o => ({ x: o.position.x, z: o.position.z, ry: o.rotation.y }));
+      const cFrom = cols.map(c => ({ x: c.obb.x, z: c.obb.z, a: c.obb.a }));
+      const shortAng = (f, t) => { let d = (t - f + Math.PI) % (Math.PI * 2); if (d < 0) d += Math.PI * 2; return d - Math.PI; };   // 取 ±180° 内最短转角，避免 0° → 270° 走 270° 长弧变成原地打转
+      const applyG = k => groups.forEach((o, i) => {
+        const f = gFrom[i], t = poses[i]; if (!f || !t) return;
+        o.position.x = f.x + (t.x - f.x) * k; o.position.z = f.z + (t.z - f.z) * k;
+        o.rotation.y = f.ry + shortAng(f.ry, t.ry) * k;
+      });
+      const applyC = k => cols.forEach((c, i) => {
+        const f = cFrom[i], t = poses[i]; if (!f || !t) return;
+        const x = f.x + (t.x - f.x) * k, z = f.z + (t.z - f.z) * k, a = f.a + shortAng(f.a, t.a) * k;
+        const w = c.obb.hl * 2, d = c.obb.hw * 2, ca = Math.cos(a), sa = Math.sin(a);
+        const ww = (w * Math.abs(ca) + d * Math.abs(sa)) / 2, dd = (w * Math.abs(sa) + d * Math.abs(ca)) / 2;
+        c.obb.x = x; c.obb.z = z; c.obb.a = a;
+        c[0] = x - ww; c[1] = z - dd; c[2] = x + ww; c[3] = z + dd;
+      });
+      const a = parkAnims.find(x => String(x.id) === idS && x.kind === 'cheval');
+      if (a) { a.open = target; a.cur = 0; a.t0 = performance.now(); a.apply = applyG; a.syncCol = applyC; }
+      else parkAnims.push({ id: e.id, kind: 'cheval', open: target, cur: 0, dur: 620, t0: performance.now(), apply: applyG, syncCol: applyC });
+      applyG(0); applyC(0);
+    }
     function applyParkVisual(id) {                                 // 停车场配套：按状态刷新灯色 + 动画目标（升降柱 / 伸缩门 / 车位灯 / 充电桩）
       const e = (state.extras || []).find(x => String(x.id) === String(id)); if (!e) return;
-      if (CHEV_INTERACTIVE.has(e.type)) {                       // 可推开封控设施：联动最近道闸 + 推开状态实时同步 3D 朝向与碰撞
+      if (CHEV_INTERACTIVE.has(e.type)) {                       // 可推开封控设施：联动最近道闸 + 推开 / 归位缓动动画
         const isRow = e.type === 'facChevalRow', idS = String(e.id);
         const cx = isRow ? (e.a[0] + e.b[0]) / 2 : e.x, cy = isRow ? (e.a[1] + e.b[1]) / 2 : e.y;
         if (e.linkGate && !e.lock) {
@@ -28908,31 +28979,12 @@
             .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
           if (gate) setChevMoved(e, gate.open === true);
         }
-        const match = v => v != null && (String(v) === idS || (isRow && String(v).startsWith(idS + '_')));
-        const turn = isRow && e.moved && !e.lock ? CHEV_ROW_TURN : 0, baseDef = ((+e.rot || 0) % 360) * Math.PI / 180;
-        archUp.children.forEach(o => {
-          if (!match(o.userData.chevalId)) return;
-          const pose = o.userData.chevPose;
-          if (pose) {                                              // 拒马排：两两对开，按每座当前姿态同步位置与朝向
-            const q = chevRowCellPose(pose.ax, pose.ay, pose.ux, pose.uy, pose.L, pose.n, pose.gap, pose.cw, pose.i, turn, pose.dep);
-            o.position.set(q.x, 0, q.y); o.rotation.y = -((o.userData.chevalBaseAng ?? baseDef) + q.rot);
-          } else {                                                 // 单座拒马：推开位置 / 朝向已写回方案，实时同步模型
-            o.position.set(wx(e.x), 0, wz(e.y)); o.rotation.y = -baseDef; o.userData.chevalBaseAng = baseDef;
-          }
-        });
-        colliders.forEach(c => {
-          if (!match(c.chevalId) || !c.obb) return;
-          const pose = c.obb.chevPose;
-          let a = pose ? (c.obb.baseAng ?? baseDef) + turn : baseDef, cx = c.obb.x, cz = c.obb.z;
-          if (!pose) { cx = wx(e.x); cz = wz(e.y); c.obb.x = cx; c.obb.z = cz; c.obb.baseAng = baseDef; }
-          if (pose) {
-            const q = chevRowCellPose(pose.ax, pose.ay, pose.ux, pose.uy, pose.L, pose.n, pose.gap, pose.cw, pose.i, turn, pose.dep);
-            cx = q.x; cz = q.y; a = (c.obb.baseAng ?? baseDef) + q.rot; c.obb.x = cx; c.obb.z = cz;
-          }
-          const w = c.obb.hl * 2, d = c.obb.hw * 2, ca2 = Math.cos(a), sa2 = Math.sin(a);
-          const ww = (w * Math.abs(ca2) + d * Math.abs(sa2)) / 2, dd = (w * Math.abs(sa2) + d * Math.abs(ca2)) / 2;
-          c[0] = cx - ww; c[1] = cz - dd; c[2] = cx + ww; c[3] = cz + dd; c.obb.a = a;
-        });
+        const target = e.moved === true;
+        let a = parkAnims.find(x => String(x.id) === idS && x.kind === 'cheval');
+        if (!a) {                                                // 场景重建后首次同步：3D 已按最终姿态建好，仅登记动画态占位
+          a = { id: e.id, kind: 'cheval', open: target, cur: target ? 1 : 0, dur: 620, t0: 0, apply: () => {}, syncCol: () => {} };
+          parkAnims.push(a);
+        } else if (a.open !== target) chevAnimStart(e, target); // 状态切换：从当前位姿缓动到推开 / 归位终点
       }
       const lamp = parkLamps.get('sensor' + e.id) || parkLamps.get('charger' + e.id) || parkLamps.get('pump' + e.id) || parkLamps.get('vapor' + e.id);
       if (lamp?.material?.color?.setHex) {
@@ -28955,7 +29007,7 @@
         }
         drawStackPanel(gid);
       }
-      const a = parkAnims.find(x => String(x.id) === String(id) && x.kind !== 'wt');   // 转运站动画由 wtVisuals.lids 统一按 on 刷，避免这里误置为 e.open
+      const a = parkAnims.find(x => String(x.id) === String(id) && x.kind !== 'wt' && x.kind !== 'cheval');   // 转运站动画由 wtVisuals.lids 统一按 on 刷，拒马由上方 chevAnimStart 独立驱动，避免这里误置为 e.open
       if (a) a.open = e.type === 'facRisingBollard' ? e.up === true : e.type === 'facFireExt' ? e.on === true : (e.type === 'fuelTank' || e.type === 'facFuelUnload') ? e.lidOpen === true : e.open === true;
       const sv = sanVisuals.get(String(id));                    // 环卫配套：按 on / binOpen 刷灯色 / 开合动画 / 水流
       if (sv) {
@@ -39897,7 +39949,11 @@
         }); else if (d.slat) d.grp.scale.y = Math.max(.02, d.cur); else if (d.fold) d.parts.forEach(p => p.g.rotation.y = p.a * d.cur); else if (d.stow) d.stow(d.cur); else d.pivot.rotation[d.axis || 'y'] = d.cur;
       });   // slide = 平移门（电梯门双扇同步 / 轿车天窗两段式 / 面包车侧滑门先外后后）/ slat = 卷帘门向上卷收 / fold = 折叠门折起 / axis:z = 轿车机盖与尾门绕横轴掀起
       gateArms.forEach(g => { const tg = g.open ? g.a1 : g.a0; g.cur += (tg - g.cur) * Math.min(1, dt * 4); if (g.pivot) g.pivot.rotation.z = g.cur; g.syncCol?.(g.cur); });   // 道闸机闸杆升降动画与碰撞同步：落下 0 → 抬起 +1.35rad（向上）
-      parkAnims.forEach(a => { const tg = a.open ? 1 : 0; a.cur += (tg - a.cur) * Math.min(1, dt * 5); a.apply(a.cur); a.syncCol?.(a.cur); });   // 停车场配套：升降柱上下 / 伸缩门收拢展开，碰撞体随动画同步
+      parkAnims.forEach(a => {                                  // 停车场配套：升降柱上下 / 伸缩门收拢展开 / 拒马推开归位，碰撞体随动画同步
+        if (a.kind === 'cheval') { const t = clamp01((now - a.t0) / a.dur); a.cur = ease(t); }
+        else { const tg = a.open ? 1 : 0; a.cur += (tg - a.cur) * Math.min(1, dt * 5); }
+        a.apply(a.cur); a.syncCol?.(a.cur);
+      });
       pumpScreens.forEach((s, id) => { const e = (state.extras || []).find(x => String(x.id) === id); if (!e) return; const grade = String(e.fuel || '92').replace(/#/g, '') + '#'; if (grade !== s.grade) { s.grade = grade; s.dirty = true; } const price = fuelPriceFor(grade, e.x, e.y, e.linkBoard); if (price !== s.price) { s.price = price; s.dirty = true; } let m = pumpMeters.get(id); if (e.busy === true) { if (!m) { m = { amount: 0 }; pumpMeters.set(id, m); } m.amount += dt; s.dirty = true; } if (s.dirty) { drawPumpMeter(id); s.dirty = false; } });   // 加油机：油号 / 单价实时联动油价牌，加油中表按 60 L/min 走字，关闭保持读数
       wtRuns.forEach(r => { if (r.g) r.g.position.x = r.on ? r.x0 + Math.abs(Math.sin(now * .0035)) * r.range : r.x0; });   // 垃圾转运站：压缩机运行中推杆往复，停止时复位
       carWashStep(now, dt);                                     // 自动洗车机：按洗车时间轴驱动龙门 / 滚刷 / 水雾 / 车辆
