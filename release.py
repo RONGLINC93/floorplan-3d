@@ -283,6 +283,15 @@ def main():
     if r.stdout.strip():
         print("[提示] 存在未提交改动，建议先运行 push.py 再发布（不阻断）")
 
+    try:
+        ans = input(f"确认发布 v{ver} 到 {REPO}？输入 yes 或 y 继续：").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        print("\n[取消] 未执行发布")
+        return 0
+    if ans not in ("yes", "y"):
+        print("[取消] 未执行发布")
+        return 0
+
     if not build_all(ver):
         return 1
     tag_ok = push_tag(ver)
