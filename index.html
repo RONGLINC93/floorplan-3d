@@ -3810,6 +3810,83 @@
       display: none
     }
 
+    #walkPaint {
+      position: absolute;
+      left: 50%;
+      bottom: 96px;
+      transform: translateX(-50%);
+      z-index: 3;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(255, 253, 249, .94);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .22);
+      font-size: 12px;
+      white-space: nowrap
+    }
+
+    #walkPaint .wp-sel { width: auto; position: relative }
+
+    #walkPaint .wsel-trigger {
+      height: 26px;
+      padding: 2px 6px;
+      gap: 5px;
+      font-size: 12px
+    }
+
+    #walkPaint .wsel-trigger .wp-chip {
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1px solid #e6e0d6;
+      overflow: hidden;
+      flex: none
+    }
+
+    #walkPaint .wsel-trigger .wp-chip > * {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      border-radius: 0
+    }
+
+    #walkPaint .wsel-menu {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 4px);
+      width: 220px;
+      min-width: 220px
+    }
+
+    #walkPaint .wsel-opt img,
+    #walkPaint .wsel-opt .mat-chip {
+      height: 34px
+    }
+
+    #walkPaint input[type=color] {
+      height: 26px;
+      font-size: 12px;
+      padding: 0 4px
+    }
+
+    #walkPaint input[type=color] {
+      width: 34px;
+      padding: 1px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: #fff
+    }
+
+    #walkPaint .wp-on {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent)
+    }
+
     /* ---------- 触屏：按钮高度与桌面端保持一致（不额外加大） ---------- */
     @media (pointer:coarse) {
       body {
@@ -4766,7 +4843,8 @@
             <button class="btn chip on" data-t="furn" data-en="Furniture"><i data-lucide="armchair"></i>家具</button>
             <button class="btn chip on" data-t="labels" data-en="Labels"><i data-lucide="type"></i>房间名</button>
             <button class="btn chip on" data-t="floorName" data-en="Floor name"><i data-lucide="tag"></i>楼层名</button>
-            <button class="btn chip on" data-t="slabs" data-en="Slabs" title="显示 / 隐藏 3D 里的结构楼板 / 层顶楼板（便于俯视层间、查看楼梯洞口；不影响房间地板材料）"
+            <button class="btn chip on" data-t="slabs" data-en="Slabs"
+              title="显示 / 隐藏 3D 里的结构楼板 / 层顶楼板（便于俯视层间、查看楼梯洞口；不影响房间地板材料）"
               data-en-title="Show / hide structural slabs and top slabs in 3D (handy to look down between storeys and check stair openings; room floor finishes stay independent)"><i
                 data-lucide="layers"></i>楼板</button>
             <button class="btn chip on" data-t="floor" data-en="Floor finish" title="显示 / 隐藏 3D 里的房间地板铺装材料（与楼板开关相互独立）"
@@ -6040,6 +6118,13 @@
           </div>
         </div>
         <div id="cross"></div>
+        <div id="walkPaint">
+          <button class="btn chip" id="wpToggle" title="按 B 切换粉刷模式 · 按 E 粉刷准星指向的那一面"><span data-en="Paint">粉刷</span>
+            <kbd>B</kbd></button>
+          <div class="wsel wp-sel" id="wpMat"><button type="button" class="wsel-trigger"><span class="wp-chip"></span><span class="wsel-name"></span><span class="wsel-arrow">▼</span></button><div class="wsel-menu"></div></div>
+          <div class="wsel wp-sel" id="wpStyle"><button type="button" class="wsel-trigger"><span class="wp-chip"></span><span class="wsel-name"></span><span class="wsel-arrow">▼</span></button><div class="wsel-menu"></div></div>
+          <input type="color" id="wpColor" title="涂料颜色">
+        </div>
         <svg id="gizmo3d" xmlns="http://www.w3.org/2000/svg"></svg>
         <div id="joy"><i></i></div>
         <button class="btn primary" id="walkExit" data-en="Exit walk">退出漫游</button>
@@ -22274,6 +22359,14 @@
       const cur = b[BRUSH_STYLE_KEY[D.store]] || D.def;
       return base + ' · ' + tr(...(D.styles.find(([v]) => v === cur) || D.styles[0]).slice(1));
     };
+    /* 3D 拾取结果 → 分面材质刷目标：2D 点击与漫游准星共用，face 由射线命中的面决定 */
+    const paintInfoFromHit = h => {
+      if (!h) return null;
+      if (h.kind === 'pillar') return { key: 'C' + h.id, kind: 'pillar', face: h.face, label: tr('柱子', 'Column') };
+      if (h.kind === 'extra' && (state.extras || []).find(x => x.id === h.id)?.type === 'tiecol') return { key: 'TC' + h.id, kind: 'pillar', face: h.face, label: tr('构造柱', 'Tie column') };
+      if (h.kind === 'wall' || h.kind === 'arcwall' || h.kind === 'parapet') return { key: h.id, kind: 'wall', face: h.face, label: h.kind === 'arcwall' ? tr('弧形墙', 'Arc wall') : h.kind === 'parapet' ? tr('女儿墙', 'Parapet') : tr('墙体', 'Wall') };
+      return null;
+    };
     /* 材质刷落点统一应用：2D SVG 与 3D 拾取共用，info = { key, kind, label } 或 { roomId } */
     window.applyPaintBrush = info => {
       const B = ui.paintBrush;
@@ -24089,6 +24182,8 @@
     let renderer, labelRenderer, scene, camera, orbit, walkCtl, hemi, sun, ground, glassMat, wallMat, capMat, frameMat, casingMat, steelMat, entryCasingMat;
     let wallTopSlabFlush = false;                                // 楼板已按墙位挖空时，通高墙顶改用楼板同色，避免深色剖面像压在楼板上
     let lastWalkUnlockTs = 0;   // 上次指针锁退出的时间：Chrome 在用户按 Esc 退出后有约 1.25s 冷却，期间重锁会被拒绝
+    let walkMouseFree = false;  // ~ 键主动释放鼠标：保持漫游与悬浮工具条可用，不弹暂停蒙层
+    let paintRoller = null, paintRollerSwing = 0;   // 漫游粉刷模式手持滚筒：挂在相机右下，E 粉刷时摆动一次
     let archFloor, archUp, furnG, labelG, lampG, colliders = [], barriers = [], sills = [], revolveSpins = [], revolveHit = [], escSteps = [], furnCols = [], selKey = null, selHelpers = [], lampGlowMats = [], fanSpins = [];   // sills：电梯门抬高门槛的可踩踏台面（不挡人）；barriers：扶手/围栏的带高度线段碰撞（漫游挡人）；revolveSpins：旋转门旋翼组（主循环持续转动）；revolveHit：旋转门三翼的随动线段碰撞数据；escSteps：自动扶梯梯级组（主循环沿斜坡循环平移）；furnCols：家具外接盒碰撞（buildFurn 独立重建，与 colliders 清空时机解耦）；lampGlowMats：自建灯具的发光材质（applyLight 按夜景与开关状态统一点亮）
     let floorGroup = null;                                // 当前（激活）楼层组容器：整栋按层堆叠，漫游 / 拾取只针对激活层
     let floorNameG = null;                                // 当前层楼层名标签组（与楼层名开关同步显隐；整栋模式下各层标签在 stackGroup 里）
@@ -24454,6 +24549,50 @@
       wtMist: ['除臭喷淋：已开启 · 喷雾中', '除臭喷淋：已关闭', 'Misting: on', 'Misting: off']
     };
 
+    /* 漫游粉刷模式手持滚筒：挂在相机右下角，颜色随当前涂料，贴墙时也不穿模 */
+    function buildPaintRoller() {
+      const g = new THREE.Group();
+      const steel = new THREE.MeshStandardMaterial({ color: 0xc8ced4, metalness: .8, roughness: .22, depthTest: false, depthWrite: false });
+      const plastic = new THREE.MeshStandardMaterial({ color: 0xffb300, roughness: .45, depthTest: false, depthWrite: false });
+      const texCv = document.createElement('canvas'); texCv.width = 32; texCv.height = 64;
+      const tCtx = texCv.getContext('2d'); tCtx.fillStyle = '#fff'; tCtx.fillRect(0, 0, 32, 64);
+      for (let x = 0; x < 32; x += 4) { tCtx.fillStyle = x % 8 ? 'rgba(0,0,0,.05)' : 'rgba(255,255,255,.08)'; tCtx.fillRect(x, 0, 1, 64); }   // 沿轴向细纹，绕轴滚动时可见
+      const napTex = new THREE.CanvasTexture(texCv); napTex.wrapS = napTex.wrapT = THREE.RepeatWrapping;
+      const sleeve = new THREE.MeshStandardMaterial({ color: '#f2efe8', map: napTex, roughness: .95, depthTest: false, depthWrite: false });
+      const add = (mesh, order, x = 0, y = 0, z = 0, rz = 0) => { mesh.position.set(x, y, z); mesh.rotation.z = rz; mesh.renderOrder = order; g.add(mesh); };
+      const V = (x, y) => new THREE.Vector3(x, y, 0), YUP = new THREE.Vector3(0, 1, 0);
+      const rodSeg = (a, b) => {                                    // 一 I / I 四段折杆，折点用小球补圆角
+        const d = b.clone().sub(a);
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, d.length(), 8), steel);
+        m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(YUP, d.normalize());
+        m.renderOrder = 999; g.add(m);
+      };
+      const rodJoint = p => { const m = new THREE.Mesh(new THREE.SphereGeometry(.0065, 10, 8), steel); m.position.copy(p); m.renderOrder = 999; g.add(m); };
+      const hAng = -.16, hd = V(Math.sin(hAng), -Math.cos(hAng));      // 握把左摆方向与角度，第二 / 四段铁杆与握把严格平行
+      const p0 = V(.101, 0), p1 = V(.118, 0);                        // 一：第一段与滚筒轴平行，从黄色端盖圆心伸出
+      const p2 = p1.clone().addScaledVector(hd, .051);               // I：第二段与握把平行
+      const p4 = V(-.05, -.165), p3 = p4.clone().addScaledVector(hd, -.035); // / I：第三段斜连，第四段与握把平行
+      rodSeg(p0, p1); rodJoint(p1); rodSeg(p1, p2); rodJoint(p2); rodSeg(p2, p3); rodJoint(p3); rodSeg(p3, p4);
+      const spin = new THREE.Group(); g.add(spin);                   // 滚筒自转组：绕自身 X 轴滚动
+      const sleeveGeo = new THREE.CylinderGeometry(.032, .032, .2, 24); sleeveGeo.rotateZ(Math.PI / 2);
+      const sleeveMesh = new THREE.Mesh(sleeveGeo, sleeve); sleeveMesh.renderOrder = 997; spin.add(sleeveMesh); // 毛套（横置，颜色随涂料）
+      const capGeo = new THREE.CylinderGeometry(.029, .029, .008, 24); capGeo.rotateZ(Math.PI / 2);
+      const capMesh = new THREE.Mesh(capGeo, plastic); capMesh.position.set(.101, 0, 0); capMesh.renderOrder = 998; spin.add(capMesh);   // 黄色端盖略小于毛套，四周留出毛套包边
+      const hand = new THREE.Group(); hand.position.copy(p4); hand.rotation.z = hAng; g.add(hand);               // 握把以顶点为轴向左摆，与滚筒成 T 形垂直
+      const handAdd = (mesh, order, y = 0) => { mesh.position.y = y; mesh.renderOrder = order; hand.add(mesh); };
+      handAdd(new THREE.Mesh(new THREE.CylinderGeometry(.012, .017, .30, 14), plastic), 1000, -.15);            // 黄色塑料握把（向下加长，上细下粗，顶点仍与第四段铁杆对齐）
+      handAdd(new THREE.Mesh(new THREE.SphereGeometry(.012, 12, 8), plastic), 1000, 0);                         // 握把顶端圆头，铁棍从正中插入
+      g.position.set(-.02, -.06, -.7); g.scale.setScalar(.68); g.rotation.set(-.15, -.55, -.42);
+      g.visible = false; g.userData.sleeve = sleeve; g.userData.spin = spin;
+      camera.add(g); paintRoller = g;
+      syncRollerColor();
+    }
+    function syncRollerColor() {
+      if (!paintRoller) return;
+      const B = ui.paintBrush.wall;
+      paintRoller.userData.sleeve.color.set(B.mat === 'paint' ? (B.color || '#f2efe8') : '#ebe4d7');
+    }
+
     /* ======================= 初始化 ======================= */
     function init() {
       if (inited) return; inited = true;
@@ -24471,13 +24610,24 @@
 
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(FOV, SW() / SH(), .05, 300);
+      scene.add(camera);                               // 相机入场景：粉刷模式手持滚筒作为相机子物体随视点渲染
       orbit = new OrbitControls(camera, renderer.domElement);
       orbit.enableDamping = true; orbit.maxPolarAngle = Math.PI * .495; orbit.minDistance = 1.5; orbit.maxDistance = 120;   // 手动滚轮 / 缩放按钮可拉到 120m（原 45m 看大方案或整栋时不够远）
       orbit.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };   // 中键（滚轮键）拖动平移
       walkCtl = new PointerLockControls(camera, document.body);
       document.removeEventListener('pointerlockerror', walkCtl._onPointerlockError);   // 摘掉 three 自带的报错输出，锁定失败由 tryWalkLock 统一兜底
-      walkCtl.addEventListener('lock', () => { $('#walkOverlay').style.display = 'none'; $('#cross').style.display = 'block'; });
-      walkCtl.addEventListener('unlock', () => { lastWalkUnlockTs = performance.now(); if (opt.mode === 'walk') { $('#walkOverlay').style.display = 'flex'; $('#cross').style.display = 'none'; } });
+      walkCtl.addEventListener('lock', () => {
+        if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();   // 清掉粉刷栏等残留焦点，保证漫游 WASD / B / ~ 等按键生效
+        $('#walkOverlay').style.display = 'none'; $('#cross').style.display = 'block';
+      });
+      walkCtl.addEventListener('unlock', () => {
+        lastWalkUnlockTs = performance.now();
+        if (opt.mode === 'walk') {
+          if (walkMouseFree) walkMouseFree = false;             // ~ 键释放鼠标：只显示光标、保留漫游画面与悬浮条
+          else $('#walkOverlay').style.display = 'flex';        // Esc 退出指针锁：照旧弹暂停层
+          $('#cross').style.display = 'none';
+        }
+      });
 
       hemi = new THREE.HemisphereLight(0xfff8ee, 0xb9a88f, 1.1);
       sun = new THREE.DirectionalLight(0xfff1dd, 2.6);
@@ -24505,6 +24655,10 @@
       cv.addEventListener('pointerdown', e => {
         downAt = [e.clientX, e.clientY]; window.closeDrawers();
         if (touchWalk && !look) { look = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); }
+        else if (active && opt.mode === 'walk' && !walkCtl.isLocked && !touchWalk && e.button === 0 && $('#walkOverlay').style.display !== 'flex') {
+          if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+          tryWalkLock();                                       // ~ 释放鼠标后，点画面内部即关闭鼠标（恢复视角锁定）；点粉刷栏等悬浮 UI 不受影响
+        }
       });
       cv.addEventListener('pointermove', e => {
         if (!look || e.pointerId !== look.id) return;
@@ -24889,17 +25043,14 @@
             if (tap) { const h = pick(e); if (h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); }
             return;
           }
-          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.rackSide && h.dist < 3.5) toggleRackSide(h.rackSide); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (h?.kind === 'facAdLightbox' && h.dist < 3.5) toggleAdLightbox(h.id); else if (carEntryId(h) != null && h.dist < 3.5) startCarEnter(carEntryId(h), h); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 广告灯箱 / 车身（上车）；点别处 = 射击；键盘上车用 F
+          if (tap) { const h = pick(e); if (h?.liftBtn && h.dist < 3.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 3.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.rackSide && h.dist < 3.5) toggleRackSide(h.rackSide); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (h?.kind === 'facAdLightbox' && h.dist < 3.5) toggleAdLightbox(h.id); else if (carEntryId(h) != null && h.dist < 3.5) startCarEnter(carEntryId(h), h); else if (walkPaintMode) walkPaintAt(h); else shoot(e); }   // 漫游时点电梯按钮 / 门开关 / 车灯 / 道闸 / 旗杆 / 灯具 / 路灯 / 信号灯 / 广告灯箱 / 车身（上车）；粉刷模式点墙 / 柱刷指向面，其余点别处 = 射击；键盘上车用 F
           return;
         }
         if (anim || opt.mode !== 'orbit' || !tap) return;
         if (ui.tool === 'draw' && !m3dPreview && ui.drawTool === 'paint') {   // 3D 材质刷：拾取墙体 / 柱子 / 房间直接刷材质
           const h = pick(e);
-          let info = null;
-          if (h?.kind === 'pillar') info = { key: 'C' + h.id, kind: 'pillar', face: h.face, label: tr('柱子', 'Column') };
-          else if (h?.kind === 'extra' && (state.extras || []).find(x => x.id === h.id)?.type === 'tiecol') info = { key: 'TC' + h.id, kind: 'pillar', face: h.face, label: tr('构造柱', 'Tie column') };
-          else if (h?.kind === 'wall' || h?.kind === 'arcwall' || h?.kind === 'parapet') info = { key: h.id, kind: 'wall', face: h.face, label: h.kind === 'arcwall' ? tr('弧形墙', 'Arc wall') : h.kind === 'parapet' ? tr('女儿墙', 'Parapet') : tr('墙体', 'Wall') };
-          else if (h?.room) info = { roomId: h.room };
+          let info = paintInfoFromHit(h);
+          if (!info && h?.room) info = { roomId: h.room };
           else { const g = groundAt(e.clientX, e.clientY); const rm = g && roomAtPoint(g.x, g.y); if (rm) info = { roomId: rm.id }; }
           setPaintFaceTarget(h);
           window.applyPaintBrush?.(info || {});
@@ -24984,6 +25135,11 @@
       // 门交互提醒：悬停门扇 → 高亮描层 + 指针光标 + 「点击开 / 关门」气泡（桌面端悬停可用）
       const doorHi = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: hi3d(), transparent: true, opacity: .26, depthWrite: false }));
       doorHi.visible = false; scene.add(doorHi); doorHiRef = doorHi;
+      paintFaceHi = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: hi3d(), transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false }));
+      paintFaceHi.visible = false; paintFaceHi.renderOrder = 3; scene.add(paintFaceHi);
+      paintFaceEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1)), new THREE.LineBasicMaterial({ color: hi3d() }));
+      paintFaceEdge.visible = false; paintFaceEdge.renderOrder = 4; scene.add(paintFaceEdge);
+      buildPaintRoller();
       const doorTip = document.createElement('div'); doorTip.id = 'doorTip'; document.body.appendChild(doorTip);
       // 光标三态：选择 = 系统默认箭头；移动 = 四向箭头；其它绘制工具 = 十字（与 2D 一致）
       const cursorForTool = () => {
@@ -25281,8 +25437,10 @@
       const t = new THREE.CanvasTexture(cv);
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / s.sx, 1 / s.sy);
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      return floorMats[kind] = new THREE.MeshStandardMaterial({ map: t, roughness: s.rough, side: THREE.DoubleSide,
-        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // 双面：整栋模式下从下层仰望也能看到上层楼板底面；深度偏移避免与 y=0 地板结构板共面闪烁
+      return floorMats[kind] = new THREE.MeshStandardMaterial({
+        map: t, roughness: s.rough, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      });   // 双面：整栋模式下从下层仰望也能看到上层楼板底面；深度偏移避免与 y=0 地板结构板共面闪烁
     }
     const brickWallMats = {};
     const BRICK_STYLE_COLORS = {                               // 砖砌样式：砖色 + 灰缝色
@@ -29020,7 +29178,7 @@
         const target = e.moved === true;
         let a = parkAnims.find(x => String(x.id) === idS && x.kind === 'cheval');
         if (!a) {                                                // 场景重建后首次同步：3D 已按最终姿态建好，仅登记动画态占位
-          a = { id: e.id, kind: 'cheval', open: target, cur: target ? 1 : 0, dur: 620, t0: 0, apply: () => {}, syncCol: () => {} };
+          a = { id: e.id, kind: 'cheval', open: target, cur: target ? 1 : 0, dur: 620, t0: 0, apply: () => { }, syncCol: () => { } };
           parkAnims.push(a);
         } else if (a.open !== target) chevAnimStart(e, target); // 状态切换：从当前位姿缓动到推开 / 归位终点
       }
@@ -37537,7 +37695,37 @@
     /* ======================= 选择 / 拾取 ======================= */
     const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
     let doorHiRef = null;                                          // init() 里创建的门悬停高亮层（供 pick 跳过）
+    let paintFaceHi = null, paintFaceEdge = null;                  // 漫游粉刷：准星指向面的高亮片与描边
+    let walkPaintMode = false;                                     // B 键切换漫游粉刷模式
     const rayVis = o => { for (let p = o; p && p !== scene; p = p.parent) if (!p.visible) return false; return true; };   // Three.js Raycaster 不检查 visible：隐藏的楼板 / 地面等必须自行跳过（含父级隐藏）
+    // 漫游粉刷：把准星命中面精确框出来（墙 / 柱为盒体时取该面四个角，圆柱 / 异形退回命中点附近的小方块）
+    const _pfN = new THREE.Vector3(), _pfT = new THREE.Vector3(), _pfB = new THREE.Vector3(), _pfC = new THREE.Vector3();
+    function paintFaceMark(h) {
+      if (!paintFaceHi || !paintFaceEdge) return;
+      if (!h?.mesh || !h.face3d) { paintFaceHi.visible = paintFaceEdge.visible = false; return; }
+      const m = h.mesh, g = m.geometry; if (!g) return;
+      if (!g.boundingBox) g.computeBoundingBox();
+      const bb = g.boundingBox, n = _pfN.copy(h.face3d.normal).transformDirection(m.matrixWorld).normalize();
+      const corners = [];
+      for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+        const v = new THREE.Vector3(x, y, z).applyMatrix4(m.matrixWorld);
+        if (Math.abs(v.clone().sub(h.point).dot(n)) < .02) corners.push(v);
+      }
+      const up = Math.abs(n.y) > .9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0);
+      const tx = _pfT.crossVectors(up, n).normalize(), ty = _pfB.crossVectors(n, tx).normalize();
+      let u0, u1, v0, v1;
+      if (corners.length >= 4) {
+        const us = corners.map(v => v.dot(tx)), vs = corners.map(v => v.dot(ty));
+        u0 = Math.min(...us); u1 = Math.max(...us); v0 = Math.min(...vs); v1 = Math.max(...vs);
+      } else {
+        u0 = h.point.dot(tx) - .18; u1 = h.point.dot(tx) + .18;
+        v0 = h.point.dot(ty) - .18; v1 = h.point.dot(ty) + .18;
+      }
+      _pfC.copy(tx).multiplyScalar((u0 + u1) / 2).addScaledVector(ty, (v0 + v1) / 2).addScaledVector(n, h.point.dot(n) + .008);
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(tx, ty, n)), sx = Math.max(.02, u1 - u0), sy = Math.max(.02, v1 - v0);
+      const col = hi3d();
+      [paintFaceHi, paintFaceEdge].forEach(o => { o.visible = true; o.material.color.set(col); o.position.copy(_pfC); o.quaternion.copy(q); o.scale.set(sx, sy, 1); });
+    }
     function pick(e) {
       if (!e) ptr.set(0, 0);
       else { const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); }
@@ -37549,7 +37737,7 @@
       for (const h of hits) {
         let o = h.object;
         if (!rayVis(o)) continue;                                     // 隐藏的楼板 / 房间地面（或隐藏图层）不参与拾取，射线继续往后找可见对象
-        if ((o.material === glassMat && !o.userData.pickGlass) || o === doorHiRef) continue;   // 玻璃（门窗扇除外）与门悬停高亮层不参与拾取
+        if ((o.material === glassMat && !o.userData.pickGlass) || o === doorHiRef || o === paintFaceHi || o === paintFaceEdge) continue;   // 玻璃（门窗扇除外）与高亮层不参与拾取
         if (o.userData.walkOnly || o.userData.driveBeam || o.isLine || o.isLineSegments) continue;   // 漫游棱线 / 踢脚线 / 车灯光束只是辅助显示，不挡拾取（否则关着的门 / 车灯按钮永远拾取不到）
         let sel = null;                                                  // 沿父链找通用构件标记 / 家具
         for (let p = o; p && p !== scene; p = p.parent) {
@@ -37578,7 +37766,7 @@
         if (sel) {
           if (driveCar && String(sel.id) === String(driveCar.id)) continue;   // 驾驶中本车车身 / 内饰不算交互目标，射线继续往后找靠背（找不到就返回空）
           const face = (o.userData.faceNames || [])[h.face?.materialIndex];
-          return { ...sel, dist: h.distance, ...(face ? { face } : {}) };
+          return { ...sel, dist: h.distance, mesh: o, point: h.point, face3d: h.face, ...(face ? { face } : {}) };
         }
         continue;                                        // 未标记的对象不挡拾取，继续找后面的命中
       }
@@ -38098,7 +38286,7 @@
     const HINT_ORBIT = () => COARSE ? tr('单指旋转 · 双指缩放 / 平移 · 点选家具后可拖动摆放 · 点门开关', '1 finger orbits · 2 fingers zoom / pan · select furniture to drag it · tap doors to open')
       : tr('左键旋转 · 右键平移 · 滚轮缩放 · 选中家具后拖动可摆放 · 点击门开关', 'Left-drag orbits · right-drag pans · scroll zooms · select furniture to drag it · click doors to open');
     const HINT_TOUCHWALK = () => tr('左下摇杆移动 · 推满跑动 · 拖动画面转向 · 点门开关', 'Joystick moves · push full to run · drag to look · tap doors to open');
-    const HINT_WALK = () => tr('WASD 移动 · 鼠标转向 · Shift 跑动 · Ctrl 蹲下 · Z 切换趴下 · 空格跳跃 · E 开关门 · R 脱离卡死 · Esc 暂停', 'WASD moves · mouse looks · Shift runs · Ctrl crouches · Z toggles prone · Space jumps · E opens doors · R unstuck · Esc pauses');
+    const HINT_WALK = () => tr('WASD 移动 · 鼠标转向 · Shift 跑动 · Ctrl 蹲下 · Z 切换趴下 · 空格跳跃 · E 开关门 · B 粉刷模式 · ~ 显示鼠标 · R 脱离卡死 · Esc 暂停', 'WASD moves · mouse looks · Shift runs · Ctrl crouches · Z toggles prone · Space jumps · E opens doors · B paint mode · ~ show mouse · R unstuck · Esc pauses');
     function syncHint3d() { $('#hint3d').textContent = opt.mode === 'orbit' ? HINT_ORBIT() : touchWalk ? HINT_TOUCHWALK() : HINT_WALK(); }
     let touchWalk = false;
     const joy = { x: 0, y: 0, id: null }, eul = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -38126,15 +38314,36 @@
     function tryWalkLock() {                              // 桌面端进入漫游：requestPointerLock 返回的 Promise 必须接住，否则 Chrome 在冷却期拒绝时报 Uncaught (in promise)
       const p = document.body.requestPointerLock();       // 与 walkCtl.lock() 等效（domElement 即 document.body），但可捕获拒绝原因
       if (p && p.catch) p.catch(() => {
-        if (performance.now() - lastWalkUnlockTs < 2000) {   // Chrome 冷却期：刚按 Esc 退出后约 1.25s 内拒绝重锁，提示稍后再点而不是报错
-          const wo1 = $('#wo1');                             // 覆盖层仍显示，只把首行文案临时换成冷却提示
-          wo1.textContent = tr('刚退出漫游，稍等 1 秒再点击进入', 'Exited just now — wait a second, then click again');
-          clearTimeout(tryWalkLock._t);
-          tryWalkLock._t = setTimeout(() => { if (opt.mode === 'walk' && !walkCtl.isLocked) syncWalkTexts(); }, 2000);
+        if (performance.now() - lastWalkUnlockTs < 2000) {   // Chrome 冷却期：刚按 Esc / ~ 退出后约 1.25s 内拒绝重锁，提示稍后再试而不是报错
+          if ($('#walkOverlay').style.display === 'flex') {
+            const wo1 = $('#wo1');                           // 暂停覆盖层显示时，临时换掉首行文案
+            wo1.textContent = tr('刚退出漫游，稍等 1 秒再点击进入', 'Exited just now — wait a second, then click again');
+            clearTimeout(tryWalkLock._t);
+            tryWalkLock._t = setTimeout(() => { if (opt.mode === 'walk' && !walkCtl.isLocked) syncWalkTexts(); }, 2000);
+          } else toast(tr('刚释放鼠标，稍等 1 秒再按 ~ 锁定', 'Mouse just released — wait a second, then press ~'));
         } else if (active && opt.mode === 'walk') startTouchWalk();   // 真不支持指针锁定（如受限 iframe）：退回复用摇杆漫游
       });
       return p;
     }
+    function toggleWalkMouse() {                              // ~ 键：鼠标锁定 ↔ 显示光标（不弹暂停层，便于点粉刷条 / 退出漫游等悬浮 UI）
+      if (touchWalk || opt.mode !== 'walk') return;
+      if (walkCtl.isLocked) {
+        walkMouseFree = true;
+        walkCtl.unlock();
+        toast(tr('已显示鼠标 · 点画面或按 ~ 恢复视角控制', 'Mouse shown · click the scene or press ~ to look around again'));
+      } else {
+        document.querySelectorAll('#walkPaint .wsel-menu.open').forEach(m => m.classList.remove('open'));
+        document.querySelectorAll('#walkPaint .wsel-trigger.open').forEach(t => t.classList.remove('open'));
+        if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+        tryWalkLock();
+      }
+    }
+    addEventListener('keydown', e => {
+      if (!active || opt.mode !== 'walk' || e.code !== 'Backquote' || e.repeat) return;
+      if (e.target.closest?.('#walkPaint')) { e.preventDefault(); e.target.blur(); toggleWalkMouse(); return; }   // 粉刷栏操作后焦点留在控件里，按 ~ 仍能恢复鼠标锁定并清焦点
+      if (e.target.matches('input,textarea')) return;         // 其它文字输入时不拦截 ~
+      e.preventDefault(); toggleWalkMouse();
+    });
     function bindJoystick() {
       const el = $('#joy'), knob = $('#joy i'), R = 50;
       const upd = e => {
@@ -38152,6 +38361,8 @@
       if (anim) return;
       if (driveCar && m !== 'walk') exitCar();                  // 离开漫游（切鸟瞰 / 预览）时先下车并把车位置写回方案
       opt.mode = m; syncModeBtns();
+      walkPaintMode = false;                                        // 进出漫游默认收起粉刷模式与粉刷栏，需按 B 才开启
+      if (paintRoller) paintRoller.visible = false;
       stuckT = 0; if (stuckTip) stuckTip.classList.remove('open');   // 切换模式时收起卡死提示
       if (m === 'walk') {
         window.select(null);
@@ -38163,6 +38374,7 @@
         $('#tools').style.visibility = 'hidden';                       // 漫游中隐藏左上角模式切换
         syncHint3d();                                                  // 日照滑杆漫游中保留（触屏可直接调；桌面 Esc 暂停后也能调）
       } else {
+        walkMouseFree = false;
         resetRunFx();                                              // 离开漫游：复位跑动 FOV / 起伏，鸟瞰相机不受残留视场角影响
         walkCtl.unlock(); stopTouchWalk(); orbit.enabled = true;
         $('#walkOverlay').style.display = 'none'; $('#cross').style.display = 'none';
@@ -38176,6 +38388,8 @@
       archUp.traverse(o => { if (o.userData.walkOnly) o.visible = m === 'walk'; });
       setSlabVis(opt.slabs);                                     // 漫游强制显示楼板 / 地面，退出后恢复原开关状态
       setFloorVis(opt.floor);
+      syncWalkPaintBar();
+      if (m !== 'walk') { if (paintFaceHi) paintFaceHi.visible = false; if (paintFaceEdge) paintFaceEdge.visible = false; }
       furnG.visible = furnOn();
       syncCeilSide(m);
     }
@@ -39337,8 +39551,8 @@
         s.tex.needsUpdate = true;
       });
     }
-    document.addEventListener('pointerdown', e => {              // 桌面漫游（鼠标锁定时点击 = 射击）
-      if (active && opt.mode === 'walk' && walkCtl.isLocked && e.button === 0) shoot();
+    document.addEventListener('pointerdown', e => {              // 桌面漫游（鼠标锁定时点击 = 射击；粉刷模式只认 E 键，点击不粉刷也不误射击）
+      if (active && opt.mode === 'walk' && walkCtl.isLocked && e.button === 0 && !walkPaintMode) shoot();
     });
     document.addEventListener('mousemove', e => {                // 第三人称驾驶：鼠标左右移动 = 左右看（车后机位仍跟车，只改注视方向）
       if (!active || opt.mode !== 'walk' || !walkCtl.isLocked || !driveCar || !driveCar.cam3p) return;
@@ -39352,9 +39566,10 @@
       if (opt.mode === 'walk' && e.code === 'Space') e.preventDefault();   // 空格用于跳跃，阻止页面滚动
       if (opt.mode === 'walk' && e.code === 'KeyZ') proneOn = !proneOn;    // Z 切换趴下 / 起身
       if (opt.mode === 'walk' && e.code === 'KeyR') unstickWalk();         // R 脱离卡死：附近找空位，找不到回入户门
+      if (opt.mode === 'walk' && e.code === 'KeyB' && !e.repeat) toggleWalkPaint();   // B 切换漫游粉刷模式
       if (opt.mode === 'walk' && (e.ctrlKey || e.metaKey) && /^(Key[WASD]|Arrow)/.test(e.code)) e.preventDefault();   // 漫游下蹲时按 WASD 移动：尽力阻止触发浏览器快捷键
       keys[e.code] = true;
-      if (opt.mode === 'walk' && e.code === 'KeyE') { const h = pick(); if (driveCar && h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.liftBtn && h.dist < 2.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.rackSide && h.dist < 3.5) toggleRackSide(h.rackSide); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 2.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (h?.kind === 'facAdLightbox' && h.dist < 3.5) toggleAdLightbox(h.id); }   // E 只做设施动作，不再上下车（上下车用 F）；驾驶中瞄靠背换座，空白 / 车身不触发
+      if (opt.mode === 'walk' && e.code === 'KeyE') { const h = pick(); if (driveCar && h?.carSeat && String(h.carSeat.id) === String(driveCar.id) && h.dist < 3.5) switchCarSeat(h.carSeat.key); else if (h?.liftBtn && h.dist < 2.5) liftBtnAct(h.liftBtn); else if (h?.door && h.dist < 2.5) toggleDoor(h.door); else if (h?.rackSide && h.dist < 3.5) toggleRackSide(h.rackSide); else if (h?.dpAction && h.dist < 2.5) toggleDpAction(h.dpAction); else if (h?.carWin && h.dist < 2.5) toggleDoor(h.carWin); else if (h?.carLamp && h.dist < 3.5) toggleCarLamp(h.carLamp); else if (h?.gateArm && h.dist < 3.5) toggleGateArm(h.gateArm); else if (h?.park && h.dist < 3.5) togglePark(h.park); else if ((h?.flagSel || h?.flagHandle) && h.dist < 2.5) startFlagAnim((state.extras || []).find(x => x.id === (h.flagSel || h.flagHandle))); else if (h?.kind === 'lamp' && h.dist < 2.5) toggleLamp(h.id, h.gang); else if ((h?.kind === 'streetlamp' || h?.kind === 'solarlamp') && h.dist < 3.5) toggleStreetLamp(h.id, false); else if (h?.fanSwitch && h.dist < 2.5) toggleDeskFan(h.id, false); else if (h?.kind === 'traflight' && h.dist < 3.5) cycleTrafficLight(h.id); else if (h?.kind === 'facLaneLight' && h.dist < 3.5) cycleLaneLight(h.id); else if (h?.kind === 'facAdLightbox' && h.dist < 3.5) toggleAdLightbox(h.id); else { walkPaintAt(h); } }   // E 只做设施动作，不再上下车（上下车用 F）；粉刷模式瞄墙 / 柱时刷指向的那一面
     });
     addEventListener('keydown', e => {                            // F：驾驶时下车；漫游瞄准车身时上车（上下车专用键，E 只负责车门 / 车窗等设施动作）
       if (opt.mode !== 'walk') return;
@@ -39372,13 +39587,71 @@
         b.classList.toggle('on', isFull ? !!opt.full : !opt.full && Math.abs(opt.cut - v) < 1e-6);
       });
     }
+    function syncWalkPaintBar() {
+      const bar = document.getElementById('walkPaint'); if (!bar) return;
+      bar.style.display = opt.mode === 'walk' && (walkPaintMode || COARSE) ? 'flex' : 'none';   // 桌面按 B 才显示粉刷栏；触屏无 B 键，常显以便点按切换
+      const btn = document.getElementById('wpToggle'); if (btn) btn.classList.toggle('wp-on', walkPaintMode);
+      const B = ui.paintBrush.wall, mat = document.getElementById('wpMat'), style = document.getElementById('wpStyle'), col = document.getElementById('wpColor');
+      if (!mat || !style || !col) return;
+      const D = WALL_STYLE_DEFS[B.mat];
+      // 材质 / 样式下拉与属性面板一致：触发器带当前缩略图，展开为带图片的三列网格
+      const matChip = v => {
+        const kind = v === 'tile' ? 'tile' : v === 'stone' ? 'stone' : v === 'brick' ? 'brick' : '';
+        if (kind) return `<img src="${wallStyleThumb(kind, WALL_STYLE_DEFS[kind].def)}" alt="">`;
+        return `<i class="mat-chip" style="background:${v === 'paint' ? (B.color || WALL_MAT_STYLE.paint.body) : ((WALL_MAT_STYLE[v] || {}).body || '#e8e6df')}"></i>`;
+      };
+      const fillWsel = (el, opts, curChip, curLabel) => {
+        el.querySelector('.wp-chip').innerHTML = curChip;
+        el.querySelector('.wsel-name').textContent = curLabel;
+        el.querySelector('.wsel-menu').innerHTML = opts.map(([v, chip, label]) => `<button type="button" class="wsel-opt ${v === (el.dataset.cur || '') ? 'selected' : ''}" data-val="${v}">${chip}<span>${label}</span></button>`).join('');
+      };
+      const matCur = WALL_MATS.find(([v]) => v === B.mat) || WALL_MATS[0];
+      mat.dataset.cur = B.mat;
+      fillWsel(mat, WALL_MATS.map(([v, zh, en]) => [v, matChip(v), tr(zh, en)]), matChip(B.mat), tr(...matCur.slice(1)));
+      style.style.display = D ? '' : 'none';
+      if (D) {
+        const kind = BRUSH_STYLE_KEY[D.store], cur = B[kind] || D.def;
+        const stCur = D.styles.find(([v]) => v === cur) || D.styles[0];
+        style.dataset.cur = cur;
+        fillWsel(style, D.styles.map(([v, zh, en]) => [v, `<img src="${wallStyleThumb(kind, v)}" alt="">`, tr(zh, en)]), `<img src="${wallStyleThumb(kind, cur)}" alt="">`, tr(...stCur.slice(1)));
+      }
+      col.style.display = B.mat === 'paint' ? '' : 'none';
+      col.value = B.color || '#f2efe8';
+    }
+    function walkPaintAt(h) {
+      if (!walkPaintMode) return false;
+      paintRollerSwing = performance.now();                     // 按 E / 触屏点按即挥一下滚筒（无论是否命中可粉刷面）
+      if (!h || h.dist >= 3.5) return false;
+      const info = paintInfoFromHit(h);
+      if (!info) return false;
+      window.applyPaintBrush?.(info);
+      return true;
+    }
+    function toggleWalkPaint(on) {                              // 按 B / 点粉刷按钮切换粉刷模式；空瞄时不弹模式说明，交互提示由 updateDoorWalkTip 按瞄准结果显示
+      const next = on === undefined ? !walkPaintMode : !!on;
+      if (next && !COARSE && walkCtl?.isLocked) { walkMouseFree = true; walkCtl.unlock(); } // 按 B 进粉刷先解锁鼠标，直接可点带图下拉
+      walkPaintMode = next;
+      syncWalkPaintBar();
+      syncRollerColor();
+      if (paintRoller) paintRoller.visible = walkPaintMode && opt.mode === 'walk' && !driveCar;
+      if (!walkPaintMode) {
+        if (paintFaceHi) paintFaceHi.visible = false; if (paintFaceEdge) paintFaceEdge.visible = false;
+        if (!COARSE && opt.mode === 'walk' && !walkCtl.isLocked) {
+          document.querySelectorAll('#walkPaint .wsel-menu.open').forEach(m => m.classList.remove('open'));
+          document.querySelectorAll('#walkPaint .wsel-trigger.open').forEach(t => t.classList.remove('open'));
+          if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+          tryWalkLock();                                     // 关闭粉刷模式自动恢复鼠标锁定，直接继续走动 / 转向
+        }
+      }
+      if (walkTip) walkTip.classList.remove('open');
+    }
     function syncWalkTexts() {
       const t = COARSE
         ? [tr('点击开始，从入户门进入', 'Tap to start at the front door'), tr('左下摇杆移动 · 在画面上拖动转向', 'Joystick moves · drag on screen to look'),
-        tr('点门开关 · 点「退出漫游」回到鸟瞰', 'Tap doors to open · "Exit walk" returns to orbit')]
+        tr('点门开关 · 点「粉刷」刷墙面 / 柱面 · 点「退出漫游」回到鸟瞰', 'Tap doors to open · "Paint" colors walls / columns · "Exit walk" returns to orbit')]
         : [tr('点击开始，从入户门进入', 'Click to start at the front door'),
         tr('<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 移动 · 鼠标转向 · <kbd>Shift</kbd> 快走 · <kbd>Ctrl</kbd> 蹲下', '<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · mouse looks · <kbd>Shift</kbd> runs · <kbd>Ctrl</kbd> crouch'),
-        tr('<kbd>C</kbd> 也可蹲下 · <kbd>Z</kbd> 切换趴下 · <kbd>E</kbd> 交互 · <kbd>空格</kbd> 跳跃 · <kbd>R</kbd> 脱离卡死 · <kbd>Esc</kbd> 暂停', '<kbd>C</kbd> also crouches · <kbd>Z</kbd> toggles prone · <kbd>E</kbd> interact · <kbd>Space</kbd> jumps · <kbd>R</kbd> unstuck · <kbd>Esc</kbd> pauses')];
+        tr('<kbd>C</kbd> 也可蹲下 · <kbd>Z</kbd> 趴下 · <kbd>E</kbd> 交互 · <kbd>B</kbd> 粉刷 · <kbd>~</kbd> 显示鼠标 · 点画面锁定 · <kbd>空格</kbd> 跳跃 · <kbd>R</kbd> 脱离卡死 · <kbd>Esc</kbd> 暂停', '<kbd>C</kbd> also crouches · <kbd>Z</kbd> prone · <kbd>E</kbd> interact · <kbd>B</kbd> paint · <kbd>~</kbd> show mouse · click scene to lock · <kbd>Space</kbd> jumps · <kbd>R</kbd> unstuck · <kbd>Esc</kbd> pauses')];
       t.forEach((h, i) => $('#wo' + (i + 1)).innerHTML = h);
       syncHint3d();
     }
@@ -39389,6 +39662,41 @@
       $('#walkExit').onclick = () => setMode('orbit');
       bindJoystick();
       syncWalkTexts();
+      $('#wpToggle').onclick = e => { toggleWalkPaint(); e.currentTarget.blur(); };
+      const closeWpSels = () => {
+        document.querySelectorAll('#walkPaint .wsel-menu.open').forEach(m => m.classList.remove('open'));
+        document.querySelectorAll('#walkPaint .wsel-trigger.open').forEach(t => t.classList.remove('open'));
+      };
+      $('#walkPaint').addEventListener('click', e => {
+        const trig = e.target.closest('#walkPaint .wsel-trigger');
+        if (trig) {
+          e.stopPropagation();
+          const wrap = trig.closest('.wsel'), menu = wrap.querySelector('.wsel-menu');
+          const was = menu.classList.contains('open');
+          closeWpSels();
+          if (was) return;
+          menu.classList.add('open'); trig.classList.add('open');
+          trig.blur();
+          return;
+        }
+        const opt = e.target.closest('#walkPaint .wsel-opt');
+        if (!opt) return;
+        e.stopPropagation();
+        const wrap = opt.closest('.wsel'), v = opt.dataset.val;
+        if (wrap.id === 'wpMat') {
+          ui.paintBrush.wall.mat = v;
+          ui.paintBrush.pillar.mat = v === 'brick' ? 'concrete' : v;
+        } else if (wrap.id === 'wpStyle') {
+          const D = WALL_STYLE_DEFS[ui.paintBrush.wall.mat]; if (!D) return;
+          const k = BRUSH_STYLE_KEY[D.store];
+          ui.paintBrush.wall[k] = v; ui.paintBrush.pillar[k] = v;
+        }
+        closeWpSels(); syncWalkPaintBar(); syncRollerColor();
+        if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      });
+      document.addEventListener('click', e => { if (!e.target.closest('#walkPaint .wsel')) closeWpSels(); });
+      $('#wpColor').oninput = e => { ui.paintBrush.wall.color = e.target.value; ui.paintBrush.pillar.color = e.target.value; syncRollerColor(); };
+      $('#wpColor').onchange = e => e.target.blur();
       $('#vIso').onclick = () => { if (opt.mode === 'walk') setMode('orbit'); else flyTo(opt.allFloors ? allFloorsPose() : isoWhole()); };
       $('#vTop').onclick = () => { if (opt.mode === 'walk') setMode('orbit'); flyTo(topWhole()); };
       document.querySelectorAll('[data-cut]').forEach(b => b.onclick = () => {
@@ -39818,6 +40126,21 @@
       const h = walking ? pick() : null;
       const hiOn = opt.hi !== false;                                  // 「交互高亮」开关：关闭时只出气泡提示，不挂高亮框（与设计态一致）
       if (doorHiRef) doorHiRef.position.set(0, 0, 0);                 // 高亮层复位：门 / 旗杆挂到模型用局部坐标，灯具用世界包围盒
+      if (walkPaintMode && walking) {                                // 漫游粉刷模式：瞄到墙 / 柱才出交互提示，空瞄不常驻模式说明
+        paintFaceHi.visible = paintFaceEdge.visible = false;
+        const info = paintInfoFromHit(h);
+        if (h && h.dist < 3.5 && info) {
+          if (hiOn) paintFaceMark(h);
+          const fd = FACE_DEFS.box.find(([v]) => v === h.face);
+          const B = ui.paintBrush[info.kind === 'pillar' ? 'pillar' : 'wall'];
+          walkTip.textContent = (touchWalk ? tr('点按粉刷', 'Tap to paint') : tr('E 粉刷', 'Press E to paint'))
+            + ' · ' + info.label + (fd ? ' · ' + tr(fd[1], fd[2]) : '') + ' · ' + brushMatLabel(B);
+          walkTip.classList.add('open');
+        } else walkTip.classList.remove('open');
+        if (doorHiRef) { doorHiRef.removeFromParent(); doorHiRef.visible = false; }
+        return;
+      }
+      paintFaceHi.visible = paintFaceEdge.visible = false;
       if (h?.carLamp && h.dist < 3.5 && doorHiRef && h.mesh) {        // 漫游 / 驾驶瞄准车灯按钮：高亮命中盒 + 开 / 关提示（点 / E 均可）
         if (hiOn && doorHiRef.parent !== h.mesh) {
           const p = h.mesh.geometry.parameters;
@@ -40056,6 +40379,17 @@
       else if (opt.mode === 'orbit') orbit.update();
       else if (opt.mode !== 'orbit') { if (driveCar) stepDrive(dt); else stepWalk(dt); }   // 驾驶中由 stepDrive 接管；乘梯升降由 liftRideStep 同步，轿厢内仍可正常走动
       clampLiftRide();
+      if (paintRoller) {                                         // 手持滚筒：粉刷模式且步行漫游时显示，E 粉刷时向前摆一下
+        paintRoller.visible = walkPaintMode && opt.mode === 'walk' && !driveCar;
+        if (paintRoller.visible) {
+          const t = paintRollerSwing ? clamp01((now - paintRollerSwing) / 420) : 1;
+          const sw = paintRollerSwing && t < 1 ? Math.sin(t * Math.PI) : 0;
+          paintRoller.position.set(-.02 + sw * .06, -.06 + sw * .05, -.7);  // 往右上刷过去再回位
+          paintRoller.rotation.set(-.15 - sw * .06, -.55, -.42 + sw * .06);
+          if (paintRoller.userData.spin) paintRoller.userData.spin.rotation.x = sw * 3.5;   // 滚筒绕自身轴滚动
+          if (t >= 1) paintRollerSwing = 0;
+        }
+      }
       { const d = camDirH(); window.renderNorth3D?.(d.x, d.z); } // 3D 指南针随相机水平朝向更新
       doors.forEach(d => {                                   // 自动感应门：玩家 / 动物靠近自动滑开、离开关上（漫游态检测玩家，两种模式均检测漫步中的动物）
         if (!d.auto) return;
