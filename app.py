@@ -3,7 +3,7 @@
 # 启动：python app.py [--port 8765] [--data-dir plans]
 #       飞牛 fnOS 原生应用由 cmd/main 传入 --port 与 --data-dir（应用数据目录）
 """Floor-plan app: stdlib-only server hosting the web UI and plan storage API."""
-import argparse, gzip, hashlib, json, platform, re, socket, sys, threading, time, urllib.request, webbrowser
+import argparse, gzip, hashlib, io, json, os, platform, re, shutil, socket, subprocess, sys, tarfile, tempfile, threading, time, urllib.request, webbrowser, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -72,6 +72,8 @@ UPDATE_RETRY = 3600                  # 网络失败时 1 小时后重试
 _UPDATE_LOCK = threading.Lock()
 _UPDATE_WAKE = threading.Event()      # 设置里开关「自动检查更新」时立即唤醒检查线程，不必等满 24 小时
 _UPDATE_STATE = {"checkedAt": 0, "latest": "", "available": False, "assets": {}, "error": ""}
+FNOS_APPDEST = os.environ.get("TRIM_APPDEST", "")     # fnOS 应用运行目录（程序文件）；仅原生应用环境存在
+FNOS_PKGVAR = os.environ.get("TRIM_PKGVAR", "")       # fnOS 应用持久化数据目录（方案 / 临时更新包）
 
 
 def app_version() -> str:
@@ -92,7 +94,7 @@ def _ver_tuple(s: str):
 
 
 def _update_check_once():
-    """请求最新 Release 并缓存版本号与 FPK 下载地址；异常静默，交给下一轮重试。"""
+    """请求最新 Release 并缓存版本号与各平台安装包地址；异常静默，交给下一轮重试。"""
     ver = app_version()
     if not ver:
         return
@@ -109,9 +111,17 @@ def _update_check_once():
         for a in data.get("assets") or []:
             name = str(a.get("name") or "")
             url = str(a.get("browser_download_url") or "")
+            if not url.startswith(UPDATE_DL_PREFIX):
+                continue
             m = re.search(r"-fnos-(x86|arm)\.fpk$", name, re.I)
-            if m and url.startswith(UPDATE_DL_PREFIX):
+            if m:
                 assets[m.group(1).lower()] = {"name": name, "url": url}
+            elif name.endswith("-windows.zip"):
+                assets["windows"] = {"name": name, "url": url}
+            elif name.endswith("-macos.tar.gz"):
+                assets["macos"] = {"name": name, "url": url}
+            elif name.endswith("-linux.tar.gz"):
+                assets["linux"] = {"name": name, "url": url}
         with _UPDATE_LOCK:
             _UPDATE_STATE.update({
                 "checkedAt": time.time(), "latest": latest,
@@ -122,6 +132,183 @@ def _update_check_once():
         with _UPDATE_LOCK:
             _UPDATE_STATE["checkedAt"] = time.time()
             _UPDATE_STATE["error"] = str(e)[:200]
+
+
+_SERVER = None                               # 当前 HTTP 服务实例，供 Windows 直接更新时先关闭监听再重启
+
+
+def current_platform() -> str:
+    """识别当前运行平台：fnos / windows / macos / linux。"""
+    if FNOS_APPDEST:
+        return "fnos"
+    if sys.platform.startswith("win"):
+        return "windows"
+    return "macos" if sys.platform == "darwin" else "linux"
+
+
+def _update_root() -> Path:
+    """程序文件根目录：fnOS 为 $TRIM_APPDEST，桌面平台为脚本所在目录。"""
+    return Path(FNOS_APPDEST) if FNOS_APPDEST else BASE
+
+
+def _direct_update_ready() -> bool:
+    """程序目录可写时，支持服务端下载、解包覆盖并自重启。"""
+    root = _update_root()
+    return bool(root.is_dir() and os.access(root, os.W_OK))
+
+
+def _safe_rel(name: str):
+    """解包路径安全校验：拒绝绝对路径、盘符、路径穿越。"""
+    name = name.replace("\\", "/").lstrip("./")
+    if not name or name.startswith("/") or ":" in name or ".." in Path(name).parts:
+        return None
+    return name
+
+
+def _extract_update(fp: Path, staging: Path) -> Path:
+    """把 FPK / Windows zip / macOS·Linux tar.gz 安全解包到 staging，返回程序文件根。"""
+    if fp.suffix == ".fpk":
+        with tarfile.open(fp, "r:gz") as outer:
+            names = outer.getnames()
+            app_name = next((n for n in names if n == "app.tgz" or n.endswith("/app.tgz")), None)
+            man_name = next((n for n in names if n == "manifest" or n.endswith("/manifest")), None)
+            if not app_name:
+                raise ValueError("安装包结构不正确（缺少 app.tgz）")
+            raw_app = outer.extractfile(app_name).read()
+            man_txt = outer.extractfile(man_name).read().decode("utf-8", "replace") if man_name else ""
+        m = re.search(r"(?m)^checksum\s*=\s*([0-9a-fA-F]{32})", man_txt)
+        if m and hashlib.md5(raw_app).hexdigest().lower() != m.group(1).lower():
+            raise ValueError("安装包校验失败（checksum 不匹配）")
+        with tarfile.open(fileobj=io.BytesIO(raw_app), mode="r:gz") as inner:
+            for info in inner.getmembers():
+                rel = _safe_rel(info.name)
+                if not rel or info.issym() or info.islnk():
+                    raise ValueError("安装包包含不安全路径")
+                dst = staging / rel
+                if info.isdir():
+                    dst.mkdir(parents=True, exist_ok=True)
+                elif info.isfile():
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    with inner.extractfile(info) as src, open(dst, "wb") as out:
+                        shutil.copyfileobj(src, out)
+        return staging if (staging / "app.py").exists() else (staging / "app" if (staging / "app" / "app.py").exists() else staging)
+    if fp.suffix == ".zip":
+        with zipfile.ZipFile(fp) as z:
+            for name in z.namelist():
+                rel = _safe_rel(name)
+                if not rel:
+                    raise ValueError("安装包包含不安全路径")
+                dst = staging / rel
+                if name.endswith("/"):
+                    dst.mkdir(parents=True, exist_ok=True)
+                else:
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    with z.open(name) as src, open(dst, "wb") as out:
+                        shutil.copyfileobj(src, out)
+    else:
+        with tarfile.open(fp, "r:gz") as z:
+            for info in z.getmembers():
+                rel = _safe_rel(info.name)
+                if not rel or info.issym() or info.islnk():
+                    raise ValueError("安装包包含不安全路径")
+                dst = staging / rel
+                if info.isdir():
+                    dst.mkdir(parents=True, exist_ok=True)
+                elif info.isfile():
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    with z.extractfile(info) as src, open(dst, "wb") as out:
+                        shutil.copyfileobj(src, out)
+    if (staging / "app.py").exists():
+        return staging
+    subs = [p for p in staging.iterdir() if p.is_dir() and (p / "app.py").exists()]
+    return subs[0] if len(subs) == 1 else staging
+
+
+def _restart_service():
+    """延迟重启：POSIX 用 execv 保留 PID；Windows 先关监听再拉起新进程。"""
+    def run():
+        time.sleep(0.8)
+        entry = str((_update_root() / "app.py").resolve())
+        args = [sys.executable, entry] + sys.argv[1:]
+        if os.name == "nt":
+            try:
+                if _SERVER:
+                    threading.Thread(target=lambda: (_SERVER.shutdown(), _SERVER.server_close()), daemon=True).start()
+                    time.sleep(0.8)
+                subprocess.Popen(args, cwd=str(_update_root()),
+                                 creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
+                time.sleep(0.4)
+                os._exit(0)
+            except Exception:
+                pass
+        try:
+            os.execv(sys.executable, args)
+        except Exception:
+            os._exit(1)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def _install_update(target: str) -> dict:
+    """下载当前平台安装包 → 校验版本 → 解包覆盖程序文件 → 自重启；不动方案数据与用户设置。"""
+    plat = current_platform()
+    allowed = {"x86", "arm"} if plat == "fnos" else {plat}
+    if target not in allowed:
+        return {"ok": False, "code": "bad_target", "detail": "安装包与当前平台不匹配"}
+    if not _direct_update_ready():
+        return {"ok": False, "code": "not_writable", "detail": "程序目录不可写，请下载安装包手动更新"}
+    with _UPDATE_LOCK:
+        asset = (_UPDATE_STATE.get("assets") or {}).get(target)
+    if not asset or not str(asset.get("url", "")).startswith(UPDATE_DL_PREFIX):
+        _update_check_once()
+        with _UPDATE_LOCK:
+            asset = (_UPDATE_STATE.get("assets") or {}).get(target)
+    if not asset or not str(asset.get("url", "")).startswith(UPDATE_DL_PREFIX):
+        return {"ok": False, "code": "no_asset", "detail": "暂无当前平台的可下载安装包"}
+
+    base = Path(FNOS_PKGVAR) if FNOS_PKGVAR and Path(FNOS_PKGVAR).is_dir() else Path(tempfile.gettempdir())
+    work = base / "_update"
+    work.mkdir(parents=True, exist_ok=True)
+    ext = Path(asset["name"]).suffix if target in ("x86", "arm") else (".zip" if target == "windows" else ".tar.gz")
+    fp, tmp = work / ("update-" + target + ext), work / ("update-" + target + ext + ".tmp")
+    req = urllib.request.Request(asset["url"], headers={"User-Agent": "floorplan3d-updater/" + app_version()})
+    with urllib.request.urlopen(req, timeout=180) as resp, open(tmp, "wb") as out:
+        while True:
+            chunk = resp.read(65536)
+            if not chunk:
+                break
+            out.write(chunk)
+            if out.tell() > 200 * 1024 * 1024:
+                raise ValueError("安装包超过 200MB")
+    tmp.replace(fp)
+
+    staging = work / ("staging-" + target)
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True)
+    root = _extract_update(fp, staging)
+    www = root if (root / "index.html").exists() else root / "www"
+    m = None
+    try:
+        m = re.search(r"const APP_VER\s*=\s*'([^']+)'", (www / "index.html").read_text(encoding="utf-8"))
+    except OSError:
+        pass
+    new_ver = m.group(1).strip().lstrip("vV") if m else ""
+    if not new_ver or _ver_tuple(new_ver) <= _ver_tuple(app_version()):
+        return {"ok": False, "code": "not_newer", "detail": "安装包版本不高于当前版本"}
+
+    appdest = _update_root()
+    skip = {"plans", "_settings.json", "_clients"}
+    for src in root.rglob("*"):
+        rel = src.relative_to(root)
+        if not src.is_file() or rel.parts[0] in skip:
+            continue
+        dst = appdest / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst_tmp = dst.with_name(dst.name + ".update.tmp")
+        shutil.copyfile(src, dst_tmp)
+        dst_tmp.replace(dst)
+    _restart_service()
+    return {"ok": True, "version": new_ver, "restarting": True}
 
 
 def auto_update_enabled() -> bool:
@@ -220,7 +407,8 @@ class Handler(BaseHTTPRequestHandler):
             with _UPDATE_LOCK:
                 u = dict(_UPDATE_STATE)
             self._reply(200, {
-                "arch": arch, "machine": machine,
+                "arch": arch, "machine": machine, "platform": current_platform(),
+                "canInstall": _direct_update_ready(),
                 "update": {
                     "available": u["available"],
                     "latest": u["latest"],
@@ -286,6 +474,21 @@ class Handler(BaseHTTPRequestHandler):
                 self._serve_file(p)
         else:
             self._reply(404, {"detail": "接口不存在"})
+
+    def do_POST(self):
+        if urlsplit(self.path).path != "/api/update/install":
+            self._reply(404, {"detail": "接口不存在"}); return
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            data = json.loads(self.rfile.read(n).decode("utf-8")) if 0 < n <= 4096 else {}
+        except Exception:
+            data = {}
+        target = (data.get("target") or data.get("arch") or current_platform()) if isinstance(data, dict) else current_platform()
+        try:
+            res = _install_update(str(target))
+            self._reply(200 if res.get("ok") else 400, res)
+        except Exception as e:
+            self._reply(500, {"ok": False, "code": "error", "detail": str(e)[:200]})
 
     def do_PUT(self):
         path = urlsplit(self.path).path
@@ -443,7 +646,7 @@ def main():
     ap.add_argument("--data-dir", default=str(BASE / "plans"))
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
-    global DATA_DIR
+    global DATA_DIR, _SERVER
     DATA_DIR = Path(args.data_dir)
     start_update_checker()
     if not args.no_browser:
@@ -457,6 +660,7 @@ def main():
         srv = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
         print("户型装修方案服务器: http://0.0.0.0:%d（仅 IPv4，IPv6 不可用：%s）  (网页目录 %s, 方案目录 %s)"
               % (args.port, e, WWW, DATA_DIR), flush=True)
+    _SERVER = srv
     srv.serve_forever()
 
 
