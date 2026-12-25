@@ -11271,7 +11271,14 @@
             const fx = sx * W / 2;   // 桥式支脚与端立柱对齐
             o += L2(fx, -D / 2, fx, D / 2, dark, Math.max(8, D * .05));
             [-1, 1].forEach(sd => o += dot2(fx, sd * D / 2, Math.min(55, D * .11), dark, col));   // 圆形落地脚垫
-            o += box2(sx * (W / 2 + 35), 0, 70, D * .32, dark, .8, col, 1);   // 端部挂钩 / 套环
+            if (sx < 0) {                                        // 左端套环：焊接柄 + 空心圆环
+              o += L2(-W / 2, 0, -W / 2 - 25, 0, dark, Math.max(8, D * .04));
+              const q = P2(-W / 2 - 70, 0).split(',');
+              o += `<circle cx="${q[0]}" cy="${q[1]}" r="${Math.max(25, D * .09).toFixed(1)}" fill="none" stroke="${dark}" stroke-width="2.4" vector-effect="non-scaling-stroke"/>`;
+            } else {                                             // 右端 J 形挂钩：水平柄 + 钩头
+              o += L2(W / 2, 0, W / 2 + 100, 0, dark, Math.max(8, D * .04));
+              o += dot2(W / 2 + 100, 0, Math.max(14, D * .04), dark, col);
+            }
             if (e.lock) o += box2(fx, D / 2 - 30, 44, 44, '#e8b44a', .95, '#8a6b1f', 1);
           });
         }
@@ -30776,8 +30783,13 @@
               [-1, 1].forEach(sd => P(new THREE.CylinderGeometry(.055, .055, .035, 16), blk, fx, .02, sd * D / 2));   // 圆形橡胶脚垫
               if (e.lock) P(new THREE.BoxGeometry(.055, .03, .055), yel, fx, .045, D / 2);
             });
-            bar([W / 2, h * .55, 0], [W / 2 + .09, h * .55, 0], r * .9, footM);   // 端部挂钩
-            P(new THREE.TorusGeometry(.045, .012, 8, 14), footM, -W / 2 - .04, h * .55, 0, Math.PI / 2);   // 端部套环
+            const cy = h * .55, hy = cy + .08;
+            bar([-W / 2, cy, 0], [-W / 2 - .025, cy, 0], r * .9, footM);          // 套环焊接柄
+            const ring = P(new THREE.TorusGeometry(.045, .011, 8, 16), footM, -W / 2 - .07, cy, 0);
+            ring.rotation.x = Math.PI / 2;                                        // 左端平躺套环（环面水平，供挂钩由上而下扣入）
+            bar([W / 2, hy, 0], [W / 2 + .10, hy, 0], r * .9, footM);             // 右端 J 形挂钩：水平段（略高于套环）
+            bar([W / 2 + .10, hy, 0], [W / 2 + .10, cy - .02, 0], r * .9, footM); // 下弯段，钩尖落到套环扣合高度
+            P(new THREE.SphereGeometry(r * .9, 8, 8), footM, W / 2 + .10, cy - .02, 0);   // 钩头
           }
           const ww = (W * Math.abs(ca2) + D * Math.abs(sa2)) / 2, dd = (W * Math.abs(sa2) + D * Math.abs(ca2)) / 2;
           const cb = [px - ww, pz - dd, px + ww, pz + dd, z0, z0 + colH];
@@ -34724,16 +34736,18 @@
               const grp = new THREE.Group(); grp.position.set(px, 0, pz); grp.rotation.y = -ang; archUp.add(grp);
               const part = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
               const orange = mat('#e87722', { roughness: .65 }), white = mat('#f2ece0', { roughness: .7 }), dark = mat('#5d6469', { metalness: .5, roughness: .5 });
-              if (st === 'cone') {                              // 交通锥：方底座 + 锥体 + 两道反光白条
-                const bw = W, bh = Math.max(.25, h * .12), cr = W * .28;
-                part(new THREE.BoxGeometry(bw, bh, bw), dark, 0, bh / 2, 0);
-                part(new THREE.CylinderGeometry(cr * .3, cr, h - bh, 16), orange, 0, bh + (h - bh) / 2, 0);
-                [.38, .68].forEach(t => {
-                  const yy = bh + (h - bh) * t, rr = cr * (1 - t) * .92 + .012;
-                  part(new THREE.CylinderGeometry(rr, rr + .012, .055, 16), white, 0, yy, 0);
+              if (st === 'cone') {                              // 交通锥：黑色圆形薄底座 + 红白双拼警示锥体
+                const bw = W, bh = Math.max(.04, h * .05), cr = W * .28;
+                const blk = mat('#1f2226', { roughness: .8 }), red = mat('#e1332a', { roughness: .55 });
+                part(new THREE.CylinderGeometry(bw * .5, bw * .5, bh, 24), blk, 0, bh / 2, 0);
+                part(new THREE.CylinderGeometry(bw * .38, bw * .41, bh * .5, 24), blk, 0, bh + bh * .25, 0);   // 底座圆形凸缘
+                const coneH = h - bh;
+                [[0, .20, red], [.20, .38, white], [.38, .62, red], [.62, .78, white], [.78, 1, red]].forEach(([t0, t1, m]) => {
+                  part(new THREE.CylinderGeometry(cr * (1 - .7 * t1), cr * (1 - .7 * t0), coneH * (t1 - t0) + .002, 18), m, 0, bh + coneH * (t0 + t1) / 2, 0);
                 });
-                const c = Math.abs(Math.cos(ang)), s = Math.abs(Math.sin(ang)), hx = bw * (c + s) / 2, hz = hx;   // 方底座随朝向换算，四角不再可穿入
-                colliders.push([px - hx, pz - hz, px + hx, pz + hz, 0, h]);
+                part(new THREE.CylinderGeometry(cr * .3, cr * .3, .022, 16), red, 0, h + .011, 0);   // 顶部红色小帽
+                const hx = bw / 2;   // 圆形底座：占地不随朝向变化
+                colliders.push([px - hx, pz - hx, px + hx, pz + hx, 0, h]);
               } else if (st === 'water') {                      // 水马：注水底座 + 上横梁 + 反光条
                 const bw = Math.max(1, W * 2.4), bd = Math.max(.25, W * .6), bh = Math.max(.35, h * .45);
                 part(new THREE.BoxGeometry(bw, bh, bd), orange, 0, bh / 2, 0);
