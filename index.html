@@ -5485,17 +5485,17 @@
             <button class="btn chip" data-dt="facChevalRow" title="拒马排：点起点、终点，按单座长度与间距沿连线自动排布整排拒马；默认直角，按住 Shift 自由角度"
               data-en-title="Cheval row: click start and end to place a row of cheval de frise at the given length and gap; orthogonal by default, hold Shift for free angle"
               data-en="Cheval row"><i data-lucide="fence"></i>拒马排</button>
-            <button class="btn chip" data-dt="facBarrierWall" title="施工围挡/水马墙：点击放置；可切彩钢围挡与注水水马墙，3D 挡人挡车，点击 / 漫游按 E 推开或归位，右侧可改长 / 高 / 厚 / 朝向 / 锁止 / 道闸联动"
-              data-en-title="Construction / water barrier: click to place; switch steel hoarding or water-filled wall; click in 3D or press E in walk to swing aside; edit size / angle / lock / gate link"
+            <button class="btn chip" data-dt="facBarrierWall" title="施工围挡/水马墙：点击放置；可切彩钢围挡与注水水马墙，固定式 3D 挡人挡车、不可推开，右侧可改长 / 高 / 厚 / 朝向"
+              data-en-title="Construction / water barrier: click to place; switch steel hoarding or water-filled wall; fixed 3D barrier that blocks people and vehicles, cannot be swung aside; edit size / angle"
               data-en="Construction / water barrier"><i data-lucide="hard-hat"></i>施工围挡/水马墙</button>
-            <button class="btn chip" data-dt="facImpactBlock" title="防冲撞隔离墩：点击放置；新泽西混凝土墩或注水塑料墩，带黄黑反光带与连接销，3D 挡人挡车，点击 / 漫游按 E 推开或归位"
-              data-en-title="Crash barrier block: click to place; concrete Jersey or water-filled block with reflective bands; click in 3D or press E in walk to swing aside"
+            <button class="btn chip" data-dt="facImpactBlock" title="防冲撞隔离墩：点击放置；新泽西混凝土墩或注水塑料墩，带黄黑反光带与连接销，固定式 3D 挡人挡车、不可推开"
+              data-en-title="Crash barrier block: click to place; concrete Jersey or water-filled block with reflective bands; fixed 3D barrier that blocks people and vehicles, cannot be swung aside"
               data-en="Crash barrier block"><i data-lucide="triangle-alert"></i>防冲撞隔离墩</button>
-            <button class="btn chip" data-dt="facCordonTape" title="临时警戒带：点击放置；双立柱 + 黄黑 / 红白警戒带，3D 挡人挡车，点击 / 漫游按 E 推开或归位，右侧可改跨度 / 高度 / 涂装 / 锁止"
-              data-en-title="Caution tape: click to place; two stanchions with yellow-black / red-white tape; click in 3D or press E in walk to swing aside"
+            <button class="btn chip" data-dt="facCordonTape" title="临时警戒带：点击放置；双立柱 + 黄黑 / 红白警戒带，固定式 3D 挡人挡车、不可推开，右侧可改跨度 / 高度 / 涂装"
+              data-en-title="Caution tape: click to place; two stanchions with yellow-black / red-white tape; fixed 3D barrier that blocks people and vehicles, cannot be swung aside"
               data-en="Caution tape"><i data-lucide="triangle"></i>临时警戒带</button>
-            <button class="btn chip" data-dt="facRiotFence" title="可移动防暴护栏：点击放置；钢管框 + 密排竖栅 + 桥式支脚 + 端部挂钩，可串联，3D 挡人挡车，点击 / 漫游按 E 推开或归位"
-              data-en-title="Mobile riot fence: click to place; tubular frame with vertical pickets, bridge feet and end hooks; click in 3D or press E in walk to swing aside"
+            <button class="btn chip" data-dt="facRiotFence" title="可移动防暴护栏：点击放置；钢管框 + 密排竖栅 + 桥式支脚 + 端部挂钩与套环，可串联，固定式 3D 挡人挡车、不可推开"
+              data-en-title="Mobile riot fence: click to place; tubular frame with vertical pickets, bridge feet and hook-and-loop end connectors; fixed 3D barrier that blocks people and vehicles, cannot be swung aside"
               data-en="Mobile riot fence"><i data-lucide="shield"></i>可移动防暴护栏</button>
             <button class="btn chip" data-dt="flag" title="旗杆：点击放置（默认杆径 120、高 6000），3D 为锥形杆 + 顶球 + 旗面，可拖动"
               data-en-title="Flagpole: click to place (⌀120, 6000 high by default); tapered pole + finial + flag in 3D, draggable"
@@ -9855,7 +9855,19 @@
     };
     const FACILITY_KEYS = Object.keys(FACILITY_DEFS);
     const isFacility = t => !!FACILITY_DEFS[t];
-    const CHEVAL_TYPES = new Set(['facCheval', 'facChevalRow', 'facBarrierWall', 'facImpactBlock', 'facCordonTape', 'facRiotFence']);   // 封控设施：统一推开 / 锁止 / 联动道闸交互
+    const CHEVAL_TYPES = new Set(['facCheval', 'facChevalRow', 'facBarrierWall', 'facImpactBlock', 'facCordonTape', 'facRiotFence']);   // 封控设施几何集合：统一旋转矩形 / 四角手柄 / 2D 绘制
+    const CHEV_INTERACTIVE = new Set(['facCheval', 'facChevalRow']);   // 可推开 / 锁止 / 联动道闸的交互集合（仅拒马 / 拒马排；其余封控设施均为固定式）
+    const CHEV_TURN = 1.05, CHEV_ROW_TURN = Math.PI / 2;              // 单座拒马推开角度（约 60°）/ 拒马排两两对开的转角（90° 直角）
+    function chevRowCellPose(ax, ay, ux, uy, L, n, gap, cw, i, turn, depth) {   // 拒马排两两对开：相邻两座一组、绕组外侧端向同侧反向摆 90°，组内让出通道、组间沿排方向让出进深避免穿模
+      const step = L / n, left = i % 2 === 0;
+      const sH = left ? i * step + gap / 2 : (i + 1) * step - gap / 2;
+      const rot = (left ? -1 : 1) * turn;
+      const dep = depth || cw * .3, dlt = turn ? Math.min(step * .48, Math.max(0, (dep * 1.12 - gap) / 2)) : 0;
+      const shift = turn ? (left ? (i > 0 ? dlt : 0) : (i < n - 1 ? -dlt : 0)) : 0;   // 组间分界的两座分别向两侧错开，摆开后仍与整排端线平齐
+      const d = (i + .5) * step - sH, ca = Math.cos(rot), sa = Math.sin(rot);
+      const along = sH + d * ca + shift, perp = d * sa;
+      return { x: ax + along * ux - perp * uy, y: ay + along * uy + perp * ux, rot };
+    }
     const CAR_STYLE = {                                            // 新增车辆的 2D / 3D 造型分支：一处登记，两种视图共用
       carVan: { shape: 'van', axles: 2, wr: .34, accent: '#e9ecee' },
       carPickup: { shape: 'pickup', axles: 2, wr: .36, accent: '#3f474e' },
@@ -10127,27 +10139,27 @@
       },
       facBarrierWall: {
         wl: ['长度', 'Length'], wmin: 800, wmax: 6000, hl: ['高度', 'Height'], hmin: 800, hmax: 3000, dl: ['厚度', 'Thickness'], dmin: 250, dmax: 1200,
-        sels: [['style', '围挡样式', 'Type', [['panel', '彩钢施工围挡', 'Steel hoarding'], ['water', '注水水马墙', 'Water-filled wall']]]], def: { style: 'panel', lock: false, moved: false, linkGate: false },
-        chks: [['lock', '底座锁止（不可推开）', 'Base locked (cannot move)'], ['linkGate', '联动最近道闸（抬起时自动推开）', 'Link to nearest barrier gate (opens with gate)']],
-        tip: ['施工围挡 / 水马墙：可切蓝色波纹彩钢围挡（立柱 + 混凝土压重底座 + 底部黄黑警示带）或橙红注水水马墙（多层咬合 + 白色反光条 + 注水口 / 排水塞）；3D 实体挡人挡车，点击 / 漫游按 E 推开让道或归位并同步碰撞，底座锁止后不可推动，也可联动最近道闸自动开合；2D 俯视同步样式与推开状态。', 'Construction hoarding / water barrier: switch between blue corrugated steel panels with weighted feet and stacked orange water-filled barriers with reflective strips; click in 3D or press E in walk to swing aside (collision follows), lock the base, or link to the nearest barrier gate.']
+        sels: [['style', '围挡样式', 'Type', [['panel', '彩钢施工围挡', 'Steel hoarding'], ['water', '注水水马墙', 'Water-filled wall']]]], def: { style: 'panel' },
+        chks: [],
+        tip: ['施工围挡 / 水马墙：可切蓝色波纹彩钢围挡（立柱 + 混凝土压重底座 + 底部黄黑警示带）或橙红注水水马墙（多层咬合 + 白色反光条 + 注水口 / 排水塞）；固定式 3D 实体挡人挡车、不可推开，2D 俯视同步样式，右侧可改长 / 高 / 厚 / 朝向。', 'Construction hoarding / water barrier: switch between blue corrugated steel panels with weighted feet and stacked orange water-filled barriers with reflective strips; fixed 3D barrier that blocks people and vehicles (cannot be swung aside); 2D top view follows the style; edit length / height / thickness / angle.']
       },
       facImpactBlock: {
         wl: ['长度', 'Length'], wmin: 800, wmax: 4000, hl: ['高度', 'Height'], hmin: 400, hmax: 1500, dl: ['底宽', 'Base width'], dmin: 350, dmax: 1200,
-        sels: [['style', '墩体材质', 'Material', [['jersey', '混凝土新泽西墩', 'Concrete Jersey'], ['water', '注水塑料隔离墩', 'Water-filled block']]]], def: { style: 'jersey', lock: false, moved: false, linkGate: false },
-        chks: [['lock', '固定锁止（不可推开）', 'Anchored (cannot move)'], ['linkGate', '联动最近道闸（抬起时自动推开）', 'Link to nearest barrier gate (opens with gate)']],
-        tip: ['防冲撞隔离墩：上窄下宽的新泽西混凝土墩或黄红注水塑料墩，配黄黑反光警示带、吊装孔与连接销，用于车道分流、匝道口与岗哨防护；3D 实体挡人挡车，点击 / 漫游按 E 推开或归位并同步碰撞，锁止后不可推动，也可联动最近道闸。', 'Crash barrier block: tapered concrete Jersey barrier or water-filled plastic block with reflective bands, lifting eye and connector pin; click in 3D or press E in walk to swing aside (collision follows), lock in place, or link to the nearest gate.']
+        sels: [['style', '墩体材质', 'Material', [['jersey', '混凝土新泽西墩', 'Concrete Jersey'], ['water', '注水塑料隔离墩', 'Water-filled block']]]], def: { style: 'jersey' },
+        chks: [],
+        tip: ['防冲撞隔离墩：上窄下宽的新泽西混凝土墩或黄红注水塑料墩，配黄黑反光警示带、吊装孔与连接销，用于车道分流、匝道口与岗哨防护；固定式 3D 实体挡人挡车、不可推开，右侧可改长 / 高 / 底宽 / 朝向。', 'Crash barrier block: tapered concrete Jersey barrier or water-filled plastic block with reflective bands, lifting eye and connector pin; fixed 3D barrier that blocks people and vehicles (cannot be swung aside); edit length / height / base width / angle.']
       },
       facCordonTape: {
         wl: ['跨度', 'Span'], wmin: 1000, wmax: 8000, hl: ['高度', 'Height'], hmin: 600, hmax: 1500, dl: ['底座直径', 'Base diameter'], dmin: 150, dmax: 600,
-        sels: [['style', '警戒带涂装', 'Finish', [['yellow', '黄黑警戒', 'Yellow / black'], ['red', '红白警戒', 'Red / white']]]], def: { style: 'yellow', lock: false, moved: false, linkGate: false },
-        chks: [['lock', '底座锁止（不可收起）', 'Base locked (cannot move)'], ['linkGate', '联动最近道闸（抬起时自动推开）', 'Link to nearest barrier gate (opens with gate)']],
-        tip: ['临时警戒带：两只配重立柱 + 张紧的黄黑 / 红白斜纹警戒带，用于临时封控、施工现场与排队隔离；3D 点击 / 漫游按 E 推开让道或归位并同步碰撞，底座锁止后不可推动，也可勾选联动最近道闸；2D 同步涂装与推开状态。', 'Caution tape: two weighted stanchions with a taut yellow-black / red-white striped tape for temporary cordons and queues; click in 3D or press E in walk to swing aside (collision follows), lock the bases, or link to the nearest gate.']
+        sels: [['style', '警戒带涂装', 'Finish', [['yellow', '黄黑警戒', 'Yellow / black'], ['red', '红白警戒', 'Red / white']]]], def: { style: 'yellow' },
+        chks: [],
+        tip: ['临时警戒带：两只配重立柱 + 张紧的黄黑 / 红白斜纹警戒带，用于临时封控、施工现场与排队隔离；固定式 3D 实体挡人挡车、不可推开，2D 同步涂装，右侧可改跨度 / 高度 / 涂装。', 'Caution tape: two weighted stanchions with a taut yellow-black / red-white striped tape for temporary cordons and queues; fixed 3D barrier that blocks people and vehicles (cannot be swung aside); 2D follows the finish; edit span / height / finish.']
       },
       facRiotFence: {
         wl: ['长度', 'Length'], wmin: 1000, wmax: 4000, hl: ['高度', 'Height'], hmin: 800, hmax: 1800, dl: ['宽度', 'Width'], dmin: 300, dmax: 900,
-        sels: [['style', '表面处理', 'Finish', [['silver', '镀锌银灰', 'Galvanized steel'], ['black', '黑色喷塑', 'Powder-coated black']]]], def: { style: 'silver', lock: false, moved: false, linkGate: false },
-        chks: [['lock', '脚轮 / 底座锁止（不可推开）', 'Casters locked (cannot move)'], ['linkGate', '联动最近道闸（抬起时自动推开）', 'Link to nearest barrier gate (opens with gate)']],
-        tip: ['可移动防暴护栏：镀锌 / 黑喷塑钢管框 + 密排竖栅 + 平桥式支脚 + 端部挂钩与套环，可多组首尾串联，用于人流管控与防暴隔离；3D 实体挡人挡车，点击 / 漫游按 E 推开让道或归位并同步碰撞，锁止后不可推动，也可联动最近道闸；2D 同步护栏样式与推开状态。', 'Mobile riot fence: galvanized or black tubular frame with vertical pickets, bridge feet and hook-and-loop end connectors for crowd control; click in 3D or press E in walk to swing aside (collision follows), lock the feet, or link to the nearest gate.']
+        sels: [['style', '表面处理', 'Finish', [['silver', '镀锌银灰', 'Galvanized steel'], ['black', '黑色喷塑', 'Powder-coated black']]]], def: { style: 'silver' },
+        chks: [],
+        tip: ['可移动防暴护栏：镀锌 / 黑喷塑钢管框 + 密排竖栅 + 平桥式支脚 + 端部挂钩与套环，可多组首尾串联，用于人流管控与防暴隔离；固定式 3D 实体挡人挡车、不可推开，2D 同步护栏样式，右侧可改长 / 高 / 宽 / 朝向。', 'Mobile riot fence: galvanized or black tubular frame with vertical pickets, bridge feet and hook-and-loop end connectors for crowd control; fixed 3D barrier that blocks people and vehicles (cannot be swung aside); 2D follows the finish; edit length / height / width / angle.']
       },
       facFireOperation: {
         wl: ['长度', 'Length'], wmin: 6000, wmax: 40000, dl: ['进深', 'Depth'], dmin: 3000, dmax: 20000,
@@ -11000,7 +11012,7 @@
               if (e.type === 'facFuelPump' && k === 'busy' && el.checked) window.resetPumpMeter?.(e.id);   // 面板开启加油同样重置表
               if (pm) { const ports = (Array.isArray(e.ports) ? e.ports : [e.on === true, e.on === true, e.on === true]).slice(); ports[+pm[1]] = el.checked; e.ports = ports; }
               else { e[k] = el.checked; if (e.type === 'sanSortBin' && k === 'on') e.binOpen = [el.checked, el.checked, el.checked, el.checked]; if (e.type === 'sanRecycleStation' && k === 'on') e.ports = [el.checked, el.checked, el.checked]; }
-              if (CHEVAL_TYPES.has(e.type) && k === 'linkGate' && el.checked) {     // 封控设施勾选道闸联动：立即按最近道闸状态对齐推开 / 归位
+              if (CHEV_INTERACTIVE.has(e.type) && k === 'linkGate' && el.checked) {     // 封控设施勾选道闸联动：立即按最近道闸状态对齐推开 / 归位
                 const cx = e.type === 'facChevalRow' ? (e.a[0] + e.b[0]) / 2 : e.x, cy = e.type === 'facChevalRow' ? (e.a[1] + e.b[1]) / 2 : e.y;
                 const gate = (state.extras || []).filter(x => x.type === 'facBarrierGate')
                   .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
@@ -11176,7 +11188,7 @@
       if (e.type === 'facCheval') {                           // 拒马：黄黑 / 红白警示钢管架俯视（上下横管 + 三角斜撑 + 脚轮）
         const yel = e.style === 'red' ? '#f2f2ef' : '#e8b44a', blk = e.style === 'red' ? '#cf3126' : '#26292e';
         const topD = D * .48, tw = Math.min(64, D * .1), pushed = !!e.moved && !e.lock;
-        const a2 = a + (pushed ? 1.05 : 0), c2 = Math.cos(a2), s2 = Math.sin(a2);
+        const a2 = a + (pushed ? CHEV_TURN : 0), c2 = Math.cos(a2), s2 = Math.sin(a2);
         const P2 = (lx, ly) => `${(e.x + lx * c2 - ly * s2).toFixed(1)},${(e.y + lx * s2 + ly * c2).toFixed(1)}`;
         const ln = (x1, y1, x2, y2, stroke, sw) => {
           const p1 = P2(x1, y1).split(','), p2 = P2(x2, y2).split(',');
@@ -11205,8 +11217,8 @@
         }));
         return o;
       }
-      if (CHEVAL_TYPES.has(e.type) && e.type !== 'facCheval') {   // 封控设施俯视：推开同步旋转、锁止显示小黄块
-        const pushed = !!e.moved && !e.lock, a2 = a + (pushed ? 1.05 : 0);
+      if (CHEV_INTERACTIVE.has(e.type) && e.type !== 'facCheval') {   // 可推开封控设施俯视：推开同步旋转、锁止显示小黄块
+        const pushed = !!e.moved && !e.lock, a2 = a + (pushed ? CHEV_TURN : 0);
         const c2 = Math.cos(a2), s2 = Math.sin(a2);
         const P2 = (lx, ly) => `${(e.x + lx * c2 - ly * s2).toFixed(1)},${(e.y + lx * s2 + ly * c2).toFixed(1)}`;
         const poly2 = pts => pts.map(([x, y]) => P2(x, y)).join(' ');
@@ -11749,13 +11761,18 @@
           const A1 = [e.a[0] + nx * w, e.a[1] + ny * w], B1 = [e.b[0] + nx * w, e.b[1] + ny * w];
           const A2 = [e.a[0] - nx * w, e.a[1] - ny * w], B2 = [e.b[0] - nx * w, e.b[1] - ny * w];
           const P = (t2, s2 = 0) => [e.a[0] + (e.b[0] - e.a[0]) * t2 + nx * s2, e.a[1] + (e.b[1] - e.a[1]) * t2 + ny * s2];
-          let inner = '';
+          let inner = '', rowHit = '';
           if (e.type === 'facChevalRow') {                        // 拒马排：按单座长度与间距沿连线排布多座拒马（复用单座俯视符号）
             const cellW = Math.max(800, +e.cell || 2400), gap = Math.max(0, +e.gap || 100);
             const n = Math.max(1, Math.min(24, Math.floor((L + gap) / (cellW + gap)))), aAng = Math.atan2(uy, ux);
+            const turn = !!e.moved && !e.lock ? CHEV_ROW_TURN : 0, cw = Math.max(600, L / n - gap), dep = +e.w || 700;
             for (let i = 0; i < n; i++) {
-              const cx = e.a[0] + (e.b[0] - e.a[0]) * (i + .5) / n, cy = e.a[1] + (e.b[1] - e.a[1]) * (i + .5) / n;
-              inner += parkPaint({ ...e, type: 'facCheval', x: cx, y: cy, w: Math.max(600, L / n - gap), d: e.w || 700, h: e.h || 1200 }, aAng, ux, uy, R, col, on, T);
+              const q = chevRowCellPose(e.a[0], e.a[1], ux, uy, L, n, gap, cw, i, turn, dep), qa = aAng + q.rot;
+              inner += parkPaint({ ...e, type: 'facCheval', x: q.x, y: q.y, moved: false, w: cw, d: e.w || 700, h: e.h || 1200 }, qa, ux, uy, R, col, on, T);
+              if (turn) {                                         // 推开后给每座补透明命中带，避免点不中摆开的拒马
+                const dc = Math.cos(qa) * cw / 2, ds = Math.sin(qa) * cw / 2;
+                rowHit += `<line x1="${(q.x - dc).toFixed(1)}" y1="${(q.y - ds).toFixed(1)}" x2="${(q.x + dc).toFixed(1)}" y2="${(q.y + ds).toFixed(1)}" stroke="transparent" stroke-width="${Math.max(420, (+e.w || 700) + 200)}"/>`;
+              }
             }
           } else if (e.type === 'dpRoute') {                      // 连续画管：折线管路 + 转角接头圆点 + 坡度标注
             const pts = roadPts(e), rc = e.color;                 // 单独颜色优先，否则用默认管路配色
@@ -11874,7 +11891,7 @@
           out.push(`<g data-extra="${e.id}" style="cursor:move">
             ${pl ? `<polyline points="${e.pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="transparent" stroke-width="${Math.max(420, (+e.w || 600) + 200)}"/>`
               : `<line x1="${e.a[0]}" y1="${e.a[1]}" x2="${e.b[0]}" y2="${e.b[1]}" stroke="transparent" stroke-width="${isRoadType(e.type) ? Math.max(420, (+e.w || 600) + 200) : 420}"/>`}
-            ${pl || e.type === 'signbd' ? '' : `<polygon points="${A1[0]},${A1[1]} ${B1[0]},${B1[1]} ${B2[0]},${B2[1]} ${A2[0]},${A2[1]}" fill="${col}" fill-opacity=".06" stroke="${col}" stroke-width="${on ? 2 : 1.1}"${dash} vector-effect="non-scaling-stroke"/>`}${inner}
+            ${pl || e.type === 'signbd' ? '' : `<polygon points="${A1[0]},${A1[1]} ${B1[0]},${B1[1]} ${B2[0]},${B2[1]} ${A2[0]},${A2[1]}" fill="${col}" fill-opacity=".06" stroke="${col}" stroke-width="${on ? 2 : 1.1}"${dash} vector-effect="non-scaling-stroke"/>`}${rowHit}${inner}
             ${T(nmPt[0], nmPt[1], e.type === 'dpRoute' || DP_WALL_TYPES.includes(e.type) ? `${e.no ? e.no + ' ' : ''}DN${e.w || 110}${e.slope ? ` i=${e.slope}%` : ''}${e.pitch ? ` 俯${Math.round(e.pitch)}°` : ''}` : extraName(e), col)}</g>`);
           return;
         }
@@ -13465,6 +13482,16 @@
                 s += `<circle data-handle="extraEnd" data-end="${end}" cx="${pt[0]}" cy="${pt[1]}" r="${9 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整端点', 'Drag endpoint')}</title></circle>`;
               });
               const mx = (it.a[0] + it.b[0]) / 2, my = (it.a[1] + it.b[1]) / 2;
+              if (it.type === 'facChevalRow' && it.moved && !it.lock) {                     // 拒马排两两对开：选中框沿摆开后的各座显示
+                const dx = it.b[0] - it.a[0], dy = it.b[1] - it.a[1], LL = Math.hypot(dx, dy) || 1;
+                const ux2 = dx / LL, uy2 = dy / LL, cellW = Math.max(800, +it.cell || 2400), gap = Math.max(0, +it.gap || 100);
+                const n = Math.max(1, Math.min(24, Math.floor((LL + gap) / (cellW + gap)))), cw = Math.max(600, LL / n - gap), dep = +it.w || 700;
+                for (let i = 0; i < n; i++) {
+                  const q = chevRowCellPose(it.a[0], it.a[1], ux2, uy2, LL, n, gap, cw, i, CHEV_ROW_TURN, dep), qa = Math.atan2(uy2, ux2) + q.rot;
+                  const dc = Math.cos(qa) * cw / 2, ds = Math.sin(qa) * cw / 2;
+                  s += `<line x1="${(q.x - dc).toFixed(1)}" y1="${(q.y - ds).toFixed(1)}" x2="${(q.x + dc).toFixed(1)}" y2="${(q.y + ds).toFixed(1)}" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
+                }
+              }
               s += `<text x="${mx}" y="${my + (it.type === 'signbd' ? (it.flip ? -14 : 32) : -14) * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(Math.hypot(it.b[0] - it.a[0], it.b[1] - it.a[1]))} mm</text>`;
               if (it.type === 'dpRoute') {                          // 连续画管：末端两端手柄改走向，径向手柄改管径
                 const dx = it.b[0] - it.a[0], dy = it.b[1] - it.a[1], L = Math.max(1, Math.hypot(dx, dy));
@@ -17778,8 +17805,17 @@
         const e = (st.extras || []).find(x => x.id === it.id); if (!e) return null;
         if (isExtraLin(e.type)) {
           const p = isRoadType(e.type) ? Math.max(400, (+e.w || 600) / 2 + 200) : 400;   // 宽路面按实际半宽参与框选，避免只选中中心线附近
-          const ps = roadPts(e), xs = ps.map(q => q[0]), ys = ps.map(q => q[1]);
-          return [Math.min(...xs) - p, Math.min(...ys) - p, Math.max(...xs) + p, Math.max(...ys) + p];
+          let ps = roadPts(e), pad = p;
+          if (e.type === 'facChevalRow' && e.moved && !e.lock) {                         // 拒马排两两对开：框选包围盒按摆开后的各座中心计算
+            const ax = +e.a[0], ay = +e.a[1], dx = +e.b[0] - ax, dy = +e.b[1] - ay, L = Math.hypot(dx, dy) || 1;
+            const ux = dx / L, uy = dy / L, cellW = Math.max(800, +e.cell || 2400), gap = Math.max(0, +e.gap || 100);
+            const n = Math.max(1, Math.min(24, Math.floor((L + gap) / (cellW + gap)))), cw = Math.max(600, L / n - gap);
+            ps = [];
+            for (let i = 0; i < n; i++) { const q = chevRowCellPose(ax, ay, ux, uy, L, n, gap, cw, i, CHEV_ROW_TURN, +e.w || 700); ps.push([q.x, q.y]); }
+            pad = p + cw / 2;
+          }
+          const xs = ps.map(q => q[0]), ys = ps.map(q => q[1]);
+          return [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad];
         }
         if (isExtraPt(e.type)) {
           if (e.type === 'serverrack') {                          // 旋转后的柜体 + 外开门包围盒：框选 / 整组选中按实际朝向取 AABB
@@ -27764,7 +27800,7 @@
       const g = gateArms.find(a => String(a.id) === String(id)); if (g) g.open = e.open;
       let linked = 0;
       (state.extras || []).forEach(c => {                          // 联动拒马：道闸抬起自动推开、落下自动归位（含碰撞同步）
-        if (CHEVAL_TYPES.has(c.type) && c.linkGate && !c.lock) { c.moved = e.open === true; linked++; applyParkVisual(c.id); }
+        if (CHEV_INTERACTIVE.has(c.type) && c.linkGate && !c.lock) { c.moved = e.open === true; linked++; applyParkVisual(c.id); }
       });
       markDirty();
       if (typeof renderExtras2 === 'function') renderExtras2();
@@ -28496,7 +28532,7 @@
     }
     function applyParkVisual(id) {                                 // 停车场配套：按状态刷新灯色 + 动画目标（升降柱 / 伸缩门 / 车位灯 / 充电桩）
       const e = (state.extras || []).find(x => String(x.id) === String(id)); if (!e) return;
-      if (CHEVAL_TYPES.has(e.type)) {                           // 封控设施：联动最近道闸 + 推开状态实时同步 3D 朝向与碰撞
+      if (CHEV_INTERACTIVE.has(e.type)) {                       // 可推开封控设施：联动最近道闸 + 推开状态实时同步 3D 朝向与碰撞
         const isRow = e.type === 'facChevalRow', idS = String(e.id);
         const cx = isRow ? (e.a[0] + e.b[0]) / 2 : e.x, cy = isRow ? (e.a[1] + e.b[1]) / 2 : e.y;
         if (e.linkGate && !e.lock) {
@@ -28505,17 +28541,26 @@
           if (gate) e.moved = gate.open === true;
         }
         const match = v => v != null && (String(v) === idS || (isRow && String(v).startsWith(idS + '_')));
-        const turn = e.moved && !e.lock ? 1.05 : 0, baseDef = ((+e.rot || 0) % 360) * Math.PI / 180;
+        const turn = e.moved && !e.lock ? (isRow ? CHEV_ROW_TURN : CHEV_TURN) : 0, baseDef = ((+e.rot || 0) % 360) * Math.PI / 180;
         archUp.children.forEach(o => {
           if (!match(o.userData.chevalId)) return;
-          o.rotation.y = -((o.userData.chevalBaseAng ?? baseDef) + turn);
+          const pose = o.userData.chevPose;
+          if (pose) {                                              // 拒马排：两两对开，按每座当前姿态同步位置与朝向
+            const q = chevRowCellPose(pose.ax, pose.ay, pose.ux, pose.uy, pose.L, pose.n, pose.gap, pose.cw, pose.i, turn, pose.dep);
+            o.position.set(q.x, 0, q.y); o.rotation.y = -((o.userData.chevalBaseAng ?? baseDef) + q.rot);
+          } else o.rotation.y = -((o.userData.chevalBaseAng ?? baseDef) + turn);
         });
         colliders.forEach(c => {
           if (!match(c.chevalId) || !c.obb) return;
-          const a = (c.obb.baseAng ?? baseDef) + turn;
+          const pose = c.obb.chevPose;
+          let a = (c.obb.baseAng ?? baseDef) + turn, cx = c.obb.x, cz = c.obb.z;
+          if (pose) {
+            const q = chevRowCellPose(pose.ax, pose.ay, pose.ux, pose.uy, pose.L, pose.n, pose.gap, pose.cw, pose.i, turn, pose.dep);
+            cx = q.x; cz = q.y; a = (c.obb.baseAng ?? baseDef) + q.rot; c.obb.x = cx; c.obb.z = cz;
+          }
           const w = c.obb.hl * 2, d = c.obb.hw * 2, ca2 = Math.cos(a), sa2 = Math.sin(a);
           const ww = (w * Math.abs(ca2) + d * Math.abs(sa2)) / 2, dd = (w * Math.abs(sa2) + d * Math.abs(ca2)) / 2;
-          c[0] = c.obb.x - ww; c[1] = c.obb.z - dd; c[2] = c.obb.x + ww; c[3] = c.obb.z + dd; c.obb.a = a;
+          c[0] = cx - ww; c[1] = cz - dd; c[2] = cx + ww; c[3] = cz + dd; c.obb.a = a;
         });
       }
       const lamp = parkLamps.get('sensor' + e.id) || parkLamps.get('charger' + e.id) || parkLamps.get('pump' + e.id) || parkLamps.get('vapor' + e.id);
@@ -30634,8 +30679,8 @@
           const yellow = mat(red ? '#f2f2ef' : '#f2b400', { roughness: .38, metalness: .25 });
           const black = mat(red ? '#cf3126' : '#26292e', { roughness: .45, metalness: .3 });
           const wheelM = mat('#2b3036', { roughness: .75 }), hubM = mat('#b9bec3', { metalness: .6, roughness: .35 });
-          const turn = e.moved && !e.lock ? 1.05 : 0, ca2 = Math.cos(ang + turn), sa2 = Math.sin(ang + turn);
-          grp.rotation.y = -(ang + turn); grp.userData.chevalId = e.id;
+          const turn = e.moved && !e.lock ? CHEV_TURN : 0, ca2 = Math.cos(ang + turn), sa2 = Math.sin(ang + turn);
+          grp.rotation.y = -(ang + turn); grp.userData.chevalId = e.id; grp.userData.chevalBaseAng = ang;
           const r = .032, topD = D * .48, botY = .10, topY = Math.max(botY + .35, h - .05);
           const tube = (a, b, rad = r, stripe = true) => {         // 分段圆管：主色 / 警示色 1:1 沿管长交替
             const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = v.length();
@@ -30676,13 +30721,15 @@
           }));
           const ww = (W * Math.abs(ca2) + D * Math.abs(sa2)) / 2, dd = (W * Math.abs(sa2) + D * Math.abs(ca2)) / 2;
           const c = [px - ww, pz - dd, px + ww, pz + dd, z0, z0 + Math.min(h, 1.4)];   // 推开后按新朝向重算碰撞
-          c.obb = { x: px, z: pz, hl: W / 2, hw: D / 2, a: ang + turn }; c.chevalId = e.id; colliders.push(c);
+          c.obb = { x: px, z: pz, hl: W / 2, hw: D / 2, a: ang + turn, baseAng: ang }; c.chevalId = e.id; colliders.push(c);
           grp.traverse(o => { if (o.isMesh) o.userData.park = { kind: 'cheval', id: e.id }; });   // 点击推开 / 漫游按 E
           return;
         }
-        if (CHEVAL_TYPES.has(T3) && T3 !== 'facCheval') {            // 封控设施：围挡 / 隔离墩 / 警戒带 / 防暴护栏（推开状态同步朝向与碰撞）
-          const turn = e.moved && !e.lock ? 1.05 : 0, ca2 = Math.cos(ang + turn), sa2 = Math.sin(ang + turn);
-          grp.rotation.y = -(ang + turn); grp.userData.chevalId = e.id; grp.userData.chevalBaseAng = ang;
+        if (CHEVAL_TYPES.has(T3) && T3 !== 'facCheval') {            // 封控设施：围挡 / 隔离墩 / 警戒带 / 防暴护栏（围挡固定，其余可推开）
+          const movable = CHEV_INTERACTIVE.has(T3);
+          const turn = movable && e.moved && !e.lock ? CHEV_TURN : 0, ca2 = Math.cos(ang + turn), sa2 = Math.sin(ang + turn);
+          grp.rotation.y = -(ang + turn);
+          if (movable) { grp.userData.chevalId = e.id; grp.userData.chevalBaseAng = ang; }
           const bar = (a, b, rad, m1, m2) => {                       // 圆管 / 分段警示圆管
             const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = v.length();
             if (len < .01) return;
@@ -30793,8 +30840,8 @@
           }
           const ww = (W * Math.abs(ca2) + D * Math.abs(sa2)) / 2, dd = (W * Math.abs(sa2) + D * Math.abs(ca2)) / 2;
           const cb = [px - ww, pz - dd, px + ww, pz + dd, z0, z0 + colH];
-          cb.obb = { x: px, z: pz, hl: W / 2, hw: D / 2, a: ang + turn, baseAng: ang }; cb.chevalId = e.id; colliders.push(cb);
-          grp.traverse(o => { if (o.isMesh) o.userData.park = { kind: 'cheval', id: e.id }; });   // 点击推开 / 漫游按 E
+          cb.obb = { x: px, z: pz, hl: W / 2, hw: D / 2, a: ang + turn, baseAng: ang }; if (movable) cb.chevalId = e.id; colliders.push(cb);
+          if (movable) grp.traverse(o => { if (o.isMesh) o.userData.park = { kind: 'cheval', id: e.id }; });   // 仅可推开的设施绑定点击 / 漫游按 E
           return;
         }
         if (T3 === 'facFireOperation') {                          // 消防登高操作面：贴地黄斜线禁占网格 / 红框标注，不挡人挡车
@@ -35562,22 +35609,35 @@
             const L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < .1 && !(isRoadType(T3) && e.pts && e.pts.length > 2)) return;   // 折线道路首尾可能很近，按总长判断
             const rot = wallAngle(e.a, e.b), mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2;
             const w = Math.max(.04, M(e.w || (T3 === 'retain' ? 300 : T3 === 'seam' ? 40 : 600))), h = Math.max(.02, M(e.h || 60));
-            if (T3 === 'facChevalRow') {                        // 拒马排：复用单座拒马模型沿连线按间距排布
+            if (T3 === 'facChevalRow') {                        // 拒马排：两两对开，相邻两座绕组外侧端向同侧反向摆开 90°
               const cellW = Math.max(.8, M(e.cell || 2400)), gap = Math.max(0, M(e.gap || 100));
               const n = Math.max(1, Math.min(24, Math.floor((L + gap) / (cellW + gap))));
               const ang = Math.atan2(B[1] - A[1], B[0] - A[0]), colStart = colliders.length;
+              const ux = (B[0] - A[0]) / L, uz = (B[1] - A[1]) / L, cw = Math.max(.6, L / n - gap);
+              const turn = !!e.moved && !e.lock ? CHEV_ROW_TURN : 0, poses = [], dep = M(e.w || 700);
               for (let i = 0; i < n; i++) {
-                const t = (i + .5) / n, cx = A[0] + (B[0] - A[0]) * t, cz = A[1] + (B[1] - A[1]) * t;
-                const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = -ang; archUp.add(g);
+                const q = chevRowCellPose(A[0], A[1], ux, uz, L, n, gap, cw, i, turn, dep);
+                const pose = { ax: A[0], ay: A[1], ux, uy: uz, L, n, gap, cw, i, dep };
+                poses.push(pose);
+                const g = new THREE.Group(); g.position.set(q.x, 0, q.y); archUp.add(g);
                 g.userData.pick3d = { kind: 'extra', id: e.id };
-                g.userData.chevalId = e.id; g.userData.chevalBaseAng = ang;
+                g.userData.chevalId = e.id; g.userData.chevalBaseAng = ang; g.userData.chevPose = pose;
                 const P2 = (geo, m, x, y, z, ry) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-                const cell = { ...e, type: 'facCheval', id: e.id + '_' + i, w: Math.round((L / n) * 1000 - gap), h: e.h || 1200, d: e.w || 700 };
-                buildPark3D('facCheval', cell, { grp: g, P: P2, colliders, px: cx, pz: cz, ang, W: Math.max(.8, M(cell.w)), h: Math.max(.6, M(cell.h)), poleM: null, darkM: null });
+                const cell = { ...e, type: 'facCheval', id: e.id + '_' + i, moved: false, w: Math.round(cw * 1000), h: e.h || 1200, d: e.w || 700 };
+                buildPark3D('facCheval', cell, { grp: g, P: P2, colliders, px: q.x, pz: q.y, ang, W: cw, h: Math.max(.6, M(cell.h)), poleM: null, darkM: null });
+                g.rotation.y = -(ang + q.rot);                    // buildPark3D 内按未推开朝向设过，这里按对开姿态覆盖
                 g.traverse(o => { if (o.isMesh && o.userData.park) o.userData.park = { kind: 'cheval', id: e.id }; });   // 整排一起推开 / 归位
               }
               for (let ci = colStart; ci < colliders.length; ci++) {
-                if (colliders[ci].obb) { colliders[ci].chevalId = e.id; colliders[ci].obb.baseAng = ang; }
+                const c = colliders[ci], pose = poses[ci - colStart];
+                if (c.obb && pose) {
+                  const q = chevRowCellPose(pose.ax, pose.ay, pose.ux, pose.uy, pose.L, pose.n, pose.gap, pose.cw, pose.i, turn, pose.dep);
+                  const a = ang + q.rot, w = c.obb.hl * 2, d = c.obb.hw * 2, ca = Math.cos(a), sa = Math.sin(a);
+                  c.chevalId = e.id; c.obb.baseAng = ang; c.obb.chevPose = pose;
+                  c.obb.x = q.x; c.obb.z = q.y; c.obb.a = a;
+                  c[0] = q.x - (w * Math.abs(ca) + d * Math.abs(sa)) / 2; c[1] = q.y - (w * Math.abs(sa) + d * Math.abs(ca)) / 2;
+                  c[2] = q.x + (w * Math.abs(ca) + d * Math.abs(sa)) / 2; c[3] = q.y + (w * Math.abs(sa) + d * Math.abs(ca)) / 2;
+                }
               }
               return;
             } else if (T3 === 'dpRoute') {                      // 连续画管：折线空心管段 + 空心转角接头，按坡度抬升
