@@ -4766,9 +4766,12 @@
             <button class="btn chip on" data-t="furn" data-en="Furniture"><i data-lucide="armchair"></i>家具</button>
             <button class="btn chip on" data-t="labels" data-en="Labels"><i data-lucide="type"></i>房间名</button>
             <button class="btn chip on" data-t="floorName" data-en="Floor name"><i data-lucide="tag"></i>楼层名</button>
-            <button class="btn chip on" data-t="slabs" data-en="Slabs" title="显示 / 隐藏 3D 里的地板 / 楼板与房间地面（便于俯视层间、查看楼梯洞口）"
-              data-en-title="Show / hide floors, slabs and room grounds in 3D (handy to look down between storeys and check stair openings)"><i
+            <button class="btn chip on" data-t="slabs" data-en="Slabs" title="显示 / 隐藏 3D 里的结构楼板 / 层顶楼板（便于俯视层间、查看楼梯洞口；不影响房间地板材料）"
+              data-en-title="Show / hide structural slabs and top slabs in 3D (handy to look down between storeys and check stair openings; room floor finishes stay independent)"><i
                 data-lucide="layers"></i>楼板</button>
+            <button class="btn chip on" data-t="floor" data-en="Floor finish" title="显示 / 隐藏 3D 里的房间地板铺装材料（与楼板开关相互独立）"
+              data-en-title="Show / hide room floor finish materials in 3D (independent of the slabs toggle)"><i
+                data-lucide="layout-grid"></i>地板</button>
             <button class="btn chip on" data-t="hi" data-en="Hover FX"
               title="悬停门 / 窗 / 灯具 / 电梯按钮等交互构件时显示橙色高亮框；关闭后悬停不再高亮，动作提示气泡保留（点击动作与漫游瞄准提示不受影响）"
               data-en-title="Show an orange highlight when hovering interactive objects (doors / windows / lamps / lift buttons...); turn off for a clean view — tooltips, click actions and walk-aim tips are unaffected"><i
@@ -6956,13 +6959,13 @@
       defFloorH: 2800, defWallT: 240, defWallH: 0, defWallType: 'n',
       defDoorW: 900, defDoorH: 2100, defWinW: 1200, defWinSill: 900, defWinH: 0,
       defRoomMat: 'tile800', startView: 'last', lang: 'last',
-      opt: { furn: true, labels: true, hi: true, slabs: true, full: true, night: false, hour: 10, cut: 2.8, idleSpin: true, walkSpeed: 1.4, eyeHeight: 1.6, maxDist: 120, floorName: true },
+      opt: { furn: true, labels: true, hi: true, slabs: true, floor: true, full: true, night: false, hour: 10, cut: 2.8, idleSpin: true, walkSpeed: 1.4, eyeHeight: 1.6, maxDist: 120, floorName: true },
       drawDef: {}, accent: '#b5653a', uiScale: 100, rightTab: 'prop',
       autoMs: 2000, undoLimit: 150, defScale: 0, exportW: 3200,
       autoUpdate: true, defaultLayers: null
     };
-    const LAYER_KEYS = ['dims', 'labels', 'furn', 'links', 'lightRadius', 'grid', 'axis', 'bearing', 'wallSnap', 'notes', 'ghost', 'ghostUp', 'slab'];
-    const LAYER_DEF = { dims: true, labels: true, furn: true, links: false, lightRadius: false, grid: false, axis: true, bearing: false, wallSnap: true, notes: true, ghost: true, ghostUp: false, slab: true };
+    const LAYER_KEYS = ['dims', 'labels', 'furn', 'links', 'lightRadius', 'grid', 'axis', 'bearing', 'wallSnap', 'notes', 'ghost', 'ghostUp', 'slab', 'floor'];
+    const LAYER_DEF = { dims: true, labels: true, furn: true, links: false, lightRadius: false, grid: false, axis: true, bearing: false, wallSnap: true, notes: true, ghost: true, ghostUp: false, slab: true, floor: true };
     const SET_RANGE = { defFloorH: [1200, 12000], defWallT: [60, 600], defWallH: [0, 12000], defDoorW: [300, 6000], defDoorH: [300, 6000], defWinW: [300, 12000], defWinSill: [0, 6000], defWinH: [0, 12000], autoMs: [1000, 5000], undoLimit: [50, 300], defScale: [0, 100], exportW: [1600, 6400], uiScale: [80, 125] };
     /* 建筑工具默认尺寸的范围表：与绘制属性面板同源，设置里改完下次进工具即套用 */
     const DRAW_DEF_RANGES = {
@@ -7175,12 +7178,14 @@
       Object.assign(ui.layers, ly);
       document.querySelectorAll('#layers .btn, #ghostGrp .btn').forEach(b => b.classList.toggle('on', !!ui.layers[b.dataset.layer]));
       window.View3D?.setSlabVis?.(ui.layers.slab !== false);     // 楼板开关随图层设置同步到 3D
+      window.View3D?.setFloorVis?.(ui.layers.floor !== false);   // 房间地板铺装独立开关
       renderAll();                                               // gDims 显隐在 renderDims 里同步
     }
     function resetLayersToDefault() {                            // 新建 / 重置 / 关闭方案时套用设置里的默认图层
       Object.assign(ui.layers, SET.defaultLayers || LAYER_DEF);
       document.querySelectorAll('#layers .btn, #ghostGrp .btn').forEach(b => b.classList.toggle('on', !!ui.layers[b.dataset.layer]));
       window.View3D?.setSlabVis?.(ui.layers.slab !== false);
+      window.View3D?.setFloorVis?.(ui.layers.floor !== false);
       renderAll();
     }
     let view = { x0: 0, y0: 0, s: .06, rot: 0 };
@@ -13459,7 +13464,11 @@
         if (id.startsWith('CW')) {
           const w = state.walls.find(x => 'CW' + x.id === id);
           if (w && !state.deletedWalls.includes(id)) {
-            const g = cwGeom([w.a[0], w.a[1], w.b[0], w.b[1]], cwT(w));
+            const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1;
+            const e0 = wallEndExt(w, 0), e1 = wallEndExt(w, 1);
+            const P0 = [w.a[0] - (w.b[0] - w.a[0]) / L * e0, w.a[1] - (w.b[1] - w.a[1]) / L * e0];
+            const P1 = [w.b[0] + (w.b[0] - w.a[0]) / L * e1, w.b[1] + (w.b[1] - w.a[1]) / L * e1];
+            const g = cwGeom([P0[0], P0[1], P1[0], P1[1]], cwT(w));
             s += g.rot
               ? `<rect x="${-g.len / 2}" y="${-cwT(w) / 2}" width="${g.len}" height="${cwT(w)}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none" transform="translate(${g.cx} ${g.cy}) rotate(${g.rot})"/>`
               : `<rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>`;
@@ -18519,14 +18528,16 @@
           else if (s.kind === 'stair') { const s0 = getS(s.id); if (!s0) return; const n = { ...s0, id: uid(), x: s0.x + 200, y: s0.y + 200 }; state.stairs.push(n); added.push({ kind: 'stair', id: n.id }); }
           else if (s.kind === 'wall' && isBuiltinWall(s.id)) {   // 原始墙复制后升级为可编辑的自画墙
             const src = builtinWallAsCustom(s.id); if (!src) return;
-            const a = clampToWalls({ x: src.a[0] + 200, y: src.a[1] + 200 }), b = clampToWalls({ x: src.b[0] + 200, y: src.b[1] + 200 });
+            const a0 = { x: src.a[0] + 200, y: src.a[1] + 200 }, b0 = { x: src.b[0] + 200, y: src.b[1] + 200 };
+            const a = clampToWalls(a0, b0), b = clampToWalls(b0, a0);
             if (Math.hypot(b.x - a.x, b.y - a.y) < 100 || wallOverlaps(a, b)) { wallSkipped++; return; }
             src.a = [Math.round(a.x), Math.round(a.y)]; src.b = [Math.round(b.x), Math.round(b.y)];
             state.walls.push(src); added.push({ kind: 'wall', id: 'CW' + src.id });
           }
           else if (s.kind === 'wall') {                         // 复制墙体时，墙上的门窗一起复制到新墙上
             const w = getW(s.id); if (!w) return;
-            const a = clampToWalls({ x: w.a[0] + 200, y: w.a[1] + 200 }), b = clampToWalls({ x: w.b[0] + 200, y: w.b[1] + 200 });   // 端点压墙：与画墙同一套融合
+            const a0 = { x: w.a[0] + 200, y: w.a[1] + 200 }, b0 = { x: w.b[0] + 200, y: w.b[1] + 200 };
+            const a = clampToWalls(a0, b0), b = clampToWalls(b0, a0);   // 端点贴面：与画墙同一套融合
             if (Math.hypot(b.x - a.x, b.y - a.y) < 100) { wallSkipped++; return; }     // 压墙后退化：跳过
             if (wallOverlaps(a, b)) { wallSkipped++; return; }                          // 与现有墙叠画：跳过（此前 Ctrl+D 可复制出叠墙）
             const nw = { ...w, id: uid(), a: [Math.round(a.x), Math.round(a.y)], b: [Math.round(b.x), Math.round(b.y)] };
@@ -18989,13 +19000,13 @@
       if (!dy) return { x: Math.min(x0, x1), y: y0 - t / 2, w: L, h: t };
       return { cx, cy, len: L, rot: Math.atan2(dy, dx) * 180 / Math.PI };
     }
-    // 墙角合并：自画墙端头若接到其它墙（端点或墙身）上，按夹角沿轴线外扩半墙厚——90° 角外扩 120mm，斜角按 miter 计算，墙角不再出现缺口或错台
+    // 墙端收口：丁字 / 十字贴面时退到对方墙面（绝不插进墙身），仅两墙端点相接的 L 角外扩补实
     function wallEndExt(w, end) {
       const P = end ? w.b : w.a, Q = end ? w.a : w.b;
       const ux = Q[0] - P[0], uy = Q[1] - P[1], lu = Math.hypot(ux, uy) || 1;
       const o = [-ux / lu, -uy / lu];                                     // 端头向外的延伸方向
       const half = cwT(w) / 2;
-      let ext = 0;
+      let cornerExt = 0, buttExt = 0;
       const test = (A, B, T) => {
         const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy); if (L < 1) return;
         const t = Math.max(0, Math.min(1, ((P[0] - A[0]) * dx + (P[1] - A[1]) * dy) / (L * L)));
@@ -19004,13 +19015,17 @@
         const v = [dx / L, dy / L], n = [-v[1], v[0]];
         const d0 = (P[0] - C[0]) * n[0] + (P[1] - C[1]) * n[1];                 // 端头相对对方中线的有符号距离
         const on = o[0] * n[0] + o[1] * n[1];
-        if (Math.abs(on) < .08) {                                        // 平行平接：只补半厚封住细缝
-          if (Math.abs(d0) <= T / 2 + 2) ext = Math.max(ext, half);
-          return;
+        if (Math.abs(on) < .08) return;                                        // 平行 / 共线：贴面即止，不再伸进对方墙身
+        const dir = on >= 0 ? 1 : -1;
+        const near = -dir * (T / 2), far = dir * (T / 2);
+        const atEnd = Math.hypot(P[0] - A[0], P[1] - A[1]) <= T / 2 + 4 || Math.hypot(P[0] - B[0], P[1] - B[1]) <= T / 2 + 4;
+        if (atEnd && Math.abs(d0) < T / 2 - 2) {                              // 两墙端点相接：外扩到远表面补实 L 形角
+          const tt = (far - d0) / on;
+          if (tt > 0) cornerExt = Math.max(cornerExt, Math.min(tt, half * 2.6));
+        } else if (Math.abs(d0) < T / 2 - 2) {                               // 丁字 / 十字：端头插进对方墙身才回退到近表面；已贴面则保持不动
+          const tt = (near - d0) / on;
+          if (tt < -2) buttExt = Math.min(buttExt, Math.max(tt, -half * 2.6));
         }
-        const face = (on >= 0 ? 1 : -1) * (T / 2);                        // 沿延伸方向一侧的远表面（按 on 判断，d0 只是端头当前偏移，不能定方向）
-        const tt = (face - d0) / on;
-        if (tt > 0) ext = Math.max(ext, Math.min(tt, half * 2.6));        // 只延伸到刚好贴住远表面，不凸出
       };
       WALLS.forEach((_, i) => {
         const id = 'w' + i;
@@ -19023,33 +19038,50 @@
         if (state.deletedWalls.includes(id) || state.demolished.includes(id)) return;
         test(o.a, o.b, cwT(o));
       });
-      return Math.round(ext);
+      return Math.round(cornerExt || buttExt);
     }
-    // 吸附到已有墙（内置 + 自画）：优先端点，其次墙面中线上的投影点，使新墙与旧墙无缝融合
+    // 墙吸附目标：墙身吸到「外表面」而不是中线（贴上不穿插），靠近墙端时吸到墙角端点形成实心 L
+    function wallSnapTarget(p, A, B, T, tolFace, tolEnd, other) {
+      const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy); if (L < 1) return null;
+      const n = [-dy / L, dx / L], half = T / 2;
+      const t = ((p.x - A[0]) * dx + (p.y - A[1]) * dy) / (L * L);
+      const cl = Math.max(0, Math.min(1, t));
+      const C = [A[0] + dx * cl, A[1] + dy * cl];
+      const sd = (p.x - C[0]) * n[0] + (p.y - C[1]) * n[1];
+      const ox = other ? (Array.isArray(other) ? other[0] : other.x) : undefined;
+      const oy = other ? (Array.isArray(other) ? other[1] : other.y) : undefined;
+      const sgn = ox !== undefined && oy !== undefined
+        ? (((ox - C[0]) * n[0] + (oy - C[1]) * n[1]) >= 0 ? 1 : -1) : (sd >= 0 ? 1 : -1);
+      const off = sgn * half, F = [C[0] + n[0] * off, C[1] + n[1] * off];
+      const df = Math.hypot(p.x - F[0], p.y - F[1]);
+      const EA = Math.hypot(p.x - A[0], p.y - A[1]), EB = Math.hypot(p.x - B[0], p.y - B[1]);
+      const de = Math.min(EA, EB), E = EA <= EB ? A : B;
+      const atCap = t <= .02 || t >= .98;
+      if (de <= tolEnd && (atCap || de <= df - 4 / view.s)) {
+        return { x: E[0], y: E[1], end: true, face: false, d: de, A, B, T, n, off: 0, cl };
+      }
+      if (df <= tolFace) return { x: F[0], y: F[1], end: false, face: true, d: df, A, B, T, n, off, cl };
+      return null;
+    }
+    // 吸附到已有墙（内置 + 自画）：墙身贴外表面，端点吸墙角，形成干净的 L / 丁字 / 十字
     function snapToWall(p, skip) {
-      const tol = 16 / view.s, endTol = 28 / view.s;        // 墙面 16px，端点 / 墙角放大到 28px 便于闭合
+      const tol = 24 / view.s, endTol = 28 / view.s;        // 贴面 24px，端点 / 墙角 28px 便于闭合
       let best = null;
-      const test = (A, B) => {
-        const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy); if (L < 1) return;
-        let t = ((p.x - A[0]) * dx + (p.y - A[1]) * dy) / (L * L);
-        const cl = Math.max(0, Math.min(1, t));
-        const cx = A[0] + dx * cl, cy = A[1] + dy * cl, d = Math.hypot(p.x - cx, p.y - cy);
-        const isEnd = cl === 0 || cl === 1;
-        if (d > (isEnd ? endTol : tol)) return;
-        const end = isEnd;                                  // 钳到端点的投影 = 墙角
-        if (!best || (end && !best.end) || (end === best.end && d < best.d)) best = { x: cx, y: cy, end, d, A, B };
+      const test = (A, B, T) => {
+        const q = wallSnapTarget(p, A, B, T, tol, endTol);
+        if (q && (!best || (q.end && !best.end) || (q.end === best.end && q.d < best.d))) best = q;
       };
       WALLS.forEach((w, i) => {
         const id = 'w' + i;
         if (id === skip || state.deletedWalls.includes(id) || state.demolished.includes(id)) return;
-        const s = builtinSeg(i); test(s.A, s.B);
+        const s = builtinSeg(i); test(s.A, s.B, s.T);
       });
       state.walls.forEach(w => {
         const id = 'CW' + w.id;
         if (id === skip || state.deletedWalls.includes(id) || state.demolished.includes(id)) return;
-        test(w.a, w.b);
+        test(w.a, w.b, cwT(w));
       });
-      return best && { x: best.x, y: best.y, end: best.end, A: best.A, B: best.B };
+      return best;
     }
     // 画墙吸附：先按墙面边缘 / 10mm 网格吸附；直角模式锁水平 / 垂直，自由模式任意角度（Shift 临时锁轴）
     // 连续画墙时，终点靠近本链起点会自动吸到起点形成闭合
@@ -19058,7 +19090,8 @@
     // 与被吸墙的中线求交，交点同时满足 ①严格沿约束方向 ②精确落在旧墙上；求不出交点（近平行 / 交点在墙段外 /
     // 离光标太远）时返回 null，由调用方退回：直角模式保持严格锁轴不吸偏，自由模式退回投影点
     function snapWallOnRay(start, q, ws, p, free) {
-      const A = ws.A, B = ws.B;
+      const ox = (ws.n ? ws.n[0] * (ws.off || 0) : 0), oy = (ws.n ? ws.n[1] * (ws.off || 0) : 0);
+      const A = ws.A && [ws.A[0] + ox, ws.A[1] + oy], B = ws.B && [ws.B[0] + ox, ws.B[1] + oy];
       if (!A || !B || !start) return null;
       const dx = B[0] - A[0], dy = B[1] - A[1];
       let rx, ry;                                              // 约束射线方向（单位向量）
@@ -19130,24 +19163,22 @@
       }
       return false;
     }
-    // 端点压线：把端点精确吸到附近墙（内置 + 自画）中心线上（±150mm），保证墙角落在同一条线上，不留细缝
-    function clampToWalls(p) {
+    // 端点压墙：贴到附近墙（内置 + 自画）的外表面（±150mm），墙角仍吸到端点，绝不插进墙身
+    function clampToWalls(p, other) {
       let best = null, bd = 150;
-      const test = (A, B) => {
-        const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy); if (L < 1) return;
-        const t = Math.max(0, Math.min(1, ((p.x - A[0]) * dx + (p.y - A[1]) * dy) / (L * L)));
-        const cx = A[0] + dx * t, cy = A[1] + dy * t, d = Math.hypot(p.x - cx, p.y - cy);
-        if (d < bd) { bd = d; best = { x: cx, y: cy }; }
+      const test = (A, B, T) => {
+        const q = wallSnapTarget(p, A, B, T, 150, 150, other);
+        if (q && q.d < bd) { bd = q.d; best = q; }
       };
       WALLS.forEach((_, i) => {
         const id = 'w' + i;
         if (state.deletedWalls.includes(id) || state.demolished.includes(id)) return;
-        const s = builtinSeg(i); test(s.A, s.B);
+        const s = builtinSeg(i); test(s.A, s.B, s.T);
       });
       state.walls.forEach(w => {
         const id = 'CW' + w.id;
         if (state.deletedWalls.includes(id) || state.demolished.includes(id)) return;
-        test(w.a, w.b);
+        test(w.a, w.b, cwT(w));
       });
       return best || p;
     }
@@ -19156,7 +19187,7 @@
       const closing = wallChainStart && Math.hypot(b.x - wallChainStart.x, b.y - wallChainStart.y) <= 30 / view.s;
       if (closing) b = { x: wallChainStart.x, y: wallChainStart.y };              // 闭合：终点精确落到链起点
       const hAxis = Math.abs(a.y - b.y) < .5, vAxis = Math.abs(a.x - b.x) < .5;   // 直角约束先记方向：压墙吸附不许带偏
-      a = clampToWalls(a); b = clampToWalls(b);                                  // 端点压到旧墙中线上，墙角严丝合缝
+      a = clampToWalls(a, b); b = clampToWalls(b, a);                            // 端点贴到旧墙外表面 / 墙角，不穿插
       if (hAxis !== vAxis) {                                                     // 直角模式：压墙后仍严格水平 / 垂直（只动新终点）
         if (hAxis) b.y = a.y; else b.x = a.x;
       }
@@ -23084,12 +23115,13 @@
       ['setOptFloorNameLabel', '默认显示楼层名称', 'Show floor name by default'],
       ['setOptHiLabel', '默认开启交互高亮', 'Interactive highlight by default'],
       ['setOptSlabsLabel', '默认显示楼板', 'Show slabs by default'],
+      ['setOptFloorLabel', '默认显示房间地板', 'Show room floor finish by default'],
       ['setOptFullLabel', '默认全高墙', 'Full-height walls by default'],
       ['setOptNightLabel', '默认夜景', 'Night lighting by default'],
       ['setOptHourLabel', '日照时间 (7-18)', 'Sun time (7-18)'],
       ['setOptCutLabel', '剖切高度 (m)', 'Cut height (m)'],
       ['setOptHint', '以上为进入 3D 时的初始状态；在 3D 里改动开关会覆盖这里的偏好。全高墙开启时剖切高度自动跟随层高。', 'Initial state when entering 3D; toggles changed inside 3D override these. Cut height follows floor height when full-height walls are on.'],
-      ['setOptToggleHint', '家具 / 房间名 / 楼层名 / 交互高亮 / 楼板 / 全高墙 / 夜景：进入 3D 与漫游的初始开关，在 3D 工具条改动后会自动记住。', 'Furniture / room names / floor name / hover FX / slabs / full walls / night: initial toggles for 3D and walk; changes made in the 3D toolbar are remembered.'],
+      ['setOptToggleHint', '家具 / 房间名 / 楼层名 / 交互高亮 / 楼板 / 房间地板 / 全高墙 / 夜景：进入 3D 与漫游的初始开关，在 3D 工具条改动后会自动记住。', 'Furniture / room names / floor name / hover FX / slabs / room floor finish / full walls / night: initial toggles for 3D and walk; changes made in the 3D toolbar are remembered.'],
       ['setAutoHint', '自动保存按间隔把当前方案直接写回服务器，不在浏览器本地留存副本；服务器不可达时会提示并自动重试，期间请勿关闭页面。', 'Autosave writes the current plan directly to the server at the chosen interval, with no browser-local copy. If the server is unreachable, it shows a warning and retries automatically — avoid closing the page until it succeeds.'],
       ['setEditHint', '撤销步数决定可回退的历史上限（越大越占内存）；默认比例尺 0 = 适应窗口，选定值后每次打开按固定比例；属性面板默认页与界面缩放下次打开生效。', 'Undo steps set how far you can go back (more steps use more memory); scale 0 = fit window, a fixed value applies on every launch; default properties tab and UI scale apply after reopening.'],
       ['setLayersHint', '勾选的图层会在新建 / 重置 / 关闭方案时作为默认显隐状态；只影响之后新建的方案，不改变当前方案。', 'Checked layers become the default visibility for new / reset / closed plans; only future plans are affected, not the current one.'],
@@ -23331,6 +23363,7 @@
           <div class="set-row"><label for="setOptFloorName" id="setOptFloorNameLabel"></label><input type="checkbox" id="setOptFloorName"></div>
           <div class="set-row"><label for="setOptHi" id="setOptHiLabel"></label><input type="checkbox" id="setOptHi"></div>
           <div class="set-row"><label for="setOptSlabs" id="setOptSlabsLabel"></label><input type="checkbox" id="setOptSlabs"></div>
+          <div class="set-row"><label for="setOptFloor" id="setOptFloorLabel"></label><input type="checkbox" id="setOptFloor"></div>
           <div class="set-row"><label for="setOptFull" id="setOptFullLabel"></label><input type="checkbox" id="setOptFull"></div>
           <div class="set-row"><label for="setOptNight" id="setOptNightLabel"></label><input type="checkbox" id="setOptNight"></div>
           <div class="set-hint" id="setOptToggleHint"></div>
@@ -23449,10 +23482,11 @@
         mask.querySelector('#setWallType').onchange = e => { SET.defWallType = e.target.value; persistSettings(); };
         mask.querySelector('#setRoomMat').onchange = e => { SET.defRoomMat = e.target.value; persistSettings(); };
         mask.querySelector('#setIdleSpin').onchange = e => { SET.opt.idleSpin = e.target.checked; persistSettings(); };   // 3D 预览静置环绕开关：3D 模块逐帧读取，无需切视图即生效
-        [['setOptFurn', 'furn'], ['setOptLabels', 'labels'], ['setOptFloorName', 'floorName'], ['setOptHi', 'hi'], ['setOptSlabs', 'slabs'], ['setOptFull', 'full'], ['setOptNight', 'night']].forEach(([id, k]) => {
+        [['setOptFurn', 'furn'], ['setOptLabels', 'labels'], ['setOptFloorName', 'floorName'], ['setOptHi', 'hi'], ['setOptSlabs', 'slabs'], ['setOptFloor', 'floor'], ['setOptFull', 'full'], ['setOptNight', 'night']].forEach(([id, k]) => {
           mask.querySelector('#' + id).onchange = e => {
             SET.opt[k] = e.target.checked;
             if (k === 'slabs') window.View3D?.setSlabVis?.(SET.opt.slabs);
+            if (k === 'floor') window.View3D?.setFloorVis?.(SET.opt.floor);
             persistSettings(); window.View3D?.applyPrefs?.();
           };
         });
@@ -23570,7 +23604,7 @@
       q('#setWinH').value = SET.defWinH || '';
       q('#setRoomMat').value = SET.defRoomMat;
       q('#setIdleSpin').checked = SET.opt?.idleSpin !== false;
-      [['setOptFurn', 'furn'], ['setOptLabels', 'labels'], ['setOptFloorName', 'floorName'], ['setOptHi', 'hi'], ['setOptSlabs', 'slabs'], ['setOptFull', 'full'], ['setOptNight', 'night']].forEach(([id, k]) => { q('#' + id).checked = SET.opt[k] !== false; });
+      [['setOptFurn', 'furn'], ['setOptLabels', 'labels'], ['setOptFloorName', 'floorName'], ['setOptHi', 'hi'], ['setOptSlabs', 'slabs'], ['setOptFloor', 'floor'], ['setOptFull', 'full'], ['setOptNight', 'night']].forEach(([id, k]) => { q('#' + id).checked = SET.opt[k] !== false; });
       q('#setOptHour').value = SET.opt.hour; q('#setOptCut').value = SET.opt.cut;
       q('#setStartView').innerHTML = [['last', '记住上次', 'Keep last choice'], ['2d', '固定 2D', 'Always 2D'], ['3d', '固定 3D', 'Always 3D']].map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join('');
       q('#setLang').innerHTML = [['last', '跟随上次选择', 'Keep last choice'], ['zh', '简体中文', '简体中文'], ['zht', '繁體中文', '繁體中文'], ['en', 'English', 'English']].map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join('');
@@ -23585,7 +23619,7 @@
       q('#setWalkSpeed').value = SET.opt.walkSpeed; q('#setEyeHeight').value = SET.opt.eyeHeight; q('#setMaxDist').value = SET.opt.maxDist; q('#setExportW').value = SET.exportW;
       q('#setDefaultLayers').innerHTML = [
         ['dims', '尺寸', 'Dimensions'], ['labels', '房间名', 'Room labels'], ['furn', '家具', 'Furniture'], ['links', '关联线', 'Switch links'], ['lightRadius', '灯光半径', 'Light radius'], ['grid', '网格', 'Grid'], ['axis', '坐标轴', 'Axes'],
-        ['bearing', '承重墙', 'Bearing walls'], ['wallSnap', '贴墙吸附', 'Wall snap'], ['notes', '标注', 'Notes'], ['ghost', '下层参照', 'Below reference'], ['ghostUp', '上层参照', 'Above reference'], ['slab', '楼板', 'Slab']
+        ['bearing', '承重墙', 'Bearing walls'], ['wallSnap', '贴墙吸附', 'Wall snap'], ['notes', '标注', 'Notes'], ['ghost', '下层参照', 'Below reference'], ['ghostUp', '上层参照', 'Above reference'], ['slab', '楼板', 'Slab'], ['floor', '房间地板', 'Room floor finish']
       ].map(([k, zh, en]) => `<label><input type="checkbox" data-layer="${k}" ${SET.defaultLayers[k] ? 'checked' : ''}><span>${tr(zh, en)}</span></label>`).join('');
       q('#setDrawGroups').innerHTML = [['stair', '楼梯', 'Stairs'], ['rail', '栏杆', 'Railing'], ['beam', '梁', 'Beam'], ['parapet', '女儿墙', 'Parapet'], ['canopy', '雨棚', 'Canopy'], ['pillar', '柱子', 'Column'], ['tiecol', '构造柱', 'Tie column']].map(([dt, zh, en]) => {
         const fields = drawPresetFields(dt).filter(f => DRAW_DEF_RANGES[dt]?.[f.k]);
@@ -24020,7 +24054,10 @@
     const BAY_DRIP = .06;                                // 飘窗顶板 / 窗台板外挑（挡雨滴水檐，上下同尺寸才齐平）
     const wx = x => (x - OX) / 1000, wz = y => (y - OY) / 1000, M = v => v / 1000;
     const SW = () => stage.clientWidth, SH = () => stage.clientHeight;
-    const opt = { cut: 2.8, full: true, furn: true, labels: true, slabs: true, hi: true, allFloors: false, night: false, hour: 10, mode: 'orbit', floorName: true };
+    const opt = { cut: 2.8, full: true, furn: true, labels: true, slabs: true, floor: true, hi: true, allFloors: false, night: false, hour: 10, mode: 'orbit', floorName: true };
+    const slabsOn = () => opt.mode === 'walk' || opt.slabs !== false;   // 结构楼板开关（漫游模式强制显示，保留原偏好）
+    const floorOn = () => opt.mode === 'walk' || opt.floor !== false;   // 房间地板铺装独立开关
+    const furnOn = () => opt.mode === 'walk' || opt.furn !== false;     // 漫游模式同样不隐藏家具
     const appSet = () => window.appSettings || {};
     const hi3d = () => appSet().hiColor || '#b5653a';       // 交互悬停高亮色（设置弹窗可改）
     const sel3d = () => appSet().selColor || '#b5653a';     // 选中包围盒颜色（设置弹窗可改）
@@ -24029,7 +24066,7 @@
     function applyPrefs() {                                  // 进 3D 前还原上次的开关状态（未保存过则用模块默认值）
       const p = appSet().opt;
       if (!p || typeof p !== 'object') return;
-      ['furn', 'labels', 'hi', 'slabs', 'full', 'night', 'floorName'].forEach(k => { if (typeof p[k] === 'boolean') opt[k] = p[k]; });
+      ['furn', 'labels', 'hi', 'slabs', 'floor', 'full', 'night', 'floorName'].forEach(k => { if (typeof p[k] === 'boolean') opt[k] = p[k]; });
       if (Number.isFinite(+p.hour)) opt.hour = Math.max(7, Math.min(18, +p.hour));
       if (Number.isFinite(+p.cut)) opt.cut = Math.max(.5, Math.min(6, +p.cut));
       if (Number.isFinite(+p.walkSpeed)) WALK_V = Math.max(.4, Math.min(4, +p.walkSpeed));
@@ -25244,7 +25281,8 @@
       const t = new THREE.CanvasTexture(cv);
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / s.sx, 1 / s.sy);
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      return floorMats[kind] = new THREE.MeshStandardMaterial({ map: t, roughness: s.rough, side: THREE.DoubleSide });   // 楼板双面：整栋模式下从下层仰望也能看到上层楼板底面，不会"看起来是空的"
+      return floorMats[kind] = new THREE.MeshStandardMaterial({ map: t, roughness: s.rough, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // 双面：整栋模式下从下层仰望也能看到上层楼板底面；深度偏移避免与 y=0 地板结构板共面闪烁
     }
     const brickWallMats = {};
     const BRICK_STYLE_COLORS = {                               // 砖砌样式：砖色 + 灰缝色
@@ -27606,7 +27644,7 @@
       m.position.set(fa || top ? 0 : wx(s.x), fa || top ? plateY : Y + T / 2, fa || top ? 0 : wz(s.y));
       m.castShadow = m.receiveShadow = true; tagPick(m, 'slab', s.id);
       if (s.ceil) m.userData.ceilMesh = true;                    // 吊顶不属于楼板开关的管理范围
-      else m.visible = opt.slabs !== false;                      // 楼板开关：关闭时隐藏地板 / 楼板（房间地面在 buildArch 里同步隐藏）
+      else m.visible = slabsOn();                               // 楼板开关：只管结构楼板 / 层顶楼板（房间地板铺装由独立开关控制）
       archUp.add(m);
     }
     function buildParapet3D(p) {                                // 女儿墙：墙身 + 压顶
@@ -30609,7 +30647,7 @@
 
     function buildArch() {
       fpHolePolyCache.clear();                                     // 楼板洞口缓存随重建刷新（方案 / 楼层 / 剖切高度变化）
-      wallTopSlabFlush = opt.slabs !== false && opt.full && (state.slabs || []).some(s => (s.top || s.farea) && !s.well);
+      wallTopSlabFlush = slabsOn() && opt.full && (state.slabs || []).some(s => (s.top || s.farea) && !s.well);
       const wallTopY = wallTopSlabFlush ? H - .004 : H;            // 楼板挖空时通高墙顶比板面低 4mm，避免共面 z-fighting 与阴影斜纹
       const cutCap = opt.cut < H ? opt.cut : wallTopY;             // 剖切墙模式：普通墙 / 自定义高墙 / 弧形墙统一封顶到剖切高度
       window.clearDoorHover?.();                                   // 门被重建后悬停高亮引用已失效，立即清除
@@ -30641,8 +30679,9 @@
           }
           geo.rotateX(-Math.PI / 2);
           const fl = new THREE.Mesh(geo, bay ? [m, mat('#e9e4da')] : m);
+          if (!bay) fl.position.y = .004;                           // 房间铺装面作为面层略高于地板结构板顶面（y=0），消除共面 z-fighting 闪烁
           fl.receiveShadow = true; fl.userData.room = r.id;
-          fl.visible = opt.slabs !== false;                        // 楼板开关：房间地面跟随隐藏（洞口 / 俯视层间）
+          fl.visible = floorOn();                                 // 地板开关：房间铺装独立显隐（漫游模式强制显示）
           if (bay) { fl.castShadow = true; archUp.add(fl); } else archFloor.add(fl);
         }
         // 天花：法线朝下，只在室内仰视时可见；高度跟着该房间的墙高（面板里可单独设）
@@ -37008,7 +37047,7 @@
         if (f.rot) col.obb = { x: cx, z: cz, hl: (f.w || 0) / 2000, hw: (f.d || 0) / 2000, a: f.rot * Math.PI / 180 };   // 旋转家具按本体 OBB 判定，AABB 只作粗筛
         furnCols.push(col);
       });
-      furnG.visible = opt.furn; selKey = null; selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selMeshes = []; hiClear(); applyGrow();
+      furnG.visible = furnOn(); selKey = null; selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selMeshes = []; hiClear(); applyGrow();
     }
 
     function buildLabels() {
@@ -37036,7 +37075,7 @@
       if (state.north?.angle !== sigNorthAngle) { sigNorthAngle = state.north?.angle; updateSunDir(); }   // 指南针转向：光照方位即时跟随北方
       H = currentFloorH() / 1000;                                  // 当前层高（米）：墙体 / 天花 / 剖切都跟着层高
       if (opt.full && Math.abs(opt.cut - H) > 1e-6) { opt.cut = H; syncCutBtns(); }   // 全高墙模式：剖切高度始终贴当前楼层高度
-      const revKey = window.stateRev + ' ' + opt.cut + ' ' + opt.slabs + ' ' + opt.allFloors + ' ' + ui.layers.ghost + ' ' + ui.layers.ghostUp;
+      const revKey = window.stateRev + ' ' + opt.cut + ' ' + opt.slabs + ' ' + opt.floor + ' ' + opt.allFloors + ' ' + ui.layers.ghost + ' ' + ui.layers.ghostUp;
       if (force || revKey !== sigRevLast) {
         sigRevLast = revKey;
         // 数据版本号 / 视图开关未变时跳过下面 4 次全量 JSON.stringify（主循环每帧调用 sync，方案大时每帧序列化数白 KB 纯属浪费；
@@ -37453,8 +37492,9 @@
       init(); active = true;
       idleSpin = null; lastIdleAt = performance.now(); idlePtr = null;   // 每次进 3D 重新计时静置环绕
       applyPrefs();                                              // 还原上次的家具 / 房间名 / 交互高亮 / 剖切 / 日照 / 夜景
-      opt.slabs = ui.layers.slab !== false;                      // 进 3D：楼板开关从图层设置还原
-      { const b = document.querySelector('#toggles3d [data-t="slabs"]'); if (b) b.classList.toggle('on', opt.slabs); }
+      opt.slabs = ui.layers.slab !== false;                      // 进 3D：结构楼板开关从图层设置还原
+      opt.floor = ui.layers.floor !== false;                     // 进 3D：房间地板铺装独立还原
+      ['slabs', 'floor'].forEach(k => { const b = document.querySelector('#toggles3d [data-t="' + k + '"]'); if (b) b.classList.toggle('on', opt[k]); });
       renderer.setSize(SW(), SH()); labelRenderer.setSize(SW(), SH()); camera.aspect = SW() / SH(); camera.updateProjectionMatrix();
       sync(true);
       opt.mode = 'orbit'; orbit.enabled = false; showLabels(false); showFloorName(false);
@@ -38134,6 +38174,9 @@
       showLabels(opt.labels && m === 'orbit');
       showFloorName(opt.floorName && m === 'orbit');
       archUp.traverse(o => { if (o.userData.walkOnly) o.visible = m === 'walk'; });
+      setSlabVis(opt.slabs);                                     // 漫游强制显示楼板 / 地面，退出后恢复原开关状态
+      setFloorVis(opt.floor);
+      furnG.visible = furnOn();
       syncCeilSide(m);
     }
     // 天花：漫游时双面（站到楼梯上、比天花高时也能看到它是块楼板），鸟瞰时单面（俯视仍能看进房间）
@@ -39357,10 +39400,11 @@
       });
       document.querySelectorAll('#toggles3d .btn, #sunPad .btn').forEach(b => b.onclick = () => {
         const k = b.dataset.t; opt[k] = !opt[k]; b.classList.toggle('on', opt[k]);
-        if (k === 'furn') { furnG.visible = opt.furn; if (!opt.furn && ui.sel?.kind === 'furn') window.select(null); }
+        if (k === 'furn') { furnG.visible = furnOn(); if (!opt.furn && ui.sel?.kind === 'furn') window.select(null); }
         if (k === 'labels') showLabels(opt.labels && opt.mode === 'orbit' && !anim);
         if (k === 'floorName') { buildFloorNameLabel(); showFloorName(opt.floorName && opt.mode === 'orbit' && !anim); }
         if (k === 'slabs') { setSlabVis(opt.slabs); typeof scheduleAutoSave === 'function' && scheduleAutoSave(); }   // 楼板开关：同步回图层设置持久化
+        if (k === 'floor') { setFloorVis(opt.floor); typeof scheduleAutoSave === 'function' && scheduleAutoSave(); }   // 地板铺装：独立同步回图层设置
         if (k === 'hi') window.clearDoorHi?.();                 // 交互高亮切换：清掉残留的悬停高亮框（提示气泡保留，随下次悬停刷新）
         if (k === 'night') {
           const n = opt.night ? autoLightStreetlamps() : 0;       // 进入夜景自动开灯；离开夜景不改开关状态
@@ -40304,21 +40348,35 @@
         ? tr('已显示整栋楼：可沿楼梯 / 电梯走到其它楼层', 'Whole building shown: walk between floors via stairs / lifts')
         : tr('已恢复当前楼层视图', 'Back to current-floor view'));
     }
-    function setSlabVis(on) {                                   // 楼板开关：即时翻转所有楼层的楼板网格可见性，不重建场景
-      opt.slabs = on !== false;
-      const v = opt.slabs;
+    function visRoots() {
       const roots = [archUp, archFloor];
-      if (opt.allFloors && stackGroup) roots.push(stackGroup);   // 整栋模式：其它楼层的楼板挂在 stackGroup 的各层子组里，必须与当前层一起翻转，否则开关只管一层
-      roots.forEach(root => root && root.traverse(o => {
+      if (opt.allFloors && stackGroup) roots.push(stackGroup);   // 整栋模式：其它楼层的网格挂在 stackGroup 的各层子组里
+      return roots;
+    }
+    function setSlabVis(on) {                                   // 楼板开关：只翻转结构楼板 / 层顶楼板，不影响房间地板铺装
+      opt.slabs = on !== false;
+      const v = slabsOn();                                      // 漫游模式里即使开关关着也保持全部可见
+      visRoots().forEach(root => root && root.traverse(o => {
         if (!o.isMesh || (o.userData && o.userData.ceilMesh)) return;
         const ud = o.userData || {};
-        if (ud.room || (ud.pick3d && ud.pick3d.kind === 'slab')) o.visible = v;
+        if (ud.pick3d && ud.pick3d.kind === 'slab') o.visible = v;
       }));
       const b = document.querySelector('#toggles3d [data-t="slabs"]');
       if (b) b.classList.toggle('on', v);
-      ui.layers.slab = v;                                       // 与图层设置保持一致（随方案保存）
+      ui.layers.slab = opt.slabs;                               // 只持久用户开关偏好，漫游临时显示不改写方案
       sync();                                                   // 开关参与 3D 重建签名：必须同步重建墙顶 / 柱高与楼板洞口，否则隐藏再显示后挖空不一致
       selKey = ''; if (inited && active) updateSel();           // 隐藏楼板时同步清掉已选楼板的橙色包围盒，重新显示后恢复
+    }
+    function setFloorVis(on) {                                  // 地板开关：只翻转房间铺装面，与楼板开关完全独立
+      opt.floor = on !== false;
+      const v = floorOn();
+      visRoots().forEach(root => root && root.traverse(o => {
+        if (o.isMesh && o.userData && o.userData.room) o.visible = v;
+      }));
+      const b = document.querySelector('#toggles3d [data-t="floor"]');
+      if (b) b.classList.toggle('on', v);
+      ui.layers.floor = opt.floor;
+      sync();
     }
 
     function projectMM(x, y, h = .9) {                             // 户型 mm 平面点 → 视口像素（3D 旋转 gizmo 叠加层定位用）
@@ -40338,7 +40396,7 @@
       return box.isEmpty() ? .9 : box.getCenter(new THREE.Vector3()).y;
     };
     window.View3D = {
-      enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, captureFloors, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk', applyColors, applyPrefs: () => inited && applyPrefs(),
+      enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, setFloorVis, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, captureFloors, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk', applyColors, applyPrefs: () => inited && applyPrefs(),
       zoomBy: k => {                                               // 3D 缩放按钮：沿视线方向拉近 / 拉远相机（与滚轮一致）
         if (!active || opt.mode === 'walk') return false;
         const off = camera.position.clone().sub(orbit.target);
