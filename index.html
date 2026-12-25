@@ -29452,6 +29452,67 @@
         b.position.set(x, y + B, z); b.castShadow = b.receiveShadow = true; g.add(b);
       };
       add(W, .02, D, 0, .01, 0, flMat);                          // 停靠层底板
+      add(W - 2 * t, t, D - 2 * t, 0, H - t / 2, 0, shMat);      // 轿厢顶板：嵌在四壁内侧、与井壁上沿齐平封顶，俯视 / 剖切不再露出无盖空井
+      {                                                         // 轿顶设备细节：压边 + 三面检修护栏 + 无机房曳引机 / 曳引轮 / 钢丝绳 + 检修箱与顶灯（总高 ≤ 0.36m，不穿常见 2.8m 天花）
+        const T = H, RW = W - 2 * t, RD = D - 2 * t;
+        const yellow = mat('#e8b44a', { roughness: .42, metalness: .3 });
+        const steel = mat('#8d959b', { roughness: .35, metalness: .65 });
+        const motorM = mat('#46525b', { roughness: .48, metalness: .55 });
+        const red = mat('#cf3126', { roughness: .4 });
+        const ropeM = mat('#5b6268', { roughness: .5, metalness: .6 });
+        const glow = new THREE.MeshStandardMaterial({ color: '#fff2d0', emissive: '#fff2d0', emissiveIntensity: .55, roughness: .3 });
+        glow.userData.glowFactor = .5; lampGlowMats.push(glow);
+        const bx = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y + B, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+        const cy = (r, len, x, y, z, m, axis) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 16), m); o.position.set(x, y + B, z); if (axis === 'x') o.rotation.z = Math.PI / 2; if (axis === 'z') o.rotation.x = Math.PI / 2; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+        const rimH = .03;
+        bx(RW, rimH, .035, 0, T + rimH / 2, -RD / 2 + .0175, shMat);
+        bx(RW, rimH, .035, 0, T + rimH / 2, RD / 2 - .0175, shMat);
+        bx(.035, rimH, RD - .07, -RW / 2 + .0175, T + rimH / 2, 0, shMat);
+        bx(.035, rimH, RD - .07, RW / 2 - .0175, T + rimH / 2, 0, shMat);
+        const rx = RW / 2 - .045, rz = RD / 2 - .045, rh = .30;
+        [-rx, rx].forEach(px => [-rz, rz].forEach(pz => cy(.014, rh, px, T + rh / 2, pz, yellow)));
+        [-rz, rz].forEach(z => [rh, rh * .55].forEach(y => bx(rx * 2, .02, .02, 0, T + y, z, yellow)));
+        bx(.02, .02, rz * 2, -rx, T + rh, 0, yellow);
+        bx(.02, .02, rz * 2, -rx, T + rh * .55, 0, yellow);       // 门侧（+X）留空，其余三面双道护栏
+        const cx = rx - .11, cz = -rz + .12;
+        bx(.14, .11, .15, cx, T + .055, cz, frameMat);            // 轿顶检修控制盒 + 红色急停蘑菇头
+        cy(.022, .018, cx, T + .119, cz, red);
+        const lx = rx - .13, lz = rz - .13;
+        cy(.05, .014, lx, T + .007, lz, frameMat);                // 轿顶检修灯：底座 + 暖白半圆灯罩
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(.04, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), glow);
+        dome.position.set(lx, T + .014, lz); g.add(dome);
+        const mw = Math.min(.54, RW * .62), md = Math.min(.32, RD * .42), mx = -RW * .12, mz = -RD * .22;
+        bx(mw, .035, md, mx, T + .0175, mz, steel);               // 无机房曳引机底座
+        const mr = Math.min(.095, md * .32), ml = mw * .58, mox = mx - mw * .18, moy = T + .035 + mr;
+        cy(mr, ml, mox, moy, mz, motorM, 'x');                    // 电机机身 + 散热环 + 制动端盖
+        [-.06, 0, .06].forEach(k => cy(mr + .007, .012, mox + ml * k, moy, mz, steel, 'x'));
+        cy(mr * .72, .03, mox - ml / 2 - .015, moy, mz, steel, 'x');
+        const wr = Math.min(.125, md * .4), wox = mx + mw * .34, woy = T + .035 + wr + .01;
+        cy(wr, .045, wox, woy, mz, steel, 'z');                   // 曳引轮 + 绳槽 + 向上钢丝绳
+        [-.012, 0, .012].forEach(k => { const gr = new THREE.Mesh(new THREE.TorusGeometry(wr, .004, 6, 24), frameMat); gr.position.set(wox, woy + B, mz + k); g.add(gr); });
+        [-.022, 0, .022].forEach(k => cy(.006, Math.max(.06, T + .35 - (woy + wr)), wox, (woy + wr + Math.max(T + .35, woy + wr + .06)) / 2, mz + k, ropeM));
+        bx(.09, .025, md * .6, wox, T + .35, mz, frameMat);       // 绳头承重横梁：三根钢丝绳向上汇到横梁固定
+        const gx = -rx + .14, gz = rz - .14, gy = T + .09;
+        bx(.1, .035, .1, gx, T + .0175, gz, steel);               // 限速器：支架 + 红色绳轮 + 轮缘 + 限速钢丝绳
+        const gov = new THREE.Mesh(new THREE.CylinderGeometry(.062, .062, .028, 18), red);
+        gov.rotation.x = Math.PI / 2; gov.position.set(gx, gy + B, gz); gov.castShadow = true; g.add(gov);
+        const govRim = new THREE.Mesh(new THREE.TorusGeometry(.062, .005, 6, 20), frameMat);
+        govRim.position.set(gx, gy + B, gz + .015); g.add(govRim);
+        cy(.004, .14, gx, gy + .1, gz + .01, ropeM);
+        [-.78, .78].forEach(kx => [-.78, .78].forEach(kz => {     // 四角吊环螺栓（内缩避开护栏立柱）
+          const ex = rx * kx, ez = rz * kz;
+          bx(.05, .014, .05, ex, T + .007, ez, steel);
+          const eye = new THREE.Mesh(new THREE.TorusGeometry(.02, .006, 6, 14), steel);
+          eye.position.set(ex, T + .03 + B, ez); g.add(eye);
+        }));
+        const cage = new THREE.Mesh(new THREE.TorusGeometry(.052, .005, 6, 16), frameMat);   // 检修灯金属护圈
+        cage.rotation.x = Math.PI / 2; cage.position.set(lx, T + .03 + B, lz); g.add(cage);
+        [0, 2].forEach(i => {                                     // 顶板前后沿黑黄警示块
+          const sx = (i - 1) * RW * .28;
+          bx(.12, rimH + .004, .039, sx, T + rimH / 2 + .002, -RD / 2 + .0175, yellow);
+          bx(.12, rimH + .004, .039, sx, T + rimH / 2 + .002, RD / 2 - .0175, yellow);
+        });
+      }
       add(t, H, D, -W / 2 + t / 2, H / 2, 0, shMat);             // 左壁（-X）
       add(W, H, t, 0, H / 2, -D / 2 + t / 2, shMat);             // 后壁（-Z）
       add(W, H, t, 0, H / 2, D / 2 - t / 2, shMat);              // 前壁（+Z）
@@ -29461,6 +29522,35 @@
       if (segB > .01) add(t, H, segB, W / 2 - t / 2, H / 2, z1 + segB / 2, shMat);
       const dH = DH, lH = H - dH;                                 // 门洞过梁
       if (lH > .01) add(t, lH, DW, W / 2 - t / 2, dH + lH / 2, DOFF, shMat);
+      {                                                         // 轿厢内部：嵌入式吸顶灯（金属框 + 自发光灯罩 + 常亮点光源）+ 后 / 左壁不锈钢扶手
+        const cw = Math.min(.55, W - 2 * t - .12), cd = Math.min(.35, D - 2 * t - .12), cy = H - t - .008;
+        add(cw, .012, cd, 0, cy, 0, frameMat);
+        const ledMat = new THREE.MeshStandardMaterial({ color: '#fff7e6', emissive: '#fff2d6', emissiveIntensity: 1.2, roughness: .35 });
+        lampGlowMats.push(ledMat);                              // 接入 applyLight：白天 1.2 / 夜景 2.4，电梯轿厢照明始终开启
+        const led = new THREE.Mesh(new THREE.BoxGeometry(cw - .07, .01, cd - .07), ledMat);
+        led.position.set(0, cy - .012 + B, 0); g.add(led);
+        const cabLight = new THREE.PointLight(0xfff0d2, 4, 3.2, 1.6);   // 真实照亮轿厢内壁与地板，随轿厢组一起升降
+        cabLight.position.set(0, cy - .14 + B, 0); g.add(cabLight);
+        const hy = .92, hw = Math.max(.2, W - 2 * t - .16), hd = Math.max(.2, D - 2 * t - .16);
+        add(.026, .028, hd, -W / 2 + t + .045, hy, 0, doorMat);
+        add(hw, .028, .026, 0, hy, -D / 2 + t + .045, doorMat);
+        [-.28, .28].forEach(k => {
+          add(.05, .028, .028, -W / 2 + t + .025, hy, k * hd, frameMat);
+          add(.028, .028, .05, k * hw, hy, -D / 2 + t + .025, frameMat);
+        });
+      }
+      {                                                         // 井道外观：四角包角钢 + 顶沿压顶 + 后壁检修百叶
+        const cw = .045;
+        [-1, 1].forEach(sx => [-1, 1].forEach(sz => add(cw, H, cw, sx * (W / 2 - cw / 2), H / 2, sz * (D / 2 - cw / 2), frameMat)));
+        const cap = .024;
+        add(W + .03, cap, cap, 0, H + cap / 2, -D / 2 - .008, frameMat);
+        add(W + .03, cap, cap, 0, H + cap / 2, D / 2 + .008, frameMat);
+        add(cap, cap, D + .03, -W / 2 - .008, H + cap / 2, 0, frameMat);
+        add(cap, cap, D + .03, W / 2 + .008, H + cap / 2, 0, frameMat);
+        const vw = Math.min(.34, W * .35), vh = Math.min(.24, H * .12), vy = H * .6;
+        add(vw, vh, .014, 0, vy, -D / 2 - .007, frameMat);        // 后壁检修百叶框 + 四道横叶片
+        for (let i = 0; i < 4; i++) add(vw - .03, .012, .016, 0, vy - vh / 2 + .03 + i * (vh - .06) / 3, -D / 2 - .012, flMat);
+      }
       const leaf = DW / 2 + .01;                                  // 每扇略过半洞宽：闭合时中缝重叠，不留缝
       const dTh = Math.max(.04, t - .02);                         // 门扇厚度取井道壁厚 - 20mm：无门套时门扇与墙面几乎齐平，只留 10mm 凹缝
       const pocketA = Math.max(0, segA - .012), pocketB = Math.max(0, segB - .012);   // 门袋：门洞两侧墙垛内能藏下门扇的长度（不够时门只开到墙边）
@@ -30521,6 +30611,7 @@
       fpHolePolyCache.clear();                                     // 楼板洞口缓存随重建刷新（方案 / 楼层 / 剖切高度变化）
       wallTopSlabFlush = opt.slabs !== false && opt.full && (state.slabs || []).some(s => (s.top || s.farea) && !s.well);
       const wallTopY = wallTopSlabFlush ? H - .004 : H;            // 楼板挖空时通高墙顶比板面低 4mm，避免共面 z-fighting 与阴影斜纹
+      const cutCap = opt.cut < H ? opt.cut : wallTopY;             // 剖切墙模式：普通墙 / 自定义高墙 / 弧形墙统一封顶到剖切高度
       window.clearDoorHover?.();                                   // 门被重建后悬停高亮引用已失效，立即清除
       hiClear();                                                   // 对象列表悬停框同样随场景重建清掉，updateHi 下一帧按 ui.objHover 重画
       selHelpers.forEach(h => { scene.remove(h); h.geometry.dispose(); }); selHelpers = []; selKey = null; selMeshes = [];
@@ -30577,8 +30668,8 @@
       [...DOORS.map((d, i) => ['d' + i]), ...SLIDES.map((s, i) => ['s' + i])].filter(([id]) => !bopenRemoved(id) && !bopenOnDeadWall(id)).forEach(([id]) => { const r = bopenRect(id); const [x0, y0, x1, y1] = r; const s = box(M(x1 - x0), .012, M(y1 - y0), mat('#d8d0c0', { roughness: .3 }), wx((x0 + x1) / 2), 0, wz((y0 + y1) / 2)); s.castShadow = false; archFloor.add(s); });
       const wallTop = (id, def) => {                           // 墙高（米）：单独设过就按设定值画，只有「剖切墙」模式才切到剖切高度
         const v = +((state.wallH || {})[id]);
-        if (!(Number.isFinite(v) && v > 0)) return def;
-        return Math.min(opt.cut < H ? opt.cut : wallTopY, v / 1000);
+        if (!(Number.isFinite(v) && v > 0)) return Math.min(def, cutCap);
+        return Math.min(cutCap, v / 1000);
       };
       const lbCornerAt = (ref, end) => {                       // 该墙这一端是不是 转角飘窗 / 转角窗的转角端
         const ends = wallEnds(ref), WL = ends ? Math.hypot(ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]) : 0;
@@ -30671,7 +30762,7 @@
         pickWallId = id; pickWallKind = 'arcwall';
         if (state.deletedWalls.includes(id) || state.demolished.includes(id)) return;
         const pts = arcSamples(w.a, w.b, +w.bulge || 0, 24), th = Math.max(60, +w.t || 240);
-        const ht = Math.min(wallTopY, Math.max(.6, (+w.h || currentFloorH()) / 1000));
+        const ht = Math.min(cutCap, Math.max(.6, (+w.h || currentFloorH()) / 1000));
         for (let i = 0; i < pts.length - 1; i++) {
           const A = pts[i], B = pts[i + 1], segL = Math.hypot(B[0] - A[0], B[1] - A[1]);
           const cuts = pillarSegCuts(A, B, th);             // 柱 / 构造柱接触处同样挖空弧形墙
@@ -39533,6 +39624,17 @@
       return false;
     }
     const liftCarrying = () => [...liftRides.values()].some(r => r.carry && opt.mode === 'walk');
+    function clampLiftRide() {                                // 乘梯运行中把玩家水平位置限制在轿厢内壁内：跨层时楼层碰撞会按高度过滤放行，需靠轿厢边界防穿墙走出
+      if (opt.mode !== 'walk') return;
+      const r = [...liftRides.values()].find(x => x.carry); if (!r) return;
+      const l = (state.lifts || []).find(x => x.id === r.id); if (!l) return;
+      const th = -(l.dir || 0) * Math.PI / 180, ct = Math.cos(th), st = Math.sin(th);
+      const p = camera.position, dx = p.x - wx(l.x), dz = p.z - wz(l.y);
+      const lx = dx * ct - dz * st, ly = dx * st + dz * ct;
+      const mx = Math.max(.1, Math.max(.8, l.w ?? 2000) / 1000 / 2 - .32), mz = Math.max(.1, Math.max(.8, l.d ?? 2000) / 1000 / 2 - .32);
+      const nx = Math.max(-mx, Math.min(mx, lx)), ny = Math.max(-mz, Math.min(mz, ly));
+      if (nx !== lx || ny !== ly) { p.x = wx(l.x) + nx * ct + ny * st; p.z = wz(l.y) - nx * st + ny * ct; }
+    }
     function liftRideStep(now) {                                  // 逐帧驱动电梯：关门 → 平滑升降 → 到站重建并开门；玩家在轿厢内时随轿厢升降
       if (!liftRides.size) return;
       for (const [id, r] of [...liftRides]) {
@@ -39908,7 +40010,8 @@
       if (anim) { const t = clamp01((now - anim.t0) / anim.dur); anim.fn(t); if (t >= 1) { const r = anim.res; anim = null; r(); } }
       else if (fly) { const t = clamp01((now - fly.t0) / fly.dur); camTween(fly.A, fly.B, ease(t)); if (t >= 1) fly = null; }
       else if (opt.mode === 'orbit') orbit.update();
-      else if (!liftCarrying()) { if (driveCar) stepDrive(dt); else stepWalk(dt); }   // 驾驶中由 stepDrive 接管（车动相机随），否则正常漫游
+      else if (opt.mode !== 'orbit') { if (driveCar) stepDrive(dt); else stepWalk(dt); }   // 驾驶中由 stepDrive 接管；乘梯升降由 liftRideStep 同步，轿厢内仍可正常走动
+      clampLiftRide();
       { const d = camDirH(); window.renderNorth3D?.(d.x, d.z); } // 3D 指南针随相机水平朝向更新
       doors.forEach(d => {                                   // 自动感应门：玩家 / 动物靠近自动滑开、离开关上（漫游态检测玩家，两种模式均检测漫步中的动物）
         if (!d.auto) return;
