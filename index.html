@@ -9947,6 +9947,17 @@
       const along = sH + d * ca + shift, perp = d * sa;
       return { x: ax + along * ux - perp * uy, y: ay + along * uy + perp * ux, rot };
     }
+    function setChevMoved(e, moved) {                              // 单座拒马推开 / 归位：绕本体左端向内侧（左侧）摆 90° 直角贴边停放，中心平移与朝向直接写回方案，2D / 3D / 碰撞 / 选框全一致
+      if (!e || !CHEV_INTERACTIVE.has(e.type) || e.moved === !!moved) return;
+      if (e.type === 'facCheval') {
+        const W = Math.max(150, +e.w || 2400), deg = ((+e.rot || 0) % 360 + 360) % 360;
+        const a = (moved ? deg : deg + 90) * Math.PI / 180, sgn = moved ? 1 : -1;
+        const dx = -W / 2 * Math.cos(a) + W / 2 * Math.sin(a), dy = -W / 2 * Math.sin(a) - W / 2 * Math.cos(a);
+        e.x += sgn * dx; e.y += sgn * dy;
+        e.rot = (deg + (moved ? -90 : 90) + 360) % 360;
+      }
+      e.moved = !!moved;
+    }
     const CAR_STYLE = {                                            // 新增车辆的 2D / 3D 造型分支：一处登记，两种视图共用
       carVan: { shape: 'van', axles: 2, wr: .34, accent: '#e9ecee' },
       carPickup: { shape: 'pickup', axles: 2, wr: .36, accent: '#3f474e' },
@@ -11090,12 +11101,13 @@
               const pm = /^port([0-2])$/.exec(k);                                                  // 回收站三口：勾选框写回 e.ports[i]（分类垃圾桶 binOpen 见下）
               if (e.type === 'facFuelPump' && k === 'busy' && el.checked) window.resetPumpMeter?.(e.id);   // 面板开启加油同样重置表
               if (pm) { const ports = (Array.isArray(e.ports) ? e.ports : [e.on === true, e.on === true, e.on === true]).slice(); ports[+pm[1]] = el.checked; e.ports = ports; }
+              else if (k === 'moved' && CHEV_INTERACTIVE.has(e.type)) setChevMoved(e, el.checked);
               else { e[k] = el.checked; if (e.type === 'sanSortBin' && k === 'on') e.binOpen = [el.checked, el.checked, el.checked, el.checked]; if (e.type === 'sanRecycleStation' && k === 'on') e.ports = [el.checked, el.checked, el.checked]; }
               if (CHEV_INTERACTIVE.has(e.type) && k === 'linkGate' && el.checked) {     // 封控设施勾选道闸联动：立即按最近道闸状态对齐推开 / 归位
                 const cx = e.type === 'facChevalRow' ? (e.a[0] + e.b[0]) / 2 : e.x, cy = e.type === 'facChevalRow' ? (e.a[1] + e.b[1]) / 2 : e.y;
                 const gate = (state.extras || []).filter(x => x.type === 'facBarrierGate')
                   .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
-                if (gate) e.moved = gate.open === true;
+                if (gate) setChevMoved(e, gate.open === true);
               }
             }
           }); window.applyParkVisual?.(id); window.applyCarVisual?.(id);
@@ -11266,8 +11278,8 @@
       }
       if (e.type === 'facCheval') {                           // 拒马：黄黑 / 红白警示钢管架俯视（上下横管 + 三角斜撑 + 脚轮）
         const yel = e.style === 'red' ? '#f2f2ef' : '#e8b44a', blk = e.style === 'red' ? '#cf3126' : '#26292e';
-        const topD = D * .48, tw = Math.min(64, D * .1), pushed = !!e.moved && !e.lock;
-        const a2 = a + (pushed ? CHEV_TURN : 0), c2 = Math.cos(a2), s2 = Math.sin(a2);
+        const topD = D * .48, tw = Math.min(64, D * .1);
+        const c2 = Math.cos(a), s2 = Math.sin(a);   // 推开后的转向与靠边位移已写回 e.rot / e.x / e.y
         const P2 = (lx, ly) => `${(e.x + lx * c2 - ly * s2).toFixed(1)},${(e.y + lx * s2 + ly * c2).toFixed(1)}`;
         const ln = (x1, y1, x2, y2, stroke, sw) => {
           const p1 = P2(x1, y1).split(','), p2 = P2(x2, y2).split(',');
@@ -14403,12 +14415,12 @@
           [['exLock', 'lock'], ['exLinkGate', 'linkGate'], ['exMoved', 'moved']].forEach(([bid, k]) => {
             const el = $('#' + bid); if (el) el.onchange = () => mutate(() => {
               const e = (state.extras || []).find(x => x.id === id); if (!e) return;
-              e[k] = el.checked;
+              if (k === 'moved') setChevMoved(e, el.checked); else e[k] = el.checked;
               if (k === 'linkGate' && el.checked) {
                 const cx = (e.a[0] + e.b[0]) / 2, cy = (e.a[1] + e.b[1]) / 2;
                 const gate = (state.extras || []).filter(x => x.type === 'facBarrierGate')
                   .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
-                if (gate) e.moved = gate.open === true;
+                if (gate) setChevMoved(e, gate.open === true);
               }
             });
           });
@@ -28039,7 +28051,7 @@
       const g = gateArms.find(a => String(a.id) === String(id)); if (g) g.open = e.open;
       let linked = 0;
       (state.extras || []).forEach(c => {                          // 联动拒马：道闸抬起自动推开、落下自动归位（含碰撞同步）
-        if (CHEV_INTERACTIVE.has(c.type) && c.linkGate && !c.lock) { c.moved = e.open === true; linked++; applyParkVisual(c.id); }
+        if (CHEV_INTERACTIVE.has(c.type) && c.linkGate && !c.lock) { setChevMoved(c, e.open === true); linked++; applyParkVisual(c.id); }
       });
       markDirty();
       if (typeof renderExtras2 === 'function') renderExtras2();
@@ -28777,22 +28789,25 @@
         if (e.linkGate && !e.lock) {
           const gate = (state.extras || []).filter(x => x.type === 'facBarrierGate')
             .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0];
-          if (gate) e.moved = gate.open === true;
+          if (gate) setChevMoved(e, gate.open === true);
         }
         const match = v => v != null && (String(v) === idS || (isRow && String(v).startsWith(idS + '_')));
-        const turn = e.moved && !e.lock ? (isRow ? CHEV_ROW_TURN : CHEV_TURN) : 0, baseDef = ((+e.rot || 0) % 360) * Math.PI / 180;
+        const turn = isRow && e.moved && !e.lock ? CHEV_ROW_TURN : 0, baseDef = ((+e.rot || 0) % 360) * Math.PI / 180;
         archUp.children.forEach(o => {
           if (!match(o.userData.chevalId)) return;
           const pose = o.userData.chevPose;
           if (pose) {                                              // 拒马排：两两对开，按每座当前姿态同步位置与朝向
             const q = chevRowCellPose(pose.ax, pose.ay, pose.ux, pose.uy, pose.L, pose.n, pose.gap, pose.cw, pose.i, turn, pose.dep);
             o.position.set(q.x, 0, q.y); o.rotation.y = -((o.userData.chevalBaseAng ?? baseDef) + q.rot);
-          } else o.rotation.y = -((o.userData.chevalBaseAng ?? baseDef) + turn);
+          } else {                                                 // 单座拒马：推开位置 / 朝向已写回方案，实时同步模型
+            o.position.set(wx(e.x), 0, wz(e.y)); o.rotation.y = -baseDef; o.userData.chevalBaseAng = baseDef;
+          }
         });
         colliders.forEach(c => {
           if (!match(c.chevalId) || !c.obb) return;
           const pose = c.obb.chevPose;
-          let a = (c.obb.baseAng ?? baseDef) + turn, cx = c.obb.x, cz = c.obb.z;
+          let a = pose ? (c.obb.baseAng ?? baseDef) + turn : baseDef, cx = c.obb.x, cz = c.obb.z;
+          if (!pose) { cx = wx(e.x); cz = wz(e.y); c.obb.x = cx; c.obb.z = cz; c.obb.baseAng = baseDef; }
           if (pose) {
             const q = chevRowCellPose(pose.ax, pose.ay, pose.ux, pose.uy, pose.L, pose.n, pose.gap, pose.cw, pose.i, turn, pose.dep);
             cx = q.x; cz = q.y; a = (c.obb.baseAng ?? baseDef) + q.rot; c.obb.x = cx; c.obb.z = cz;
@@ -28878,7 +28893,7 @@
       else if (p.kind === 'gate') e.open = e.open !== true;
       else if (p.kind === 'cheval') {
         if (e.lock === true) { toast(tr(`${extraName(e)}已锁止 · 无法推开`, `${extraName(e)} locked · cannot move`)); return; }
-        e.moved = e.moved !== true;
+        setChevMoved(e, e.moved !== true);
       }
       else if (p.kind === 'sensor') e.occ = e.occ !== true;
       else if (p.kind === 'charger') e.busy = e.busy !== true;
@@ -30918,8 +30933,8 @@
           const yellow = mat(red ? '#f2f2ef' : '#f2b400', { roughness: .38, metalness: .25 });
           const black = mat(red ? '#cf3126' : '#26292e', { roughness: .45, metalness: .3 });
           const wheelM = mat('#2b3036', { roughness: .75 }), hubM = mat('#b9bec3', { metalness: .6, roughness: .35 });
-          const turn = e.moved && !e.lock ? CHEV_TURN : 0, ca2 = Math.cos(ang + turn), sa2 = Math.sin(ang + turn);
-          grp.rotation.y = -(ang + turn); grp.userData.chevalId = e.id; grp.userData.chevalBaseAng = ang;
+          const ca2 = Math.cos(ang), sa2 = Math.sin(ang);   // 推开后的转向与靠边位移已写回 e.rot / e.x / e.y
+          grp.rotation.y = -ang; grp.userData.chevalId = e.id; grp.userData.chevalBaseAng = ang;
           const r = .032, topD = D * .48, botY = .10, topY = Math.max(botY + .35, h - .05);
           const tube = (a, b, rad = r, stripe = true) => {         // 分段圆管：主色 / 警示色 1:1 沿管长交替
             const v = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = v.length();
@@ -30960,7 +30975,7 @@
           }));
           const ww = (W * Math.abs(ca2) + D * Math.abs(sa2)) / 2, dd = (W * Math.abs(sa2) + D * Math.abs(ca2)) / 2;
           const c = [px - ww, pz - dd, px + ww, pz + dd, z0, z0 + Math.min(h, 1.4)];   // 推开后按新朝向重算碰撞
-          c.obb = { x: px, z: pz, hl: W / 2, hw: D / 2, a: ang + turn, baseAng: ang }; c.chevalId = e.id; colliders.push(c);
+          c.obb = { x: px, z: pz, hl: W / 2, hw: D / 2, a: ang, baseAng: ang }; c.chevalId = e.id; colliders.push(c);
           grp.traverse(o => { if (o.isMesh) o.userData.park = { kind: 'cheval', id: e.id }; });   // 点击推开 / 漫游按 E
           return;
         }
