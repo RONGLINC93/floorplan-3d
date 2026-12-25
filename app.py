@@ -72,8 +72,18 @@ UPDATE_RETRY = 3600                  # 网络失败时 1 小时后重试
 _UPDATE_LOCK = threading.Lock()
 _UPDATE_WAKE = threading.Event()      # 设置里开关「自动检查更新」时立即唤醒检查线程，不必等满 24 小时
 _UPDATE_STATE = {"checkedAt": 0, "latest": "", "available": False, "assets": {}, "error": ""}
+# 应用内更新任务的实时进度：下载百分比与安装（解包 + 覆盖）百分比分开记录，供前端轮询显示
+_UPDATE_JOB = {"active": False, "phase": "idle", "ok": False, "error": "", "version": "",
+               "dlDone": 0, "dlTotal": 0, "dlPct": 0, "instPct": 0, "fileDone": 0, "fileTotal": 0}
 FNOS_APPDEST = os.environ.get("TRIM_APPDEST", "")     # fnOS 应用运行目录（程序文件）；仅原生应用环境存在
 FNOS_PKGVAR = os.environ.get("TRIM_PKGVAR", "")       # fnOS 应用持久化数据目录（方案 / 临时更新包）
+
+
+def _job(**kw):
+    """更新任务进度读写：下载与安装两阶段分别更新，前端通过 /api/update/progress 轮询。"""
+    with _UPDATE_LOCK:
+        _UPDATE_JOB.update(kw)
+        return dict(_UPDATE_JOB)
 
 
 def app_version() -> str:
@@ -165,8 +175,9 @@ def _safe_rel(name: str):
     return name
 
 
-def _extract_update(fp: Path, staging: Path) -> Path:
-    """把 FPK / Windows zip / macOS·Linux tar.gz 安全解包到 staging，返回程序文件根。"""
+def _extract_update(fp: Path, staging: Path, progress=None) -> Path:
+    """把 FPK / Windows zip / macOS·Linux tar.gz 安全解包到 staging，返回程序文件根。
+    progress(done, total) 用于逐文件回报解包进度。"""
     if fp.suffix == ".fpk":
         with tarfile.open(fp, "r:gz") as outer:
             names = outer.getnames()
@@ -180,7 +191,10 @@ def _extract_update(fp: Path, staging: Path) -> Path:
         if m and hashlib.md5(raw_app).hexdigest().lower() != m.group(1).lower():
             raise ValueError("安装包校验失败（checksum 不匹配）")
         with tarfile.open(fileobj=io.BytesIO(raw_app), mode="r:gz") as inner:
-            for info in inner.getmembers():
+            members = inner.getmembers()
+            total = sum(1 for i in members if i.isfile())
+            done = 0
+            for info in members:
                 rel = _safe_rel(info.name)
                 if not rel or info.issym() or info.islnk():
                     raise ValueError("安装包包含不安全路径")
@@ -191,10 +205,16 @@ def _extract_update(fp: Path, staging: Path) -> Path:
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     with inner.extractfile(info) as src, open(dst, "wb") as out:
                         shutil.copyfileobj(src, out)
+                    done += 1
+                    if progress:
+                        progress(done, total)
         return staging if (staging / "app.py").exists() else (staging / "app" if (staging / "app" / "app.py").exists() else staging)
     if fp.suffix == ".zip":
         with zipfile.ZipFile(fp) as z:
-            for name in z.namelist():
+            names = z.namelist()
+            total = sum(1 for n in names if not n.endswith("/"))
+            done = 0
+            for name in names:
                 rel = _safe_rel(name)
                 if not rel:
                     raise ValueError("安装包包含不安全路径")
@@ -205,9 +225,15 @@ def _extract_update(fp: Path, staging: Path) -> Path:
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     with z.open(name) as src, open(dst, "wb") as out:
                         shutil.copyfileobj(src, out)
+                    done += 1
+                    if progress:
+                        progress(done, total)
     else:
         with tarfile.open(fp, "r:gz") as z:
-            for info in z.getmembers():
+            members = z.getmembers()
+            total = sum(1 for i in members if i.isfile())
+            done = 0
+            for info in members:
                 rel = _safe_rel(info.name)
                 if not rel or info.issym() or info.islnk():
                     raise ValueError("安装包包含不安全路径")
@@ -218,6 +244,9 @@ def _extract_update(fp: Path, staging: Path) -> Path:
                     dst.parent.mkdir(parents=True, exist_ok=True)
                     with z.extractfile(info) as src, open(dst, "wb") as out:
                         shutil.copyfileobj(src, out)
+                    done += 1
+                    if progress:
+                        progress(done, total)
     if (staging / "app.py").exists():
         return staging
     subs = [p for p in staging.iterdir() if p.is_dir() and (p / "app.py").exists()]
@@ -248,67 +277,119 @@ def _restart_service():
     threading.Thread(target=run, daemon=True).start()
 
 
-def _install_update(target: str) -> dict:
-    """下载当前平台安装包 → 校验版本 → 解包覆盖程序文件 → 自重启；不动方案数据与用户设置。"""
-    plat = current_platform()
-    allowed = {"x86", "arm"} if plat == "fnos" else {plat}
-    if target not in allowed:
-        return {"ok": False, "code": "bad_target", "detail": "安装包与当前平台不匹配"}
-    if not _direct_update_ready():
-        return {"ok": False, "code": "not_writable", "detail": "程序目录不可写，请下载安装包手动更新"}
+def _update_asset(target: str):
+    """取当前平台安装包地址；缓存没有时立即刷新一次 Release 信息。"""
     with _UPDATE_LOCK:
         asset = (_UPDATE_STATE.get("assets") or {}).get(target)
     if not asset or not str(asset.get("url", "")).startswith(UPDATE_DL_PREFIX):
         _update_check_once()
         with _UPDATE_LOCK:
             asset = (_UPDATE_STATE.get("assets") or {}).get(target)
-    if not asset or not str(asset.get("url", "")).startswith(UPDATE_DL_PREFIX):
-        return {"ok": False, "code": "no_asset", "detail": "暂无当前平台的可下载安装包"}
+    return asset if asset and str(asset.get("url", "")).startswith(UPDATE_DL_PREFIX) else None
 
-    base = Path(FNOS_PKGVAR) if FNOS_PKGVAR and Path(FNOS_PKGVAR).is_dir() else Path(tempfile.gettempdir())
-    work = base / "_update"
-    work.mkdir(parents=True, exist_ok=True)
-    ext = Path(asset["name"]).suffix if target in ("x86", "arm") else (".zip" if target == "windows" else ".tar.gz")
-    fp, tmp = work / ("update-" + target + ext), work / ("update-" + target + ext + ".tmp")
-    req = urllib.request.Request(asset["url"], headers={"User-Agent": "floorplan3d-updater/" + app_version()})
-    with urllib.request.urlopen(req, timeout=180) as resp, open(tmp, "wb") as out:
-        while True:
-            chunk = resp.read(65536)
-            if not chunk:
-                break
-            out.write(chunk)
-            if out.tell() > 200 * 1024 * 1024:
-                raise ValueError("安装包超过 200MB")
-    tmp.replace(fp)
 
-    staging = work / ("staging-" + target)
-    if staging.exists():
-        shutil.rmtree(staging)
-    staging.mkdir(parents=True)
-    root = _extract_update(fp, staging)
-    www = root if (root / "index.html").exists() else root / "www"
-    m = None
+def _install_update(target: str, asset: dict = None) -> dict:
+    """后台下载当前平台安装包 → 校验版本 → 解包覆盖程序文件 → 自重启；实时回报下载 / 安装进度。"""
     try:
-        m = re.search(r"const APP_VER\s*=\s*'([^']+)'", (www / "index.html").read_text(encoding="utf-8"))
-    except OSError:
-        pass
-    new_ver = m.group(1).strip().lstrip("vV") if m else ""
-    if not new_ver or _ver_tuple(new_ver) <= _ver_tuple(app_version()):
-        return {"ok": False, "code": "not_newer", "detail": "安装包版本不高于当前版本"}
+        if asset is None:
+            plat = current_platform()
+            allowed = {"x86", "arm"} if plat == "fnos" else {plat}
+            if target not in allowed:
+                raise ValueError("安装包与当前平台不匹配")
+            if not _direct_update_ready():
+                raise ValueError("程序目录不可写，请下载安装包手动更新")
+            asset = _update_asset(target)
+            if not asset:
+                raise ValueError("暂无当前平台的可下载安装包")
 
-    appdest = _update_root()
-    skip = {"plans", "_settings.json", "_clients"}
-    for src in root.rglob("*"):
-        rel = src.relative_to(root)
-        if not src.is_file() or rel.parts[0] in skip:
-            continue
-        dst = appdest / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        dst_tmp = dst.with_name(dst.name + ".update.tmp")
-        shutil.copyfile(src, dst_tmp)
-        dst_tmp.replace(dst)
-    _restart_service()
-    return {"ok": True, "version": new_ver, "restarting": True}
+        base = Path(FNOS_PKGVAR) if FNOS_PKGVAR and Path(FNOS_PKGVAR).is_dir() else Path(tempfile.gettempdir())
+        work = base / "_update"
+        work.mkdir(parents=True, exist_ok=True)
+        ext = Path(asset["name"]).suffix if target in ("x86", "arm") else (".zip" if target == "windows" else ".tar.gz")
+        fp, tmp = work / ("update-" + target + ext), work / ("update-" + target + ext + ".tmp")
+        req = urllib.request.Request(asset["url"], headers={"User-Agent": "floorplan3d-updater/" + app_version()})
+        total = done = 0
+        with urllib.request.urlopen(req, timeout=180) as resp, open(tmp, "wb") as out:
+            try:
+                total = max(0, int(resp.headers.get("Content-Length") or 0))
+            except ValueError:
+                total = 0
+            _job(phase="download", dlDone=0, dlTotal=total, dlPct=0 if total else -1, instPct=0)
+            while True:
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                out.write(chunk)
+                done = out.tell()
+                if done > 200 * 1024 * 1024:
+                    raise ValueError("安装包超过 200MB")
+                _job(dlDone=done, dlTotal=total,
+                     dlPct=min(100, int(done * 100 / total)) if total else -1)
+        if total and done < total:
+            raise ValueError("安装包下载不完整")
+        tmp.replace(fp)
+        _job(dlPct=100, dlDone=done, dlTotal=total or done, phase="extract", instPct=0)
+
+        staging = work / ("staging-" + target)
+        if staging.exists():
+            shutil.rmtree(staging)
+        staging.mkdir(parents=True)
+
+        def on_extract(d, t):
+            _job(phase="extract", fileDone=d, fileTotal=t, instPct=min(40, int(40 * d / max(t, 1))))
+
+        root = _extract_update(fp, staging, on_extract)
+        www = root if (root / "index.html").exists() else root / "www"
+        m = None
+        try:
+            m = re.search(r"const APP_VER\s*=\s*'([^']+)'", (www / "index.html").read_text(encoding="utf-8"))
+        except OSError:
+            pass
+        new_ver = m.group(1).strip().lstrip("vV") if m else ""
+        if not new_ver or _ver_tuple(new_ver) <= _ver_tuple(app_version()):
+            raise ValueError("安装包版本不高于当前版本")
+
+        appdest = _update_root()
+        skip = {"plans", "_settings.json", "_clients"}
+        files = [src for src in root.rglob("*")
+                 if src.is_file() and src.relative_to(root).parts[0] not in skip]
+        n = len(files)
+        for i, src in enumerate(files, 1):
+            rel = src.relative_to(root)
+            dst = appdest / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst_tmp = dst.with_name(dst.name + ".update.tmp")
+            shutil.copyfile(src, dst_tmp)
+            dst_tmp.replace(dst)
+            _job(phase="install", fileDone=i, fileTotal=n, instPct=40 + int(60 * i / max(n, 1)))
+        _job(phase="done", ok=True, version=new_ver, instPct=100, active=False)
+        _restart_service()
+        return {"ok": True, "version": new_ver, "restarting": True}
+    except Exception as e:
+        detail = str(e)[:200]
+        _job(active=False, phase="error", ok=False, error=detail)
+        return {"ok": False, "code": "error", "detail": detail}
+
+
+def _start_update(target: str) -> dict:
+    """同步校验平台与安装包后启动后台更新线程，避免请求阻塞使前端无法轮询进度。"""
+    plat = current_platform()
+    allowed = {"x86", "arm"} if plat == "fnos" else {plat}
+    if target not in allowed:
+        return {"ok": False, "code": "bad_target", "detail": "安装包与当前平台不匹配"}
+    if not _direct_update_ready():
+        return {"ok": False, "code": "not_writable", "detail": "程序目录不可写，请下载安装包手动更新"}
+    asset = _update_asset(target)
+    if not asset:
+        return {"ok": False, "code": "no_asset", "detail": "暂无当前平台的可下载安装包"}
+    with _UPDATE_LOCK:
+        if _UPDATE_JOB.get("active"):
+            return {"ok": False, "code": "busy", "detail": "已有更新正在安装"}
+        _UPDATE_JOB.update({"active": True, "phase": "download", "ok": False, "error": "", "version": "",
+                            "dlDone": 0, "dlTotal": 0, "dlPct": 0, "instPct": 0,
+                            "fileDone": 0, "fileTotal": 0})
+    threading.Thread(target=_install_update, args=(target, asset), daemon=True).start()
+    return {"ok": True, "started": True}
 
 
 def auto_update_enabled() -> bool:
@@ -400,6 +481,11 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if self._static(path):
             return
+        if path == "/api/update/progress":
+            # 前端轮询应用内更新的下载 / 安装实时进度
+            with _UPDATE_LOCK:
+                self._reply(200, dict(_UPDATE_JOB))
+            return
         if path == "/api/info":
             # 供前端自动匹配 fnOS 安装包架构（x86 / ARM）并读取每日定时检查的更新结果
             machine = platform.machine().lower()
@@ -485,7 +571,7 @@ class Handler(BaseHTTPRequestHandler):
             data = {}
         target = (data.get("target") or data.get("arch") or current_platform()) if isinstance(data, dict) else current_platform()
         try:
-            res = _install_update(str(target))
+            res = _start_update(str(target))
             self._reply(200 if res.get("ok") else 400, res)
         except Exception as e:
             self._reply(500, {"ok": False, "code": "error", "detail": str(e)[:200]})

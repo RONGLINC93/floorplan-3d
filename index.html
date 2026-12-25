@@ -2553,6 +2553,56 @@
       text-decoration: underline
     }
 
+    /* 设置「更新」：下载进度 / 安装进度双进度条 */
+    .upd-prog {
+      margin: 8px 0 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+      display: grid;
+      gap: 8px
+    }
+
+    .upd-prog-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 148px;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px
+    }
+
+    .upd-prog-row>span {
+      color: var(--muted)
+    }
+
+    .upd-prog-row>b {
+      font-weight: 600;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink)
+    }
+
+    .upd-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--line);
+      overflow: hidden
+    }
+
+    .upd-bar>i {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: 99px;
+      background: var(--accent);
+      transition: width .2s linear
+    }
+
+    .upd-prog[hidden], .upd-prog-row[hidden] {
+      display: none
+    }
+
     /* 设置「更新」排版：说明文字与行标签 / 卡片内容左边缘齐平，行距与分组统一 */
     .set-pane[data-settab="update"] .set-hint {
       margin: 8px 0 8px;
@@ -23254,6 +23304,8 @@
       ['setUpdCheckBtn', '检查更新', 'Check for updates'],
       ['setUpdDoLbl', '下载 FPK 安装包', 'Download FPK package'],
       ['setUpdDoBtn', '更新', 'Update'],
+      ['setUpdDlLbl', '下载进度', 'Download'],
+      ['setUpdInstLbl', '安装进度', 'Install'],
       ['setUpdHint', '服务端每日自动检查 GitHub Releases 最新稳定版，发现新版本会在底部状态栏版本号旁提示；也可点「检查更新」立即查询。点「更新」会自动下载当前平台（fnOS / Windows / macOS / Linux）的安装包、解包覆盖程序文件并重启完成升级；若程序目录不可写，则改为下载安装包手动更新。已有方案数据保存在独立目录，不受影响。', 'The server checks the latest stable GitHub Release daily and shows a hint next to the version number in the status bar; you can also click “Check for updates” anytime. “Update” downloads the package for your platform (fnOS / Windows / macOS / Linux), unpacks it over the app files and restarts automatically; if the app directory is not writable, it falls back to downloading the package for manual update. Existing plans are kept.'],
       ['setUpdNote', '更新来源：https://github.com/RONGLINC93/floorplan-3d/releases', 'Update source: https://github.com/RONGLINC93/floorplan-3d/releases']
     ];
@@ -23267,6 +23319,7 @@
     const updAsset = () => updInfo?.assets?.[updTarget()];
     let updInfo = null;                                          // { version, tag, htmlUrl, assets: { x86, arm } }
     let updBusy = false;
+    let updInstalling = false;
     let canDirectUpdate = false;                                 // fnOS 原生应用且程序目录可写时，服务端可下载解包覆盖并自重启
     let updMsg = { zh: '尚未检查更新；点「检查更新」获取最新版本。', en: 'Not checked yet — click “Check for updates” to see the latest release.', link: true };
     function updVer(s) { return String(s || '').replace(/^v/i, '').split(/[.-]/).map(x => parseInt(x, 10) || 0); }
@@ -23315,11 +23368,13 @@
       q('#setUpdPlatVal').textContent = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }[updPlatform] || updPlatform;
       q('#setUpdArch').value = updArch;
       const chk = q('#setUpdCheckBtn');
-      chk.disabled = updBusy;
+      chk.disabled = updBusy || updInstalling;
       chk.textContent = updBusy ? tr('检查中…', 'Checking…') : tr('检查更新', 'Check for updates');
       q('#setUpdDoRow').hidden = !(hasNew && asset);
       if (hasNew) q('#setUpdDoLbl').textContent = tr('发现新版本 v' + updInfo.version, 'New version v' + updInfo.version + ' available');
-      q('#setUpdDoBtn').textContent = tr('更新', 'Update');
+      const doBtn = q('#setUpdDoBtn');
+      doBtn.disabled = updBusy || updInstalling;
+      doBtn.textContent = updInstalling ? tr('更新中…', 'Updating…') : tr('更新', 'Update');
       const st = q('#setUpdStatus');
       st.textContent = tr(updMsg.zh, updMsg.en);
       if (updMsg.link) {
@@ -23330,7 +23385,7 @@
       }
     }
     async function checkUpdate() {
-      if (updBusy) return;
+      if (updBusy || updInstalling) return;
       updBusy = true;
       setUpdMsg('正在检查 GitHub Releases…', 'Checking GitHub Releases…');
       try {
@@ -23353,42 +23408,119 @@
         setUpdMsg('检查更新失败：请确认网络可访问 GitHub 后重试，或打开发布页手动下载', 'Update check failed — check access to GitHub and retry, or open the releases page', true);
       } finally { updBusy = false; renderUpdUI(); }
     }
-    async function installUpdate() {
+    let updPoll = null;
+    function updShowProgress(on, phase) {
+      const el = $('#setUpdProg'); if (el) el.hidden = !on;
+      const dlRow = $('#setUpdDlRow'), inRow = $('#setUpdInstRow');
+      if (dlRow) dlRow.hidden = phase !== 'download';
+      if (inRow) inRow.hidden = !(phase === 'extract' || phase === 'install');
+      if (!on) {
+        const d = $('#setUpdDlBar'), i = $('#setUpdInstBar');
+        if (d) d.style.width = '0%'; if (i) i.style.width = '0%';
+      }
+    }
+    function updFmtSize(n) {
+      return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB'
+        : n >= 1024 ? (n / 1024).toFixed(0) + ' KB' : (n || 0) + ' B';
+    }
+    function updRenderProgress(j) {
+      const el = $('#setUpdProg'); if (!el) return;
+      const downloading = j.phase === 'download';
+      const installing = j.phase === 'extract' || j.phase === 'install';
+      if (!downloading && !installing) { updShowProgress(false); return; }
+      updShowProgress(true, j.phase);
+      if (downloading) {
+        const dl = Number(j.dlPct || 0);
+        el.querySelector('#setUpdDlBar').style.width = Math.max(0, Math.min(100, dl)) + '%';
+        const dlTxt = dl < 0 ? tr('下载中', 'Downloading') : dl + '%';
+        el.querySelector('#setUpdDlVal').textContent = dlTxt + (j.dlTotal > 0 ? ` · ${updFmtSize(j.dlDone)} / ${updFmtSize(j.dlTotal)}` : '');
+      } else {
+        const inst = Math.max(0, Math.min(100, Number(j.instPct || 0)));
+        const stage = j.phase === 'extract' ? tr('解包', 'Extract') : tr('覆盖', 'Copy');
+        const files = j.fileTotal > 0 ? ` · ${j.fileDone}/${j.fileTotal}` : '';
+        el.querySelector('#setUpdInstBar').style.width = inst + '%';
+        el.querySelector('#setUpdInstVal').textContent = inst + '% ' + stage + files;
+      }
+    }
+    function updDownloadPackage() {
       const asset = updAsset();
       if (!asset?.browser_download_url) return;
-      if (canDirectUpdate) {
-        updBusy = true; renderUpdUI();
-        setUpdMsg('正在下载并安装更新，完成后应用会自动重启…', 'Downloading and installing the update — the app will restart automatically…');
-        try {
-          const r = await fetch('/api/update/install', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ target: updTarget(), arch: updArch })
-          });
-          const d = await r.json().catch(() => ({}));
-          if (r.ok && d.ok) {
-            setUpdMsg(`已安装 v${d.version}，应用正在重启，请稍后刷新页面`, `Installed v${d.version} — restarting, please refresh shortly`, true);
-            toast(tr('更新已安装，正在重启', 'Update installed — restarting'));
-            setTimeout(() => location.reload(), 4000);
-            return;
-          }
-          const tip = updPlatform === 'fnos'
-            ? tr('直接更新未成功（', 'In-app update failed (') + (d.detail || tr('请重试', 'please retry')) + tr('），已改为下载安装包；完成后在 fnOS 应用中心 → 手动安装', ') — downloading the FPK to install manually in fnOS App Center')
-            : tr('直接更新未成功（', 'In-app update failed (') + (d.detail || tr('请重试', 'please retry')) + tr('），已改为下载安装包，解压覆盖程序目录后重新运行即可升级', ') — downloading the package to extract over the app folder');
-          setUpdMsg(tip, tip);
-          toast(tr('直接更新不可用，已改为下载安装包', 'In-app update unavailable — downloading package'));
-        } catch (e) {
-          const tip = updPlatform === 'fnos'
-            ? tr('直接更新失败，已改为下载安装包；完成后在 fnOS 应用中心 → 手动安装', 'In-app update failed — downloading the FPK for manual install in fnOS App Center')
-            : tr('直接更新失败，已改为下载安装包，解压覆盖程序目录后重新运行即可升级', 'In-app update failed — downloading the package to extract over the app folder');
-          setUpdMsg(tip, tip);
-        } finally { updBusy = false; renderUpdUI(); }
-      }
       const a = document.createElement('a');
       a.href = asset.browser_download_url; a.download = asset.name; a.rel = 'noopener';
       document.body.appendChild(a); a.click(); a.remove();
       if (updPlatform === 'fnos') setUpdMsg('已开始下载安装包，完成后在 fnOS 应用中心 → 手动安装 更新', 'Download started — then install it in fnOS App Center → Manual Install', true);
       else setUpdMsg('已开始下载当前平台安装包，解压覆盖程序目录后重新运行即可升级', 'Download started — extract over the app folder and run again to upgrade', true);
       toast(tr('已开始下载更新包', 'Update download started'));
+    }
+    function updManualFallback(detail) {
+      const tip = updPlatform === 'fnos'
+        ? tr('直接更新未成功（', 'In-app update failed (') + (detail || tr('请重试', 'please retry')) + tr('），已改为下载安装包；完成后在 fnOS 应用中心 → 手动安装', ') — downloading the FPK to install manually in fnOS App Center')
+        : tr('直接更新未成功（', 'In-app update failed (') + (detail || tr('请重试', 'please retry')) + tr('），已改为下载安装包，解压覆盖程序目录后重新运行即可升级', ') — downloading the package to extract over the app folder');
+      setUpdMsg(tip, tip);
+      toast(tr('直接更新不可用，已改为下载安装包', 'In-app update unavailable — downloading package'));
+      updDownloadPackage();
+    }
+    function updWatchProgress() {
+      if (updPoll) return;
+      let busy = false, ticks = 0;
+      updPoll = setInterval(async () => {
+        if (busy) return;
+        busy = true;
+        try {
+          const r = await fetch('/api/update/progress', { cache: 'no-store' });
+          if (r.ok) {
+            const j = await r.json();
+            updRenderProgress(j);
+            if (j.phase === 'done') {
+              clearInterval(updPoll); updPoll = null; updInstalling = false; renderUpdUI();
+              setUpdMsg(`已安装 v${j.version}，应用正在重启，请稍后刷新页面`, `Installed v${j.version} — restarting, please refresh shortly`, true);
+              toast(tr('更新已安装，正在重启', 'Update installed — restarting'));
+              setTimeout(() => location.reload(), 4000);
+              return;
+            }
+            if (j.phase === 'error') {
+              clearInterval(updPoll); updPoll = null; updInstalling = false; renderUpdUI();
+              updShowProgress(false);
+              updManualFallback(j.error);
+              return;
+            }
+            if (++ticks > 2400) {              // 10 分钟无结果则停止轮询，避免界面一直转
+              clearInterval(updPoll); updPoll = null; updInstalling = false; renderUpdUI();
+              updShowProgress(false);
+              setUpdMsg('更新超时，请稍后重试或手动下载安装包', 'Update timed out — retry or download the package manually', true);
+              return;
+            }
+          }
+        } catch (e) { /* 服务重启瞬间请求失败，继续等待 */ }
+        finally { busy = false; }
+      }, 250);
+    }
+    async function installUpdate() {
+      if (updBusy || updInstalling) return;
+      const asset = updAsset();
+      if (!asset?.browser_download_url) return;
+      if (canDirectUpdate) {
+        updInstalling = true; updShowProgress(true, 'download'); renderUpdUI();
+        try {
+          const r = await fetch('/api/update/install', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ target: updTarget(), arch: updArch })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok && d.ok && d.started) { updWatchProgress(); return; }
+          updInstalling = false; renderUpdUI(); updShowProgress(false);
+          updManualFallback(d.detail);
+          return;
+        } catch (e) {
+          updInstalling = false; renderUpdUI(); updShowProgress(false);
+          const tip = updPlatform === 'fnos'
+            ? '直接更新失败，已改为下载安装包；完成后在 fnOS 应用中心 → 手动安装'
+            : '直接更新失败，已改为下载安装包，解压覆盖程序目录后重新运行即可升级';
+          setUpdMsg(tip, tip);
+          toast(tr('直接更新不可用，已改为下载安装包', 'In-app update unavailable — downloading package'));
+        }
+      }
+      updDownloadPackage();
     }
     function applyServerUpdate(u) {
       if (!u || !u.latest) return;
@@ -23420,6 +23552,10 @@
         if (typeof d?.canInstall === 'boolean') canDirectUpdate = d.canInstall;
         if (d?.update) applyServerUpdate(d.update);
         renderUpdUI();
+        // 更新进行中重新打开设置弹窗时，自动接回进度轮询
+        const pr = await fetch('/api/update/progress', { cache: 'no-store' });
+        const j = pr.ok ? await pr.json() : null;
+        if (j?.active) { updInstalling = true; updShowProgress(true, j.phase); renderUpdUI(); updWatchProgress(); }
       } catch (e) { /* 服务器不可达：沿用默认 x86 */ }
     }
     function settingsMask() {
@@ -23553,6 +23689,10 @@
           <div class="set-row"><label id="setUpdCheckLbl"></label><button type="button" class="btn upd-btn primary" id="setUpdCheckBtn"></button></div>
           <div class="set-hint upd-status" id="setUpdStatus"></div>
           <div class="set-row" id="setUpdDoRow" hidden><label id="setUpdDoLbl"></label><button type="button" class="btn upd-btn primary" id="setUpdDoBtn"></button></div>
+          <div class="upd-prog" id="setUpdProg" hidden>
+            <div class="upd-prog-row" id="setUpdDlRow"><span id="setUpdDlLbl"></span><div class="upd-bar"><i id="setUpdDlBar"></i></div><b id="setUpdDlVal"></b></div>
+            <div class="upd-prog-row" id="setUpdInstRow" hidden><span id="setUpdInstLbl"></span><div class="upd-bar"><i id="setUpdInstBar"></i></div><b id="setUpdInstVal"></b></div>
+          </div>
           <div class="set-hint" id="setUpdHint"></div>
           <div class="about-note" id="setUpdNote"></div>
           </div>
