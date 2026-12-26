@@ -23431,6 +23431,10 @@
       return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB'
         : n >= 1024 ? (n / 1024).toFixed(0) + ' KB' : (n || 0) + ' B';
     }
+    function updFmtSpeed(n) {
+      return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB/s'
+        : Math.max(1, Math.round((n || 0) / 1024)) + ' KB/s';
+    }
     function updRenderProgress(j) {
       const el = $('#setUpdProg'); if (!el) return;
       const downloading = j.phase === 'download';
@@ -23438,10 +23442,26 @@
       if (!downloading && !installing) { updShowProgress(false); return; }
       updShowProgress(true, j.phase);
       if (downloading) {
-        const dl = Number(j.dlPct || 0);
-        el.querySelector('#setUpdDlBar').style.width = Math.max(0, Math.min(100, dl)) + '%';
-        const dlTxt = dl < 0 ? tr('下载中', 'Downloading') : dl + '%';
-        el.querySelector('#setUpdDlVal').textContent = dlTxt + (j.dlTotal > 0 ? ` · ${updFmtSize(j.dlDone)} / ${updFmtSize(j.dlTotal)}` : '');
+        const bar = el.querySelector('#setUpdDlBar'), val = el.querySelector('#setUpdDlVal');
+        // 连接 GitHub / CDN 阶段还没有总大小：显示连接状态与等待时长，避免「0%」看起来像卡死
+        if (j.dlStage === 'connecting' || (!j.dlTotal && !j.dlDone)) {
+          const wait = Math.max(0, Number(j.dlElapsed || 0));
+          const attempt = Number(j.dlAttempt || 0);
+          bar.style.width = '2%';
+          const label = attempt > 1
+            ? tr(`重新连接下载（第 ${attempt} 次）…`, `Reconnecting (try ${attempt})…`)
+            : tr('连接下载服务器…', 'Connecting…');
+          val.textContent = label + (wait ? ` (${wait}s)` : '');
+        } else {
+          const dl = Number(j.dlPct || 0);
+          bar.style.width = Math.max(0, Math.min(100, dl)) + '%';
+          const dlTxt = dl < 0 ? tr('下载中', 'Downloading') : dl + '%';
+          const size = j.dlTotal > 0
+            ? ` · ${updFmtSize(j.dlDone)} / ${updFmtSize(j.dlTotal)}`
+            : ` · ${updFmtSize(j.dlDone)}`;
+          const spd = j.dlSpeed > 0 ? ' · ' + updFmtSpeed(j.dlSpeed) : '';
+          val.textContent = dlTxt + size + spd;
+        }
       } else {
         const inst = Math.max(0, Math.min(100, Number(j.instPct || 0)));
         const stage = j.phase === 'extract' ? tr('解包', 'Extract') : tr('覆盖', 'Copy');
@@ -23468,6 +23488,30 @@
       toast(tr('直接更新不可用，已改为下载安装包', 'In-app update unavailable — downloading package'));
       updDownloadPackage();
     }
+    let updHandled = '';                       // 已处理过的终态，避免重开设置时重复回退下载 / 刷新
+    function updHandleProgress(j) {
+      updRenderProgress(j);
+      if (j.phase === 'done') {
+        clearInterval(updPoll); updPoll = null; updInstalling = false; renderUpdUI();
+        const key = 'done:' + j.version;
+        if (updHandled === key) return true;
+        updHandled = key;
+        setUpdMsg(`已安装 v${j.version}，应用正在重启，请稍后刷新页面`, `Installed v${j.version} — restarting, please refresh shortly`, true);
+        toast(tr('更新已安装，正在重启', 'Update installed — restarting'));
+        setTimeout(() => location.reload(), 4000);
+        return true;
+      }
+      if (j.phase === 'error') {
+        clearInterval(updPoll); updPoll = null; updInstalling = false; renderUpdUI();
+        updShowProgress(false);
+        const key = 'error:' + (j.error || '');
+        if (updHandled === key) return true;
+        updHandled = key;
+        updManualFallback(j.error);
+        return true;
+      }
+      return false;
+    }
     function updWatchProgress() {
       if (updPoll) return;
       let busy = false, ticks = 0;
@@ -23478,21 +23522,8 @@
           const r = await fetch('/api/update/progress', { cache: 'no-store' });
           if (r.ok) {
             const j = await r.json();
-            updRenderProgress(j);
-            if (j.phase === 'done') {
-              clearInterval(updPoll); updPoll = null; updInstalling = false; renderUpdUI();
-              setUpdMsg(`已安装 v${j.version}，应用正在重启，请稍后刷新页面`, `Installed v${j.version} — restarting, please refresh shortly`, true);
-              toast(tr('更新已安装，正在重启', 'Update installed — restarting'));
-              setTimeout(() => location.reload(), 4000);
-              return;
-            }
-            if (j.phase === 'error') {
-              clearInterval(updPoll); updPoll = null; updInstalling = false; renderUpdUI();
-              updShowProgress(false);
-              updManualFallback(j.error);
-              return;
-            }
-            if (++ticks > 2400) {              // 10 分钟无结果则停止轮询，避免界面一直转
+            if (updHandleProgress(j)) return;
+            if (++ticks > 7200) {              // 30 分钟无结果才停止轮询：弱网下载 8MB 安装包可能超过 10 分钟
               clearInterval(updPoll); updPoll = null; updInstalling = false; renderUpdUI();
               updShowProgress(false);
               setUpdMsg('更新超时，请稍后重试或手动下载安装包', 'Update timed out — retry or download the package manually', true);
@@ -23503,12 +23534,32 @@
         finally { busy = false; }
       }, 250);
     }
+    async function updSyncProgress() {
+      try {
+        const r = await fetch('/api/update/progress', { cache: 'no-store' });
+        if (!r.ok) return;
+        const j = await r.json();
+        if (j?.active) {
+          updInstalling = true;
+          renderUpdUI();
+          updHandleProgress(j);
+          updWatchProgress();
+        } else if (j && (j.phase === 'done' || j.phase === 'error')) {
+          updHandleProgress(j);
+        } else {
+          updRenderProgress(j);
+        }
+      } catch (e) { /* 服务器不可达时保持原状 */ }
+    }
     async function installUpdate() {
       if (updBusy || updInstalling) return;
       const asset = updAsset();
       if (!asset?.browser_download_url) return;
       if (canDirectUpdate) {
-        updInstalling = true; updShowProgress(true, 'download'); renderUpdUI();
+        updHandled = '';
+        updInstalling = true;
+        updRenderProgress({ phase: 'download', dlStage: 'connecting', dlDone: 0, dlTotal: 0, dlSpeed: 0, dlElapsed: 0 });
+        renderUpdUI();
         try {
           const r = await fetch('/api/update/install', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -23560,10 +23611,8 @@
         if (typeof d?.canInstall === 'boolean') canDirectUpdate = d.canInstall;
         if (d?.update) applyServerUpdate(d.update);
         renderUpdUI();
-        // 更新进行中重新打开设置弹窗时，自动接回进度轮询
-        const pr = await fetch('/api/update/progress', { cache: 'no-store' });
-        const j = pr.ok ? await pr.json() : null;
-        if (j?.active) { updInstalling = true; updShowProgress(true, j.phase); renderUpdUI(); updWatchProgress(); }
+        // 更新进行中时，自动接回进度轮询与进度显示
+        await updSyncProgress();
       } catch (e) { /* 服务器不可达：沿用默认 x86 */ }
     }
     function settingsMask() {
@@ -23807,6 +23856,7 @@
       mask.querySelectorAll('.set-pane').forEach(p => p.hidden = p.dataset.settab !== k);
       mask.querySelectorAll('#setTabs [data-settab]').forEach(b => b.classList.toggle('on', b.dataset.settab === k));
       mask.querySelector('.set-main').scrollTop = 0;
+      if (k === 'update') updSyncProgress();   // 正在更新时重开设置 / 切到「更新」页，立刻恢复进度条与轮询
     }
     function applySetLabels() {                                   // 设置弹窗文案统一翻译，语言切换时可原地刷新
       const mask = $('#setMask'); if (!mask) return;

@@ -74,9 +74,12 @@ _UPDATE_WAKE = threading.Event()      # 设置里开关「自动检查更新」�
 _UPDATE_STATE = {"checkedAt": 0, "latest": "", "available": False, "assets": {}, "error": ""}
 # 应用内更新任务的实时进度：下载百分比与安装（解包 + 覆盖）百分比分开记录，供前端轮询显示
 _UPDATE_JOB = {"active": False, "phase": "idle", "ok": False, "error": "", "version": "",
-               "dlDone": 0, "dlTotal": 0, "dlPct": 0, "instPct": 0, "fileDone": 0, "fileTotal": 0}
+               "dlDone": 0, "dlTotal": 0, "dlPct": 0, "dlStage": "", "dlSpeed": 0, "dlElapsed": 0,
+               "dlAttempt": 0, "instPct": 0, "fileDone": 0, "fileTotal": 0}
 FNOS_APPDEST = os.environ.get("TRIM_APPDEST", "")     # fnOS 应用运行目录（程序文件）；仅原生应用环境存在
 FNOS_PKGVAR = os.environ.get("TRIM_PKGVAR", "")       # fnOS 应用持久化数据目录（方案 / 临时更新包）
+# 下载兜底镜像：直连优先，失败后依次尝试公共镜像
+GH_MIRRORS = ("", "https://gh-proxy.com/", "https://ghfast.top/", "https://ghproxy.net/", "https://gh.llkk.cc/")
 
 
 def _job(**kw):
@@ -123,15 +126,19 @@ def _update_check_once():
             url = str(a.get("browser_download_url") or "")
             if not url.startswith(UPDATE_DL_PREFIX):
                 continue
+            # digest（sha256）与 size 来自 GitHub API，用于整包完整性校验，防 CDN 截断或镜像篡改
+            info = {"name": name, "url": url,
+                    "digest": str(a.get("digest") or "").replace("sha256:", "").lower(),
+                    "size": int(a.get("size") or 0)}
             m = re.search(r"-fnos-(x86|arm)\.fpk$", name, re.I)
             if m:
-                assets[m.group(1).lower()] = {"name": name, "url": url}
+                assets[m.group(1).lower()] = info
             elif name.endswith("-windows.zip"):
-                assets["windows"] = {"name": name, "url": url}
+                assets["windows"] = info
             elif name.endswith("-macos.tar.gz"):
-                assets["macos"] = {"name": name, "url": url}
+                assets["macos"] = info
             elif name.endswith("-linux.tar.gz"):
-                assets["linux"] = {"name": name, "url": url}
+                assets["linux"] = info
         with _UPDATE_LOCK:
             _UPDATE_STATE.update({
                 "checkedAt": time.time(), "latest": latest,
@@ -277,6 +284,23 @@ def _restart_service():
     threading.Thread(target=run, daemon=True).start()
 
 
+def _sync_fnos_app_base(appdest: Path):
+    """fnOS 应用中心从 /var/apps/{TRIM_APPNAME}/manifest 读版本号；同步新版 manifest 与图标。"""
+    if current_platform() != "fnos":
+        return
+    app_name = os.environ.get("TRIM_APPNAME", "")
+    base = Path("/var/apps") / app_name if app_name else None
+    if not base or not base.is_dir() or base.resolve() == appdest.resolve():
+        return
+    for name in ("manifest", "ICON.PNG", "ICON_256.PNG"):
+        src = appdest / name
+        if src.is_file():
+            try:
+                shutil.copyfile(src, base / name)
+            except OSError:
+                pass
+
+
 def _update_asset(target: str):
     """取当前平台安装包地址；缓存没有时立即刷新一次 Release 信息。"""
     with _UPDATE_LOCK:
@@ -286,6 +310,65 @@ def _update_asset(target: str):
         with _UPDATE_LOCK:
             asset = (_UPDATE_STATE.get("assets") or {}).get(target)
     return asset if asset and str(asset.get("url", "")).startswith(UPDATE_DL_PREFIX) else None
+
+
+def _download_update_package(asset: dict, fp: Path, tmp: Path) -> int:
+    """下载安装包并按 GitHub 官方 SHA256 校验；直连失败自动重试、必要时换镜像，避免一次截断就回退手动安装。"""
+    url = str(asset.get("url") or "")
+    expect = str(asset.get("digest") or "").lower()
+    api_size = int(asset.get("size") or 0)
+    urls = [url, url] + [m + url for m in GH_MIRRORS[1:] if url.startswith("https://github.com/")]
+    last_err = ""
+    for attempt, u in enumerate(urls, 1):
+        _job(phase="download", dlStage="connecting", dlAttempt=attempt, dlSpeed=0, dlElapsed=0,
+             dlDone=0, dlTotal=0, dlPct=0, instPct=0)
+        total = done = 0
+        t_start = time.time()
+        try:
+            req = urllib.request.Request(u, headers={"User-Agent": "floorplan3d-updater/" + app_version()})
+            with urllib.request.urlopen(req, timeout=60) as resp, open(tmp, "wb") as out:
+                try:
+                    total = max(0, int(resp.headers.get("Content-Length") or 0))
+                except ValueError:
+                    total = 0
+                total = total or api_size
+                t_rate, last_done, speed = time.time(), 0, 0
+                _job(dlStage="downloading", dlDone=0, dlTotal=total, dlPct=0 if total else -1,
+                     dlSpeed=0, dlElapsed=0, instPct=0)
+                while True:
+                    chunk = resp.read(65536)
+                    if not chunk:
+                        break
+                    out.write(chunk)
+                    done = out.tell()
+                    if done > 200 * 1024 * 1024:
+                        raise ValueError("安装包超过 200MB")
+                    now = time.time()
+                    if now - t_rate >= 1.0:
+                        speed = int((done - last_done) / (now - t_rate))
+                        t_rate, last_done = now, done
+                    _job(dlDone=done, dlTotal=total, dlSpeed=speed, dlElapsed=int(now - t_start),
+                         dlPct=min(100, int(done * 100 / total)) if total else -1)
+            if total and done != total:
+                raise ValueError(f"安装包下载不完整（{done}/{total} 字节）")
+            if expect:
+                h = hashlib.sha256()
+                with open(tmp, "rb") as f:
+                    for chunk in iter(lambda: f.read(65536), b""):
+                        h.update(chunk)
+                if h.hexdigest() != expect:
+                    raise ValueError("安装包 SHA256 校验失败（下载不完整或被篡改）")
+            tmp.replace(fp)
+            _job(dlPct=100, dlDone=done, dlTotal=total or done, dlStage="", dlSpeed=0)
+            return done
+        except Exception as e:
+            last_err = str(e)[:160]
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            sys.stderr.write(f"[update] 第 {attempt}/{len(urls)} 次下载失败：{last_err}\n")
+    raise ValueError(f"安装包下载失败（已尝试 {len(urls)} 次）：{last_err}")
 
 
 def _install_update(target: str, asset: dict = None) -> dict:
@@ -307,28 +390,8 @@ def _install_update(target: str, asset: dict = None) -> dict:
         work.mkdir(parents=True, exist_ok=True)
         ext = Path(asset["name"]).suffix if target in ("x86", "arm") else (".zip" if target == "windows" else ".tar.gz")
         fp, tmp = work / ("update-" + target + ext), work / ("update-" + target + ext + ".tmp")
-        req = urllib.request.Request(asset["url"], headers={"User-Agent": "floorplan3d-updater/" + app_version()})
-        total = done = 0
-        with urllib.request.urlopen(req, timeout=180) as resp, open(tmp, "wb") as out:
-            try:
-                total = max(0, int(resp.headers.get("Content-Length") or 0))
-            except ValueError:
-                total = 0
-            _job(phase="download", dlDone=0, dlTotal=total, dlPct=0 if total else -1, instPct=0)
-            while True:
-                chunk = resp.read(65536)
-                if not chunk:
-                    break
-                out.write(chunk)
-                done = out.tell()
-                if done > 200 * 1024 * 1024:
-                    raise ValueError("安装包超过 200MB")
-                _job(dlDone=done, dlTotal=total,
-                     dlPct=min(100, int(done * 100 / total)) if total else -1)
-        if total and done < total:
-            raise ValueError("安装包下载不完整")
-        tmp.replace(fp)
-        _job(dlPct=100, dlDone=done, dlTotal=total or done, phase="extract", instPct=0)
+        done = _download_update_package(asset, fp, tmp)
+        _job(dlPct=100, dlDone=done, dlTotal=done, phase="extract", instPct=0, dlStage="", dlSpeed=0)
 
         staging = work / ("staging-" + target)
         if staging.exists():
@@ -353,15 +416,42 @@ def _install_update(target: str, asset: dict = None) -> dict:
         skip = {"plans", "_settings.json", "_clients"}
         files = [src for src in root.rglob("*")
                  if src.is_file() and src.relative_to(root).parts[0] not in skip]
-        n = len(files)
-        for i, src in enumerate(files, 1):
-            rel = src.relative_to(root)
-            dst = appdest / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            dst_tmp = dst.with_name(dst.name + ".update.tmp")
-            shutil.copyfile(src, dst_tmp)
-            dst_tmp.replace(dst)
-            _job(phase="install", fileDone=i, fileTotal=n, instPct=40 + int(60 * i / max(n, 1)))
+        # 覆盖前整体备份程序文件（不含用户数据）；覆盖或语法自检失败时自动回滚
+        backup = appdest.with_name(appdest.name + ".update.bak")
+        if backup.exists():
+            shutil.rmtree(backup, ignore_errors=True)
+        shutil.copytree(appdest, backup, ignore=lambda d, names: set(skip) if Path(d) == appdest else set())
+        installed = []
+        try:
+            n = len(files)
+            for i, src in enumerate(files, 1):
+                rel = src.relative_to(root)
+                dst = appdest / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst_tmp = dst.with_name(dst.name + ".update.tmp")
+                shutil.copyfile(src, dst_tmp)
+                dst_tmp.replace(dst)
+                installed.append(rel)
+                _job(phase="install", fileDone=i, fileTotal=n, instPct=40 + int(55 * i / max(n, 1)))
+            pycache = appdest / "__pycache__"
+            if pycache.is_dir():
+                shutil.rmtree(pycache, ignore_errors=True)
+            import py_compile
+            py_compile.compile(str(appdest / "app.py"), doraise=True)
+            _sync_fnos_app_base(appdest)
+        except Exception:
+            for rel in installed:
+                if not (backup / rel).exists():
+                    (appdest / rel).unlink(missing_ok=True)
+            for src in backup.rglob("*"):
+                if src.is_file():
+                    rel = src.relative_to(backup)
+                    dst = appdest / rel
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(src, dst)
+            raise
+        finally:
+            shutil.rmtree(backup, ignore_errors=True)
         _job(phase="done", ok=True, version=new_ver, instPct=100, active=False)
         _restart_service()
         return {"ok": True, "version": new_ver, "restarting": True}
@@ -386,7 +476,8 @@ def _start_update(target: str) -> dict:
         if _UPDATE_JOB.get("active"):
             return {"ok": False, "code": "busy", "detail": "已有更新正在安装"}
         _UPDATE_JOB.update({"active": True, "phase": "download", "ok": False, "error": "", "version": "",
-                            "dlDone": 0, "dlTotal": 0, "dlPct": 0, "instPct": 0,
+                            "dlDone": 0, "dlTotal": 0, "dlPct": 0, "dlStage": "connecting",
+                            "dlSpeed": 0, "dlElapsed": 0, "dlAttempt": 1, "instPct": 0,
                             "fileDone": 0, "fileTotal": 0})
     threading.Thread(target=_install_update, args=(target, asset), daemon=True).start()
     return {"ok": True, "started": True}
