@@ -261,26 +261,29 @@ def _extract_update(fp: Path, staging: Path, progress=None) -> Path:
 
 
 def _restart_service():
-    """延迟重启：fnOS 走应用生命周期脚本 cmd/main restart；其它 POSIX 用 execv；Windows 先关监听再拉起。"""
+    """延迟重启：fnOS 先关监听再拉起新进程并写入 app.pid；其它 POSIX 用 execv；Windows 先关监听再拉起。"""
     def run():
         time.sleep(1.0)
         root = _update_root()
         entry = str((root / "app.py").resolve())
         args = [sys.executable, entry] + sys.argv[1:]
         if current_platform() == "fnos":
-            app_name = os.environ.get("TRIM_APPNAME", "") or "floorplan3d"
-            for main in (Path("/var/apps") / app_name / "cmd" / "main", root / "cmd" / "main"):
-                if main.is_file():
-                    try:
-                        # cmd/main restart 会先停旧进程再启动并重写 app.pid，
-                        # 避免直接 execv 被 fnOS 判为「异常退出」后把应用停在停止态
-                        subprocess.Popen(["bash", str(main), "restart"], cwd=str(root),
-                                         env=os.environ.copy(), start_new_session=True,
-                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                         stderr=subprocess.DEVNULL)
-                        return
-                    except OSError:
-                        pass
+            pkgvar = Path(FNOS_PKGVAR) if FNOS_PKGVAR else None
+            if pkgvar and pkgvar.is_dir():
+                try:
+                    # 先释放 8765 监听避免新进程 bind 冲突；再以独立会话拉起并改写 app.pid，
+                    # 让 fnOS 的 cmd/main status 立即识别新进程，不经过 cmd/main restart 的停/启竞态
+                    if _SERVER:
+                        _SERVER.shutdown()
+                        _SERVER.server_close()
+                    with open(pkgvar / "app.log", "ab") as out:
+                        p = subprocess.Popen(args, cwd=str(root), env=os.environ.copy(),
+                                             stdin=subprocess.DEVNULL, stdout=out, stderr=out,
+                                             start_new_session=True, close_fds=True)
+                    (pkgvar / "app.pid").write_text(str(p.pid) + "\n", encoding="utf-8")
+                    os._exit(0)
+                except OSError:
+                    pass
         if os.name == "nt":
             try:
                 if _SERVER:
