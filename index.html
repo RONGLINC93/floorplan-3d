@@ -6258,6 +6258,7 @@
     const NAMES_EN = {
       '主卧室': 'Master Bedroom', '主卫浴': 'Master Bath', '小孩房': "Kids' Room", '客卫浴': 'Guest Bath', '洗衣阳台': 'Laundry Balcony',
       '子女房': "Children's Room", '厨房': 'Kitchen', '餐厅': 'Dining', '过道': 'Hallway', '客厅': 'Living Room', '休闲阳台': 'Leisure Balcony',
+      '大厅': 'Hall', '卫生间': 'Bathroom', '厕所': 'Toilet', '楼梯间': 'Stairwell', '电梯井': 'Elevator Shaft',
       '主卧飘窗': 'Master Bay Window', '子女房飘窗': "Children's Bay Window",
       '橡木地板': 'Oak Flooring', '胡桃木地板': 'Walnut Flooring', '800 地砖': '800 Tile', '600 地砖': '600 Tile', '大理石': 'Marble',
       '300 防滑砖': '300 Anti-slip Tile', '水磨石': 'Terrazzo', '满铺地毯': 'Wall-to-wall Carpet',
@@ -6274,6 +6275,13 @@
       '55 寸电视': '55" TV', '对开门冰箱': 'French-door Fridge', '柜机空调': 'Floor AC', '挂机空调': 'Wall AC', '洗碗机': 'Dishwasher',
       '蒸烤箱高柜': 'Oven Tower', '烘干机': 'Dryer', '空气净化器': 'Air Purifier', '长书桌': 'Long Desk', '办公椅': 'Office Chair',
       '大书架': 'Large Bookshelf', '立式钢琴': 'Upright Piano', '跑步机': 'Treadmill', '阅读椅': 'Reading Chair', '茶桌': 'Tea Table', '休闲椅': 'Lounge Chair',
+      // 动物库分类与条目
+      '家禽': 'Poultry', '宠物': 'Pets', '农场': 'Farm', '野生动物': 'Wildlife',
+      '母鸡': 'Hen', '鸭子': 'Duck', '白鹅': 'Goose',
+      '猫': 'Cat', '狗': 'Dog', '仓鼠': 'Hamster', '兔子': 'Rabbit', '鹦鹉': 'Parrot',
+      '绵羊': 'Sheep', '山羊': 'Goat', '猪': 'Pig', '奶牛': 'Cow', '矮马': 'Pony', '毛驴': 'Donkey',
+      '野兔': 'Hare', '松鼠': 'Squirrel', '刺猬': 'Hedgehog', '赤狐': 'Red Fox', '狼': 'Wolf', '浣熊': 'Raccoon',
+      '青蛙': 'Frog', '袋鼠': 'Kangaroo', '陆龟': 'Tortoise', '鸵鸟': 'Ostrich', '企鹅': 'Penguin', '蛇': 'Snake', '梅花鹿': 'Sika Deer',
     };
     const nm = s => LANG === 'en' ? (NAMES_EN[s] ?? s) : LANG === 'zht' ? s2t(s) : s;
     // 静态文案：元素上写 data-en / data-en-title，中文原文首次切换时存进 dataset
@@ -23952,7 +23960,7 @@
     async function loadSettingsFromServer() {                    // 启动时从服务器读取设置；设备上还没有就推一份默认设置上去
       await clientReady;                                          // 先拿设备标识与偏好，再决定语言 / 启动视图
       const prevLang = LANG; applyServerLang();                   // 还原服务器上的语言偏好（固定语言优先，否则本设备上次语言）
-      if (LANG !== prevLang) applyStaticLang();
+      if (LANG !== prevLang) { applyStaticLang(); buildLib(); syncLibSearch(); renderOpenings(); renderAll(); }
       try {
         const r = await fetch('/api/settings');
         if (!r.ok) return;
