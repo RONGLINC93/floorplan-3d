@@ -416,8 +416,8 @@ def _install_update(target: str, asset: dict = None) -> dict:
         skip = {"plans", "_settings.json", "_clients"}
         files = [src for src in root.rglob("*")
                  if src.is_file() and src.relative_to(root).parts[0] not in skip]
-        # 覆盖前整体备份程序文件（不含用户数据）；覆盖或语法自检失败时自动回滚
-        backup = appdest.with_name(appdest.name + ".update.bak")
+        # 覆盖前整体备份程序文件（不含用户数据）；备份放在可写的数据目录下，避免程序目录父级只读
+        backup = work / ("backup-" + target)
         if backup.exists():
             shutil.rmtree(backup, ignore_errors=True)
         shutil.copytree(appdest, backup, ignore=lambda d, names: set(skip) if Path(d) == appdest else set())
