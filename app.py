@@ -261,11 +261,26 @@ def _extract_update(fp: Path, staging: Path, progress=None) -> Path:
 
 
 def _restart_service():
-    """延迟重启：POSIX 用 execv 保留 PID；Windows 先关监听再拉起新进程。"""
+    """延迟重启：fnOS 走应用生命周期脚本 cmd/main restart；其它 POSIX 用 execv；Windows 先关监听再拉起。"""
     def run():
-        time.sleep(0.8)
-        entry = str((_update_root() / "app.py").resolve())
+        time.sleep(1.0)
+        root = _update_root()
+        entry = str((root / "app.py").resolve())
         args = [sys.executable, entry] + sys.argv[1:]
+        if current_platform() == "fnos":
+            app_name = os.environ.get("TRIM_APPNAME", "") or "floorplan3d"
+            for main in (Path("/var/apps") / app_name / "cmd" / "main", root / "cmd" / "main"):
+                if main.is_file():
+                    try:
+                        # cmd/main restart 会先停旧进程再启动并重写 app.pid，
+                        # 避免直接 execv 被 fnOS 判为「异常退出」后把应用停在停止态
+                        subprocess.Popen(["bash", str(main), "restart"], cwd=str(root),
+                                         env=os.environ.copy(), start_new_session=True,
+                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                         stderr=subprocess.DEVNULL)
+                        return
+                    except OSError:
+                        pass
         if os.name == "nt":
             try:
                 if _SERVER:
