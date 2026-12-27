@@ -23412,8 +23412,10 @@
       }
     }
     function applyCheckResult(d) {
-      const toAsset = a => a && typeof a.download_url === 'string'
-        ? { name: a.name || '', browser_download_url: a.download_url } : undefined;
+      const toAsset = a => {
+        const url = a && (typeof a.download_url === 'string' ? a.download_url : a.url);
+        return url ? { name: a.name || '', browser_download_url: url } : undefined;
+      };
       const ver = String(d.latest || '').replace(/^v/i, '');
       updInfo = ver ? {
         version: ver, tag: d.latest, htmlUrl: d.html_url || UPD_PAGE,
