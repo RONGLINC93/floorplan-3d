@@ -23488,14 +23488,20 @@
       toast(tr('直接更新不可用，已改为下载安装包', 'In-app update unavailable — downloading package'));
       updDownloadPackage();
     }
-    let updHandled = '';                       // 已处理过的终态，避免重开设置时重复回退下载 / 刷新
+    const UPD_HANDLED_KEY = 'fp_upd_handled';
+    function updGetHandled() { try { return sessionStorage.getItem(UPD_HANDLED_KEY) || ''; } catch (e) { return ''; } }
+    function updSetHandled(v) {
+      updHandled = v;
+      try { if (v) sessionStorage.setItem(UPD_HANDLED_KEY, v); else sessionStorage.removeItem(UPD_HANDLED_KEY); } catch (e) {}
+    }
+    let updHandled = updGetHandled();          // 已处理过的终态，跨刷新去重，避免重复回退下载 / 刷新
     function updHandleProgress(j) {
       updRenderProgress(j);
       if (j.phase === 'done') {
         clearInterval(updPoll); updPoll = null; updInstalling = false; renderUpdUI();
         const key = 'done:' + j.version;
         if (updHandled === key) return true;
-        updHandled = key;
+        updSetHandled(key);
         setUpdMsg(`已安装 v${j.version}，应用正在重启，请稍后刷新页面`, `Installed v${j.version} — restarting, please refresh shortly`, true);
         toast(tr('更新已安装，正在重启', 'Update installed — restarting'));
         setTimeout(() => location.reload(), 4000);
@@ -23506,7 +23512,7 @@
         updShowProgress(false);
         const key = 'error:' + (j.error || '');
         if (updHandled === key) return true;
-        updHandled = key;
+        updSetHandled(key);
         updManualFallback(j.error);
         return true;
       }
@@ -23556,7 +23562,7 @@
       const asset = updAsset();
       if (!asset?.browser_download_url) return;
       if (canDirectUpdate) {
-        updHandled = '';
+        updSetHandled('');
         updInstalling = true;
         updRenderProgress({ phase: 'download', dlStage: 'connecting', dlDone: 0, dlTotal: 0, dlSpeed: 0, dlElapsed: 0 });
         renderUpdUI();

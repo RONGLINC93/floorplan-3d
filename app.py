@@ -591,9 +591,19 @@ class Handler(BaseHTTPRequestHandler):
         if self._static(path):
             return
         if path == "/api/update/progress":
-            # 前端轮询应用内更新的下载 / 安装实时进度
+            # 前端轮询应用内更新的下载 / 安装实时进度；
+            # 终态只回报一次即复位，否则每次刷新页面都会重新读到旧 error 而重复触发浏览器下载
             with _UPDATE_LOCK:
-                self._reply(200, dict(_UPDATE_JOB))
+                job = dict(_UPDATE_JOB)
+                if job.get("phase") in ("error", "done") and not job.get("active"):
+                    if job.get("phase") == "error":
+                        sys.stderr.write(f"[update] 安装失败：{str(job.get('error') or '')[:200]}\n")
+                    _UPDATE_JOB.update({
+                        "active": False, "phase": "idle", "ok": False, "error": "", "version": "",
+                        "dlDone": 0, "dlTotal": 0, "dlPct": 0, "dlStage": "", "dlSpeed": 0,
+                        "dlElapsed": 0, "dlAttempt": 0, "instPct": 0, "fileDone": 0, "fileTotal": 0,
+                    })
+            self._reply(200, job)
             return
         if path == "/api/info":
             # 供前端自动匹配 fnOS 安装包架构（x86 / ARM）并读取每日定时检查的更新结果
