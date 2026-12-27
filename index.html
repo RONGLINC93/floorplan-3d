@@ -2613,6 +2613,13 @@
       margin-bottom: 14px
     }
 
+    .set-pane[data-settab="update"] .set-hint.upd-notes {
+      white-space: pre-wrap;
+      opacity: .75;
+      margin-top: -8px;
+      margin-bottom: 12px
+    }
+
     .set-pane[data-settab="update"] .about-card {
       margin-bottom: 8px
     }
@@ -6247,7 +6254,7 @@
     refreshIcons();
     /* ======================= 多语言（中文 / English，默认中文） ======================= */
     const LANGS = ['zh', 'zht', 'en'];             // 简体 / 繁體（台湾用字）/ English
-    const APP_VER = '1.0.63';                       // 应用版本号：release.py 发布后自动同步 manifest 的 version=
+    const APP_VER = '1.0.64';                       // 应用版本号：release.py 发布后自动同步 manifest 的 version=
     let LANG = 'zh';                                // 默认简体；语言偏好由服务器设置统一同步
     // 简 → 繁：先按词替换一字多义的字，再逐字查表（表由 OpenCC s2tw 按本页用到的字生成）
     const S2T_PHRASES = [['布置', '佈置'], ['布局', '佈局'], ['台面', '檯面'], ['复制', '複製']];
@@ -7105,7 +7112,7 @@
       opt: { furn: true, labels: true, hi: true, slabs: true, floor: true, full: true, night: false, hour: 10, cut: 2.8, idleSpin: true, walkSpeed: 1.4, eyeHeight: 1.6, maxDist: 120, floorName: true },
       drawDef: {}, accent: '#b5653a', uiScale: 100, rightTab: 'prop',
       autoMs: 2000, undoLimit: 150, defScale: 0, exportW: 3200,
-      autoUpdate: true, defaultLayers: null
+      autoUpdate: true, autoUpdateInstall: false, defaultLayers: null
     };
     const LAYER_KEYS = ['dims', 'labels', 'furn', 'links', 'lightRadius', 'grid', 'axis', 'bearing', 'wallSnap', 'notes', 'ghost', 'ghostUp', 'slab', 'floor'];
     const LAYER_DEF = { dims: true, labels: true, furn: true, links: false, lightRadius: false, grid: false, axis: true, bearing: false, wallSnap: true, notes: true, ghost: true, ghostUp: false, slab: true, floor: true };
@@ -7137,6 +7144,7 @@
       if (['last', 'zh', 'zht', 'en'].includes(raw.lang)) s.lang = raw.lang;
       if (['prop', 'obj'].includes(raw.rightTab)) s.rightTab = raw.rightTab;
       if (typeof raw.autoUpdate === 'boolean') s.autoUpdate = raw.autoUpdate;
+      if (typeof raw.autoUpdateInstall === 'boolean') s.autoUpdateInstall = raw.autoUpdateInstall;
       s.defaultLayers = { ...LAYER_DEF };
       if (raw.defaultLayers && typeof raw.defaultLayers === 'object') LAYER_KEYS.forEach(k => { if (typeof raw.defaultLayers[k] === 'boolean') s.defaultLayers[k] = raw.defaultLayers[k]; });
       if (raw.drawDef && typeof raw.drawDef === 'object') {
@@ -23303,6 +23311,8 @@
       ['setSecUpdate', '更新', 'Update'],
       ['setAutoUpdateLabel', '自动检查更新', 'Check for updates automatically'],
       ['setAutoUpdateHint', '开启后服务端每天自动检查一次 GitHub Releases，发现新版本会在底部状态栏版本号旁提示；关闭后不再定时检查与提示，但仍可手动点「检查更新」。', 'When enabled, the server checks GitHub Releases daily and shows a hint next to the version number in the status bar. Turning it off stops scheduled checks and hints, but you can still click “Check for updates” manually.'],
+      ['setAutoUpdateInstallLabel', '自动更新', 'Auto update'],
+      ['setAutoUpdateInstallHint', '开启后服务端每 6 小时检查一次 GitHub Releases，发现新版本自动下载、解包安装并重启服务（无需手动操作）；关闭后仅提示新版本。', 'When enabled, the server checks every 6 hours and automatically downloads, installs and restarts on a new release; when off it only shows a hint.'],
       ['setUpdCurLbl', '当前版本', 'Current version'],
       ['setUpdLatestLbl', '最新版本', 'Latest version'],
       ['setUpdArchLbl', 'NAS 架构', 'NAS architecture'],
@@ -23310,19 +23320,23 @@
       ['setUpdArchArm', 'ARM（飞牛 ARM 机型）', 'ARM (fnOS ARM)'],
       ['setUpdCheckLbl', '在线检查新版本', 'Check online for updates'],
       ['setUpdCheckBtn', '检查更新', 'Check for updates'],
-      ['setUpdDoLbl', '下载 FPK 安装包', 'Download FPK package'],
+      ['setUpdDoLbl', '立即更新', 'Update now'],
       ['setUpdDoBtn', '更新', 'Update'],
       ['setUpdManualLbl', '手动安装', 'Manual install'],
       ['setUpdManualBtn', '手动更新', 'Manual update'],
+      ['setUpdNasPathLbl', 'NAS 下载目录', 'NAS download folder'],
+      ['setUpdDlNasLbl', '下载到 NAS 文件夹', 'Download to NAS folder'],
+      ['setUpdDlNasBtn', '下载到 NAS', 'Download to NAS'],
+      ['setUpdDlBrowserLbl', '经 NAS 代理下载安装包到本电脑', 'Download package to this PC via NAS'],
+      ['setUpdDlBrowserBtn', '下载到本电脑', 'Download to PC'],
       ['setUpdDlLbl', '下载进度', 'Download'],
       ['setUpdInstLbl', '安装进度', 'Install'],
-      ['setUpdHint', '服务端每日自动检查 GitHub Releases 最新稳定版，发现新版本会在底部状态栏版本号旁提示；也可点「检查更新」立即查询。点「更新」会自动下载当前平台（fnOS / Windows / macOS / Linux）的安装包、解包覆盖程序文件并重启完成升级；若更新失败或程序目录不可写，会显示错误原因与「手动更新」按钮，点击后下载安装包手动安装。已有方案数据保存在独立目录，不受影响。', 'The server checks the latest stable GitHub Release daily and shows a hint next to the version number in the status bar; you can also click “Check for updates” anytime. “Update” downloads the package for your platform (fnOS / Windows / macOS / Linux), unpacks it over the app files and restarts automatically; if it fails or the app directory is not writable, the error and a “Manual update” button are shown to download the package for manual install. Existing plans are kept.'],
+      ['setUpdHint', '所有下载均由 NAS 端经 GitHub 加速镜像完成并做 SHA256 校验，电脑无需直连 GitHub。点「更新」自动下载当前平台（fnOS / Windows / macOS / Linux）安装包、解包覆盖并重启；也可「下载到 NAS」选任意飞牛存储目录，或「下载到本电脑」在应用中心手动安装。已有方案数据保存在独立目录，不受影响。', 'All downloads run on the NAS via GitHub mirror acceleration with SHA256 verification — your PC never connects to GitHub directly. “Update” downloads the package for your platform (fnOS / Windows / macOS / Linux), unpacks and restarts; you can also save it to a NAS folder or download it to this PC for manual install in fnOS App Center. Existing plans are kept.'],
+      ['setUpdHintDesktop', '点「更新」由服务端经 GitHub 加速镜像下载当前平台（Windows / macOS / Linux）安装包、解包覆盖并重启完成升级，文件经 SHA256 校验；也可「下载到本电脑」保存安装包手动更新。已有方案数据保存在独立目录，不受影响。', '“Update” downloads the package for your platform (Windows / macOS / Linux) via mirror acceleration, verifies SHA256, unpacks and restarts; you can also download the package to this PC for manual update. Existing plans are kept.'],
       ['setUpdNote', '更新来源：https://github.com/RONGLINC93/floorplan-3d/releases', 'Update source: https://github.com/RONGLINC93/floorplan-3d/releases']
     ];
     /* ======================= 设置「更新」：GitHub Releases 检查与 FPK 下载 ======================= */
-    const UPD_API = 'https://api.github.com/repos/RONGLINC93/floorplan-3d/releases/latest';
     const UPD_PAGE = 'https://github.com/RONGLINC93/floorplan-3d/releases';
-    const UPD_DL_PREFIX = 'https://github.com/RONGLINC93/floorplan-3d/releases/download/';
     let updArch = 'x86';                                         // fnOS 架构，启动时由服务器 /api/info 校正
     let updPlatform = 'windows';                                 // 当前运行平台：fnos / windows / macos / linux
     const updTarget = () => updPlatform === 'fnos' ? updArch : updPlatform;
@@ -23332,27 +23346,13 @@
     let updInstalling = false;
     let canDirectUpdate = false;                                 // fnOS 原生应用且程序目录可写时，服务端可下载解包覆盖并自重启
     let updFailed = false;                                       // 直接更新失败：显示错误与「手动更新」按钮，不自动下载
+    let updNotes = '', updLastCheck = '', updDownloadedFile = '', updDownloadPath = '';
     let updMsg = { zh: '尚未检查更新；点「检查更新」获取最新版本。', en: 'Not checked yet — click “Check for updates” to see the latest release.', link: true };
     function updVer(s) { return String(s || '').replace(/^v/i, '').split(/[.-]/).map(x => parseInt(x, 10) || 0); }
     function updNewer(a, b) {
       const x = updVer(a), y = updVer(b), n = Math.max(x.length, y.length);
       for (let i = 0; i < n; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; }
       return false;
-    }
-    function parseUpdRelease(d) {
-      if (!d || !d.tag_name) return null;
-      const assets = Array.isArray(d.assets) ? d.assets : [];
-      const pick = pattern => assets.find(a => a && typeof a.name === 'string'
-        && pattern.test(a.name)
-        && String(a.browser_download_url || '').startsWith(UPD_DL_PREFIX));
-      return {
-        version: String(d.tag_name).replace(/^v/i, ''), tag: d.tag_name,
-        htmlUrl: String(d.html_url || '').startsWith(UPD_PAGE + '/') ? d.html_url : UPD_PAGE,
-        assets: {
-          x86: pick(/-fnos-x86\.fpk$/i), arm: pick(/-fnos-arm\.fpk$/i),
-          windows: pick(/-windows\.zip$/i), macos: pick(/-macos\.tar\.gz$/i), linux: pick(/-linux\.tar\.gz$/i)
-        }
-      };
     }
     function setUpdMsg(zh, en, link = false) { updMsg = { zh, en, link }; renderUpdUI(); }
     function renderUpdBadge() {
@@ -23378,6 +23378,13 @@
       q('#setUpdPlatVal').hidden = isFnos;
       q('#setUpdPlatVal').textContent = { windows: 'Windows', macos: 'macOS', linux: 'Linux' }[updPlatform] || updPlatform;
       q('#setUpdArch').value = updArch;
+      if (q('#setUpdNasPathRow')) q('#setUpdNasPathRow').hidden = !isFnos;
+      if (q('#setUpdDlNasRow')) q('#setUpdDlNasRow').hidden = !isFnos;
+      if (q('#setUpdDlBrowserLbl')) q('#setUpdDlBrowserLbl').textContent = isFnos
+        ? tr('经 NAS 代理下载安装包到本电脑', 'Download package to this PC via NAS')
+        : tr('下载安装包到本电脑', 'Download package to this PC');
+      const hintRow = SET_LABELS.find(([id]) => id === (isFnos ? 'setUpdHint' : 'setUpdHintDesktop'));
+      if (hintRow && q('#setUpdHint')) q('#setUpdHint').textContent = tr(hintRow[1], hintRow[2]);
       const chk = q('#setUpdCheckBtn');
       chk.disabled = updBusy || updInstalling;
       chk.textContent = updBusy ? tr('检查中…', 'Checking…') : tr('检查更新', 'Check for updates');
@@ -23388,13 +23395,51 @@
       doBtn.textContent = updInstalling ? tr('更新中…', 'Updating…') : tr('更新', 'Update');
       const manRow = q('#setUpdManualRow');
       if (manRow) manRow.hidden = !(asset && (updFailed || !canDirectUpdate));
+      const notes = q('#setUpdNotes');
+      if (notes) {
+        const txt = String(updNotes || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').slice(0, 500).trim();
+        notes.textContent = txt;
+        notes.hidden = !txt;
+      }
       const st = q('#setUpdStatus');
-      st.textContent = tr(updMsg.zh, updMsg.en);
+      st.textContent = tr(updMsg.zh, updMsg.en)
+        + (updLastCheck ? tr(' · 上次检查：', ' · Last check: ') + updLastCheck : '');
       if (updMsg.link) {
         const a = document.createElement('a');
         a.href = UPD_PAGE; a.target = '_blank'; a.rel = 'noopener';
         a.textContent = tr('打开发布页 ↗', 'Open releases ↗');
         st.appendChild(a);
+      }
+    }
+    function applyCheckResult(d) {
+      const toAsset = a => a && typeof a.download_url === 'string'
+        ? { name: a.name || '', browser_download_url: a.download_url } : undefined;
+      const ver = String(d.latest || '').replace(/^v/i, '');
+      updInfo = ver ? {
+        version: ver, tag: d.latest, htmlUrl: d.html_url || UPD_PAGE,
+        notes: d.notes || '',
+        assets: {
+          x86: toAsset(d.assets?.x86), arm: toAsset(d.assets?.arm),
+          windows: toAsset(d.assets?.windows), macos: toAsset(d.assets?.macos), linux: toAsset(d.assets?.linux)
+        }
+      } : null;
+      updNotes = d.notes || ''; updLastCheck = d.last_check || '';
+      updDownloadPath = d.download_path || updDownloadPath;
+      updDownloadedFile = d.downloaded_file || '';
+      if (typeof d.auto_update_install === 'boolean') SET.autoUpdateInstall = d.auto_update_install;
+      if (typeof d.can_install === 'boolean') canDirectUpdate = d.can_install;
+      if (!d.ok || d.error) {
+        setUpdMsg('检查更新失败：' + (d.error || '未知错误'), 'Update check failed: ' + (d.error || 'unknown error'), true);
+      } else if (updInfo && updNewer(ver, APP_VER)) {
+        const asset = updAsset();
+        setUpdMsg(asset
+          ? `发现新版本 v${ver}，可点击「更新」直接升级，或下载到 NAS / 本电脑手动安装`
+          : `发现新版本 v${ver}，但暂无当前平台（${updTarget()}）的安装包`,
+          asset
+            ? `Version v${ver} is available — click “Update” to upgrade, or download it manually`
+            : `Version v${ver} is available, but no package for ${updTarget()}`, true);
+      } else {
+        setUpdMsg(`当前已是最新版本 v${APP_VER}`, `You are up to date (v${APP_VER})`, true);
       }
     }
     async function checkUpdate() {
@@ -23403,23 +23448,11 @@
       updFailed = false;
       setUpdMsg('正在检查 GitHub Releases…', 'Checking GitHub Releases…');
       try {
-        const r = await fetch(UPD_API, { headers: { 'Accept': 'application/vnd.github+json' } });
+        const r = await fetch('/api/update/check?force=1');
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        updInfo = parseUpdRelease(await r.json());
-        if (!updInfo) throw new Error('no release');
-        if (updNewer(updInfo.version, APP_VER)) {
-          const asset = updAsset();
-          setUpdMsg(asset
-            ? `发现新版本 v${updInfo.version}，可点击「更新」直接升级`
-            : `发现新版本 v${updInfo.version}，但暂无当前平台（${updTarget()}）的安装包`,
-            asset
-              ? `Version v${updInfo.version} is available — click “Update” to upgrade`
-              : `Version v${updInfo.version} is available, but no package for ${updTarget()}`, true);
-        } else {
-          setUpdMsg(`当前已是最新版本 v${APP_VER}`, `You are up to date (v${APP_VER})`, true);
-        }
+        applyCheckResult(await r.json());
       } catch (e) {
-        setUpdMsg('检查更新失败：请确认网络可访问 GitHub 后重试，或打开发布页手动下载', 'Update check failed — check access to GitHub and retry, or open the releases page', true);
+        setUpdMsg('检查更新失败：' + (e.message || '网络异常'), 'Update check failed: ' + (e.message || 'network error'), true);
       } finally { updBusy = false; renderUpdUI(); }
     }
     let updPoll = null;
@@ -23476,23 +23509,55 @@
         el.querySelector('#setUpdInstVal').textContent = inst + '% ' + stage + files;
       }
     }
-    function updDownloadPackage() {
-      const asset = updAsset();
-      if (!asset?.browser_download_url) return;
-      const a = document.createElement('a');
-      a.href = asset.browser_download_url; a.download = asset.name; a.rel = 'noopener';
-      document.body.appendChild(a); a.click(); a.remove();
-      if (updPlatform === 'fnos') setUpdMsg('已开始下载安装包，完成后在 fnOS 应用中心 → 手动安装 更新', 'Download started — then install it in fnOS App Center → Manual Install', true);
-      else setUpdMsg('已开始下载当前平台安装包，解压覆盖程序目录后重新运行即可升级', 'Download started — extract over the app folder and run again to upgrade', true);
-      toast(tr('已开始下载更新包', 'Update download started'));
+    async function updateDownload(mode) {
+      const btn = $(mode === 'nas' ? '#setUpdDlNasBtn' : '#setUpdDlBrowserBtn');
+      const pathEl = $('#setUpdNasPath');
+      const path = pathEl ? pathEl.value.trim() : '';
+      if (btn) { btn.disabled = true; btn.textContent = tr('下载中…', 'Downloading…'); }
+      try {
+        if (mode === 'nas') {
+          setUpdMsg('正在经 NAS 下载安装包（镜像加速 + SHA256 校验）…', 'Downloading to NAS via mirrors…');
+          const q = path ? '&path=' + encodeURIComponent(path) : '';
+          const r = await fetch('/api/update/download?to=nas' + q);
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || !j.ok) throw new Error(j.error || 'HTTP ' + r.status);
+          updDownloadedFile = j.path || '';
+          setUpdMsg('已下载到 NAS：' + j.path + (j.note ? ' —— ' + j.note : ''),
+                    'Downloaded to NAS: ' + j.path + (j.note ? ' — ' + j.note : ''), true);
+          toast(tr('安装包已下载到 NAS', 'Package downloaded to NAS'));
+        } else {
+          // 应用中心为 iframe 嵌入，window.open 会被拦截；改由 NAS 代理下载后以 blob 触发浏览器保存
+          setUpdMsg('正在经 NAS 代理下载到本电脑…', 'Downloading to this PC via NAS proxy…');
+          const r = await fetch('/api/update/download?to=browser');
+          if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || 'HTTP ' + r.status); }
+          const blob = await r.blob();
+          const cd = r.headers.get('Content-Disposition') || '';
+          const m = cd.match(/filename="?([^";]+)"?/);
+          const name = m ? m[1] : (updAsset()?.name || 'update.fpk');
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+          setUpdMsg('已开始下载到本电脑（经 NAS 代理，无需电脑直连 GitHub）', 'Download started via NAS proxy', true);
+          toast(tr('已开始下载更新包', 'Update download started'));
+        }
+      } catch (e) {
+        setUpdMsg('下载失败：' + (e.message || '未知错误'), 'Download failed: ' + (e.message || 'unknown error'), true);
+        toast(tr('下载失败', 'Download failed'));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = tr(mode === 'nas' ? '下载到 NAS' : '下载到本电脑', mode === 'nas' ? 'Download to NAS' : 'Download to PC');
+        }
+      }
     }
     function updManualFallback(detail) {
       updFailed = true;
       const tip = updPlatform === 'fnos'
         ? tr('直接更新失败：', 'In-app update failed: ') + (detail || tr('请重试或手动更新', 'please retry or update manually'))
-          + tr('。可点下方「手动更新」下载安装包，再在 fnOS 应用中心 → 手动安装', '. Click “Manual update” below to download the FPK, then install it in fnOS App Center → Manual Install')
+          + tr('。可点下方「手动更新」经 NAS 代理下载安装包，再在 fnOS 应用中心 → 手动安装', '. Click “Manual update” below to download via NAS proxy, then install it in fnOS App Center → Manual Install')
         : tr('直接更新失败：', 'In-app update failed: ') + (detail || tr('请重试或手动更新', 'please retry or update manually'))
-          + tr('。可点下方「手动更新」下载安装包，解压覆盖程序目录后重新运行', '. Click “Manual update” below to download the package, extract over the app folder and run again');
+          + tr('。可点下方「手动更新」经 NAS 代理下载安装包，解压覆盖程序目录后重新运行', '. Click “Manual update” below to download via NAS proxy, extract over the app folder and run again');
       setUpdMsg(tip, tip);
       toast(tr('直接更新失败，请点「手动更新」', 'In-app update failed — click “Manual update”'));
     }
@@ -23592,27 +23657,6 @@
         updManualFallback(tr('无法连接服务端更新接口', 'Cannot reach the update API'));
       }
     }
-    function applyServerUpdate(u) {
-      if (!u || !u.latest) return;
-      const toAsset = a => a && typeof a.url === 'string' && a.url.startsWith(UPD_DL_PREFIX)
-        ? { name: a.name || '', browser_download_url: a.url } : undefined;
-      const ver = String(u.latest).replace(/^v/i, '');
-      updInfo = {
-        version: ver, tag: 'v' + ver, htmlUrl: UPD_PAGE,
-        assets: { x86: toAsset(u.assets?.x86), arm: toAsset(u.assets?.arm), windows: toAsset(u.assets?.windows), macos: toAsset(u.assets?.macos), linux: toAsset(u.assets?.linux) }
-      };
-      if (updNewer(ver, APP_VER)) {
-        const ok = !!updAsset();
-        setUpdMsg(ok
-          ? `服务器检测到新版本 v${ver}，可点击「更新」直接升级`
-          : `服务器检测到新版本 v${ver}，但暂无当前平台（${updTarget()}）的安装包`,
-          ok
-            ? `Server found v${ver} — click “Update” to upgrade`
-            : `Server found v${ver}, but no package for ${updTarget()}`, true);
-      } else {
-        setUpdMsg(`当前已是最新版本 v${APP_VER}`, `Up to date (v${APP_VER}) — checked daily by the server`, true);
-      }
-    }
     async function loadServerInfo() {
       try {
         const r = await fetch('/api/info'); if (!r.ok) return;
@@ -23620,7 +23664,14 @@
         if (d && (d.arch === 'arm' || d.arch === 'x86')) updArch = d.arch;
         if (d && ['fnos', 'windows', 'macos', 'linux'].includes(d.platform)) updPlatform = d.platform;
         if (typeof d?.canInstall === 'boolean') canDirectUpdate = d.canInstall;
-        if (d?.update) applyServerUpdate(d.update);
+        if (typeof d?.autoUpdateInstall === 'boolean') SET.autoUpdateInstall = d.autoUpdateInstall;
+        const cb = $('#setAutoUpdateInstall'); if (cb) cb.checked = !!SET.autoUpdateInstall;
+        if (d?.update) applyCheckResult({
+          ok: true, latest: d.update.latest, notes: d.update.notes,
+          last_check: d.update.lastCheck, download_path: d.update.downloadPath,
+          downloaded_file: d.update.downloadedFile, can_install: canDirectUpdate,
+          assets: d.update.assets
+        });
         renderUpdUI();
         // 更新进行中时，自动接回进度轮询与进度显示
         await updSyncProgress();
@@ -23750,14 +23801,20 @@
           <div class="set-pane" data-settab="update" hidden>
           <div class="set-row"><label for="setAutoUpdate" id="setAutoUpdateLabel"></label><input type="checkbox" id="setAutoUpdate"></div>
           <div class="set-hint" id="setAutoUpdateHint"></div>
+          <div class="set-row"><label for="setAutoUpdateInstall" id="setAutoUpdateInstallLabel"></label><input type="checkbox" id="setAutoUpdateInstall"></div>
+          <div class="set-hint" id="setAutoUpdateInstallHint"></div>
           <div class="about-card">
             <div class="about-row upd-ver-row"><div class="upd-ver"><span id="setUpdCurLbl"></span><b id="setUpdCur"></b></div><div class="upd-ver"><span id="setUpdLatestLbl"></span><b id="setUpdLatest">—</b></div></div>
           </div>
           <div class="set-row" id="setUpdArchRow"><label for="setUpdArch" id="setUpdArchLbl"></label><select id="setUpdArch" class="upd-sel"><option value="x86" id="setUpdArchX86"></option><option value="arm" id="setUpdArchArm"></option></select><span id="setUpdPlatVal" class="upd-plat" hidden></span></div>
           <div class="set-row"><label id="setUpdCheckLbl"></label><button type="button" class="btn upd-btn primary" id="setUpdCheckBtn"></button></div>
           <div class="set-hint upd-status" id="setUpdStatus"></div>
+          <div class="set-hint upd-notes" id="setUpdNotes" hidden></div>
           <div class="set-row" id="setUpdDoRow" hidden><label id="setUpdDoLbl"></label><button type="button" class="btn upd-btn primary" id="setUpdDoBtn"></button></div>
           <div class="set-row" id="setUpdManualRow" hidden><label id="setUpdManualLbl"></label><button type="button" class="btn upd-btn" id="setUpdManualBtn"></button></div>
+          <div class="set-row" id="setUpdNasPathRow"><label for="setUpdNasPath" id="setUpdNasPathLbl"></label><input type="text" id="setUpdNasPath" class="upd-sel" placeholder="留空 = 默认数据目录 update 文件夹"></div>
+          <div class="set-row" id="setUpdDlNasRow"><label id="setUpdDlNasLbl"></label><button type="button" class="btn upd-btn" id="setUpdDlNasBtn"></button></div>
+          <div class="set-row" id="setUpdDlBrowserRow"><label id="setUpdDlBrowserLbl"></label><button type="button" class="btn upd-btn" id="setUpdDlBrowserBtn"></button></div>
           <div class="upd-prog" id="setUpdProg" hidden>
             <div class="upd-prog-row" id="setUpdDlRow"><span id="setUpdDlLbl"></span><div class="upd-bar"><i id="setUpdDlBar"></i></div><b id="setUpdDlVal"></b></div>
             <div class="upd-prog-row" id="setUpdInstRow" hidden><span id="setUpdInstLbl"></span><div class="upd-bar"><i id="setUpdInstBar"></i></div><b id="setUpdInstVal"></b></div>
@@ -23828,10 +23885,13 @@
         });
         mask.querySelector('#setResetLayoutBtn').onclick = resetLayout;
         mask.querySelector('#setAutoUpdate').onchange = e => { SET.autoUpdate = e.target.checked; persistSettings(); renderUpdBadge(); };
+        mask.querySelector('#setAutoUpdateInstall').onchange = e => { SET.autoUpdateInstall = e.target.checked; persistSettings(); };
         mask.querySelector('#setUpdArch').onchange = e => { updArch = e.target.value === 'arm' ? 'arm' : 'x86'; renderUpdUI(); };
         mask.querySelector('#setUpdCheckBtn').onclick = checkUpdate;
         mask.querySelector('#setUpdDoBtn').onclick = installUpdate;
-        mask.querySelector('#setUpdManualBtn').onclick = updDownloadPackage;
+        mask.querySelector('#setUpdManualBtn').onclick = () => updateDownload('browser');
+        mask.querySelector('#setUpdDlNasBtn').onclick = () => updateDownload('nas');
+        mask.querySelector('#setUpdDlBrowserBtn').onclick = () => updateDownload('browser');
         mask.querySelector('#setAboutShortcutsBtn').onclick = () => {
           mask.classList.remove('open'); ui.sel = null; ui.multi = [];
           drawer('panel', true); setRightTab('prop'); renderPanel();   // 快捷键在「属性」页的总览面板里，先确保右栏展开再切过去
@@ -23920,6 +23980,7 @@
       q('#setRightTab').innerHTML = [['prop', '属性', 'Properties'], ['obj', '对象列表', 'Objects']].map(([v, zh, en]) => `<option value="${v}">${tr(zh, en)}</option>`).join(''); q('#setRightTab').value = SET.rightTab;
       q('#setUiScale').innerHTML = [[80, '80%'], [90, '90%'], [100, '100%'], [110, '110%'], [125, '125%']].map(([v, label]) => `<option value="${v}">${label}</option>`).join(''); q('#setUiScale').value = SET.uiScale;
       q('#setAutoUpdate').checked = SET.autoUpdate !== false;
+      q('#setAutoUpdateInstall').checked = !!SET.autoUpdateInstall;
       q('#setWalkSpeed').value = SET.opt.walkSpeed; q('#setEyeHeight').value = SET.opt.eyeHeight; q('#setMaxDist').value = SET.opt.maxDist; q('#setExportW').value = SET.exportW;
       q('#setDefaultLayers').innerHTML = [
         ['dims', '尺寸', 'Dimensions'], ['labels', '房间名', 'Room labels'], ['furn', '家具', 'Furniture'], ['links', '关联线', 'Switch links'], ['lightRadius', '灯光半径', 'Light radius'], ['grid', '网格', 'Grid'], ['axis', '坐标轴', 'Axes'],
