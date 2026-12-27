@@ -389,6 +389,17 @@ def _extract_update(fp: Path, staging: Path, progress=None) -> Path:
 
 def _restart_service():
     """延迟重启：fnOS 先关监听再拉起新进程并写入 app.pid；其它 POSIX 用 execv；Windows 先关监听再拉起。"""
+    def log_err(msg):
+        try:
+            sys.stderr.write(f"[update] 重启失败：{msg}\n")
+            sys.stderr.flush()
+            pkgvar = Path(FNOS_PKGVAR) if FNOS_PKGVAR else None
+            if pkgvar and pkgvar.is_dir():
+                with open(pkgvar / "app.log", "ab") as out:
+                    out.write(f"[update] 重启失败：{msg}\n".encode("utf-8"))
+        except Exception:
+            pass
+
     def run():
         time.sleep(1.0)
         root = _update_root()
@@ -400,17 +411,23 @@ def _restart_service():
                 try:
                     # 先释放 8765 监听避免新进程 bind 冲突；再以独立会话拉起并改写 app.pid，
                     # 让 fnOS 的 cmd/main status 立即识别新进程，不经过 cmd/main restart 的停/启竞态
-                    if _SERVER:
-                        _SERVER.shutdown()
-                        _SERVER.server_close()
                     with open(pkgvar / "app.log", "ab") as out:
+                        out.write("[update] 正在重启服务...\n".encode("utf-8"))
+                        out.flush()
+                        if _SERVER:
+                            _SERVER.shutdown()
+                            _SERVER.server_close()
                         p = subprocess.Popen(args, cwd=str(root), env=os.environ.copy(),
                                              stdin=subprocess.DEVNULL, stdout=out, stderr=out,
                                              start_new_session=True, close_fds=True)
-                    (pkgvar / "app.pid").write_text(str(p.pid) + "\n", encoding="utf-8")
+                        time.sleep(0.6)
+                        rc = p.poll()
+                        if rc is not None:
+                            raise OSError(f"新进程启动后立即退出（code={rc}）")
+                        (pkgvar / "app.pid").write_text(str(p.pid) + "\n", encoding="utf-8")
                     os._exit(0)
-                except OSError:
-                    pass
+                except Exception as e:
+                    log_err(str(e))
         if os.name == "nt":
             try:
                 if _SERVER:
@@ -420,13 +437,19 @@ def _restart_service():
                                  creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
                 time.sleep(0.4)
                 os._exit(0)
-            except Exception:
-                pass
+            except Exception as e:
+                log_err(str(e))
         try:
+            if _SERVER:
+                _SERVER.shutdown()
+                _SERVER.server_close()
             os.execv(sys.executable, args)
-        except Exception:
+        except Exception as e:
+            log_err(str(e))
             os._exit(1)
-    threading.Thread(target=run, daemon=True).start()
+    # 非 daemon：shutdown() 会让主线程的 serve_forever() 返回，若本线程是 daemon 会被解释器提前杀死，
+    # 导致 Popen 还没执行就退出进程，新服务永远起不来
+    threading.Thread(target=run, daemon=False).start()
 
 
 def _sync_fnos_app_base(appdest: Path):
