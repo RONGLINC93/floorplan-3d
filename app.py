@@ -274,8 +274,7 @@ def download_to_nas(asset: dict, dest_dir=None):
         ddir.mkdir(parents=True, exist_ok=True)
         name = Path(asset.get("name") or "update.pkg").name
         final, tmp = ddir / name, ddir / (name + ".tmp")
-        api_size = int(asset.get("size") or 0)
-        if not (final.is_file() and (not api_size or final.stat().st_size == api_size)):
+        if not _cached_package_ok(final, asset):
             def on_prog(**_kw):
                 with _UPDATE_LOCK:
                     _UPDATE_STATE["downloading"] = True
@@ -480,12 +479,34 @@ def _update_asset(target: str):
     return asset if asset and str(asset.get("url", "")).startswith(UPDATE_DL_PREFIX) else None
 
 
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _cached_package_ok(path: Path, asset: dict) -> bool:
+    """复用已下载包须同时匹配官方 SHA256 与大小；缺 digest 时 fail-closed 重新下载。"""
+    if not path.is_file():
+        return False
+    expect = str(asset.get("digest") or "").lower().replace("sha256:", "")
+    api_size = int(asset.get("size") or 0)
+    if not expect or (api_size and path.stat().st_size != api_size):
+        return False
+    try:
+        return _sha256_file(path) == expect
+    except OSError:
+        return False
+
+
 def _download_update_package(asset: dict, fp: Path, tmp: Path, progress=None) -> int:
     """下载安装包并按 GitHub 官方 SHA256 校验；直连失败自动重试、必要时换镜像，避免一次截断就回退手动安装。
     progress 传入时回调进度（安装任务传 _job；仅下载到 NAS / 代理浏览器时可不传）。"""
     progress = progress or (lambda **_kw: None)
     url = str(asset.get("url") or "")
-    expect = str(asset.get("digest") or "").lower()
+    expect = str(asset.get("digest") or "").lower().replace("sha256:", "")
     api_size = int(asset.get("size") or 0)
     urls = [url, url] + [m + url for m in GH_MIRRORS[1:] if url.startswith("https://github.com/")]
     last_err = ""
@@ -521,13 +542,8 @@ def _download_update_package(asset: dict, fp: Path, tmp: Path, progress=None) ->
                              dlPct=min(100, int(done * 100 / total)) if total else -1)
             if total and done != total:
                 raise ValueError(f"安装包下载不完整（{done}/{total} 字节）")
-            if expect:
-                h = hashlib.sha256()
-                with open(tmp, "rb") as f:
-                    for chunk in iter(lambda: f.read(65536), b""):
-                        h.update(chunk)
-                if h.hexdigest() != expect:
-                    raise ValueError("安装包 SHA256 校验失败（下载不完整或被篡改）")
+            if expect and _sha256_file(tmp) != expect:
+                raise ValueError("安装包 SHA256 校验失败（下载不完整或被篡改）")
             tmp.replace(fp)
             progress(dlPct=100, dlDone=done, dlTotal=total or done, dlStage="", dlSpeed=0)
             return done
@@ -562,8 +578,7 @@ def _install_update(target: str, asset: dict = None) -> dict:
         fp, tmp = work / ("update-" + target + ext), work / ("update-" + target + ext + ".tmp")
         # 复用「下载到 NAS / 代理下载」已 SHA256 校验过的安装包，避免重复走 GitHub 慢链路
         cached = update_dir() / Path(asset["name"]).name
-        api_size = int(asset.get("size") or 0)
-        if cached.is_file() and (not api_size or cached.stat().st_size == api_size):
+        if _cached_package_ok(cached, asset):
             shutil.copyfile(cached, fp)
             done = fp.stat().st_size
         else:
@@ -830,7 +845,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             dest = (qs.get("path") or [""])[0].strip()
             ok, res = download_to_nas(asset, dest_dir=dest or None)
-            note = ("已保存到 NAS，可在飞牛文件管理中查看；也可在应用中心「手动安装」选择该文件升级"
+            note = ("已保存到 NAS，可在飞牛文件管理中查看；点「更新」时会直接复用这份已校验的安装包"
                     if ok else "")
             self._reply(200 if ok else 400, {
                 "ok": ok, "path": res, "file": Path(res).name if ok else "",

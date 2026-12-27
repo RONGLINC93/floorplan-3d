@@ -23559,6 +23559,7 @@
         : tr('直接更新失败：', 'In-app update failed: ') + (detail || tr('请重试或手动更新', 'please retry or update manually'))
           + tr('。可点下方「手动更新」经 NAS 代理下载安装包，解压覆盖程序目录后重新运行', '. Click “Manual update” below to download via NAS proxy, extract over the app folder and run again');
       setUpdMsg(tip, tip);
+      renderUpdUI();
       toast(tr('直接更新失败，请点「手动更新」', 'In-app update failed — click “Manual update”'));
     }
     const UPD_HANDLED_KEY = 'fp_upd_handled';
