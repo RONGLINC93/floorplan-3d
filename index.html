@@ -23312,9 +23312,11 @@
       ['setUpdCheckBtn', '检查更新', 'Check for updates'],
       ['setUpdDoLbl', '下载 FPK 安装包', 'Download FPK package'],
       ['setUpdDoBtn', '更新', 'Update'],
+      ['setUpdManualLbl', '手动安装', 'Manual install'],
+      ['setUpdManualBtn', '手动更新', 'Manual update'],
       ['setUpdDlLbl', '下载进度', 'Download'],
       ['setUpdInstLbl', '安装进度', 'Install'],
-      ['setUpdHint', '服务端每日自动检查 GitHub Releases 最新稳定版，发现新版本会在底部状态栏版本号旁提示；也可点「检查更新」立即查询。点「更新」会自动下载当前平台（fnOS / Windows / macOS / Linux）的安装包、解包覆盖程序文件并重启完成升级；若程序目录不可写，则改为下载安装包手动更新。已有方案数据保存在独立目录，不受影响。', 'The server checks the latest stable GitHub Release daily and shows a hint next to the version number in the status bar; you can also click “Check for updates” anytime. “Update” downloads the package for your platform (fnOS / Windows / macOS / Linux), unpacks it over the app files and restarts automatically; if the app directory is not writable, it falls back to downloading the package for manual update. Existing plans are kept.'],
+      ['setUpdHint', '服务端每日自动检查 GitHub Releases 最新稳定版，发现新版本会在底部状态栏版本号旁提示；也可点「检查更新」立即查询。点「更新」会自动下载当前平台（fnOS / Windows / macOS / Linux）的安装包、解包覆盖程序文件并重启完成升级；若更新失败或程序目录不可写，会显示错误原因与「手动更新」按钮，点击后下载安装包手动安装。已有方案数据保存在独立目录，不受影响。', 'The server checks the latest stable GitHub Release daily and shows a hint next to the version number in the status bar; you can also click “Check for updates” anytime. “Update” downloads the package for your platform (fnOS / Windows / macOS / Linux), unpacks it over the app files and restarts automatically; if it fails or the app directory is not writable, the error and a “Manual update” button are shown to download the package for manual install. Existing plans are kept.'],
       ['setUpdNote', '更新来源：https://github.com/RONGLINC93/floorplan-3d/releases', 'Update source: https://github.com/RONGLINC93/floorplan-3d/releases']
     ];
     /* ======================= 设置「更新」：GitHub Releases 检查与 FPK 下载 ======================= */
@@ -23329,6 +23331,7 @@
     let updBusy = false;
     let updInstalling = false;
     let canDirectUpdate = false;                                 // fnOS 原生应用且程序目录可写时，服务端可下载解包覆盖并自重启
+    let updFailed = false;                                       // 直接更新失败：显示错误与「手动更新」按钮，不自动下载
     let updMsg = { zh: '尚未检查更新；点「检查更新」获取最新版本。', en: 'Not checked yet — click “Check for updates” to see the latest release.', link: true };
     function updVer(s) { return String(s || '').replace(/^v/i, '').split(/[.-]/).map(x => parseInt(x, 10) || 0); }
     function updNewer(a, b) {
@@ -23383,6 +23386,8 @@
       const doBtn = q('#setUpdDoBtn');
       doBtn.disabled = updBusy || updInstalling;
       doBtn.textContent = updInstalling ? tr('更新中…', 'Updating…') : tr('更新', 'Update');
+      const manRow = q('#setUpdManualRow');
+      if (manRow) manRow.hidden = !(asset && (updFailed || !canDirectUpdate));
       const st = q('#setUpdStatus');
       st.textContent = tr(updMsg.zh, updMsg.en);
       if (updMsg.link) {
@@ -23395,6 +23400,7 @@
     async function checkUpdate() {
       if (updBusy || updInstalling) return;
       updBusy = true;
+      updFailed = false;
       setUpdMsg('正在检查 GitHub Releases…', 'Checking GitHub Releases…');
       try {
         const r = await fetch(UPD_API, { headers: { 'Accept': 'application/vnd.github+json' } });
@@ -23481,12 +23487,14 @@
       toast(tr('已开始下载更新包', 'Update download started'));
     }
     function updManualFallback(detail) {
+      updFailed = true;
       const tip = updPlatform === 'fnos'
-        ? tr('直接更新未成功（', 'In-app update failed (') + (detail || tr('请重试', 'please retry')) + tr('），已改为下载安装包；完成后在 fnOS 应用中心 → 手动安装', ') — downloading the FPK to install manually in fnOS App Center')
-        : tr('直接更新未成功（', 'In-app update failed (') + (detail || tr('请重试', 'please retry')) + tr('），已改为下载安装包，解压覆盖程序目录后重新运行即可升级', ') — downloading the package to extract over the app folder');
+        ? tr('直接更新失败：', 'In-app update failed: ') + (detail || tr('请重试或手动更新', 'please retry or update manually'))
+          + tr('。可点下方「手动更新」下载安装包，再在 fnOS 应用中心 → 手动安装', '. Click “Manual update” below to download the FPK, then install it in fnOS App Center → Manual Install')
+        : tr('直接更新失败：', 'In-app update failed: ') + (detail || tr('请重试或手动更新', 'please retry or update manually'))
+          + tr('。可点下方「手动更新」下载安装包，解压覆盖程序目录后重新运行', '. Click “Manual update” below to download the package, extract over the app folder and run again');
       setUpdMsg(tip, tip);
-      toast(tr('直接更新不可用，已改为下载安装包', 'In-app update unavailable — downloading package'));
-      updDownloadPackage();
+      toast(tr('直接更新失败，请点「手动更新」', 'In-app update failed — click “Manual update”'));
     }
     const UPD_HANDLED_KEY = 'fp_upd_handled';
     function updGetHandled() { try { return sessionStorage.getItem(UPD_HANDLED_KEY) || ''; } catch (e) { return ''; } }
@@ -23561,31 +23569,28 @@
       if (updBusy || updInstalling) return;
       const asset = updAsset();
       if (!asset?.browser_download_url) return;
-      if (canDirectUpdate) {
-        updSetHandled('');
-        updInstalling = true;
-        updRenderProgress({ phase: 'download', dlStage: 'connecting', dlDone: 0, dlTotal: 0, dlSpeed: 0, dlElapsed: 0 });
-        renderUpdUI();
-        try {
-          const r = await fetch('/api/update/install', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ target: updTarget(), arch: updArch })
-          });
-          const d = await r.json().catch(() => ({}));
-          if (r.ok && d.ok && d.started) { updWatchProgress(); return; }
-          updInstalling = false; renderUpdUI(); updShowProgress(false);
-          updManualFallback(d.detail);
-          return;
-        } catch (e) {
-          updInstalling = false; renderUpdUI(); updShowProgress(false);
-          const tip = updPlatform === 'fnos'
-            ? '直接更新失败，已改为下载安装包；完成后在 fnOS 应用中心 → 手动安装'
-            : '直接更新失败，已改为下载安装包，解压覆盖程序目录后重新运行即可升级';
-          setUpdMsg(tip, tip);
-          toast(tr('直接更新不可用，已改为下载安装包', 'In-app update unavailable — downloading package'));
-        }
+      updSetHandled('');
+      updFailed = false;
+      if (!canDirectUpdate) {
+        updManualFallback(tr('程序目录不可写', 'App directory is not writable'));
+        return;
       }
-      updDownloadPackage();
+      updInstalling = true;
+      updRenderProgress({ phase: 'download', dlStage: 'connecting', dlDone: 0, dlTotal: 0, dlSpeed: 0, dlElapsed: 0 });
+      renderUpdUI();
+      try {
+        const r = await fetch('/api/update/install', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target: updTarget(), arch: updArch })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.ok && d.started) { updWatchProgress(); return; }
+        updInstalling = false; renderUpdUI(); updShowProgress(false);
+        updManualFallback(d.detail);
+      } catch (e) {
+        updInstalling = false; renderUpdUI(); updShowProgress(false);
+        updManualFallback(tr('无法连接服务端更新接口', 'Cannot reach the update API'));
+      }
     }
     function applyServerUpdate(u) {
       if (!u || !u.latest) return;
@@ -23752,6 +23757,7 @@
           <div class="set-row"><label id="setUpdCheckLbl"></label><button type="button" class="btn upd-btn primary" id="setUpdCheckBtn"></button></div>
           <div class="set-hint upd-status" id="setUpdStatus"></div>
           <div class="set-row" id="setUpdDoRow" hidden><label id="setUpdDoLbl"></label><button type="button" class="btn upd-btn primary" id="setUpdDoBtn"></button></div>
+          <div class="set-row" id="setUpdManualRow" hidden><label id="setUpdManualLbl"></label><button type="button" class="btn upd-btn" id="setUpdManualBtn"></button></div>
           <div class="upd-prog" id="setUpdProg" hidden>
             <div class="upd-prog-row" id="setUpdDlRow"><span id="setUpdDlLbl"></span><div class="upd-bar"><i id="setUpdDlBar"></i></div><b id="setUpdDlVal"></b></div>
             <div class="upd-prog-row" id="setUpdInstRow" hidden><span id="setUpdInstLbl"></span><div class="upd-bar"><i id="setUpdInstBar"></i></div><b id="setUpdInstVal"></b></div>
@@ -23825,6 +23831,7 @@
         mask.querySelector('#setUpdArch').onchange = e => { updArch = e.target.value === 'arm' ? 'arm' : 'x86'; renderUpdUI(); };
         mask.querySelector('#setUpdCheckBtn').onclick = checkUpdate;
         mask.querySelector('#setUpdDoBtn').onclick = installUpdate;
+        mask.querySelector('#setUpdManualBtn').onclick = updDownloadPackage;
         mask.querySelector('#setAboutShortcutsBtn').onclick = () => {
           mask.classList.remove('open'); ui.sel = null; ui.multi = [];
           drawer('panel', true); setRightTab('prop'); renderPanel();   // 快捷键在「属性」页的总览面板里，先确保右栏展开再切过去
