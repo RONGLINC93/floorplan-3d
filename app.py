@@ -6,7 +6,7 @@
 import argparse, gzip, hashlib, io, json, os, platform, re, shutil, socket, subprocess, sys, tarfile, tempfile, threading, time, urllib.request, webbrowser, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 BASE = Path(__file__).resolve().parent
 # 网页目录：脚本同级有 index.html 就用同级（本地直接运行），否则用 www/ 子目录（fnOS 应用包）
@@ -69,9 +69,14 @@ UPDATE_API = "https://api.github.com/repos/RONGLINC93/floorplan-3d/releases/late
 UPDATE_DL_PREFIX = "https://github.com/RONGLINC93/floorplan-3d/releases/download/"
 UPDATE_INTERVAL = 24 * 3600          # 成功检查后每 24 小时复查一次
 UPDATE_RETRY = 3600                  # 网络失败时 1 小时后重试
+UPDATE_CHECK_CACHE = 30 * 60         # /api/update/check 检查结果缓存 30 分钟（与 fnmonitorpro 一致）
+UPDATE_AUTO_INTERVAL = 6 * 3600      # 开启自动更新后每 6 小时检查并自动下载安装
+UPDATE_STATUS_NAME = "_update_status.json"   # 更新状态持久化到数据目录（重启后仍显示上次检查 / 已下载路径）
 _UPDATE_LOCK = threading.Lock()
-_UPDATE_WAKE = threading.Event()      # 设置里开关「自动检查更新」时立即唤醒检查线程，不必等满 24 小时
-_UPDATE_STATE = {"checkedAt": 0, "latest": "", "available": False, "assets": {}, "error": ""}
+_UPDATE_WAKE = threading.Event()      # 设置里开关「自动检查 / 自动更新」时立即唤醒检查线程，不必等满周期
+_UPDATE_STATE = {"checkedAt": 0, "latest": "", "available": False, "assets": {}, "error": "",
+                 "notes": "", "publishedAt": "", "htmlUrl": "https://github.com/RONGLINC93/floorplan-3d/releases/latest",
+                 "lastCheckStr": "", "downloading": False, "downloadedFile": "", "downloadDir": ""}
 # 应用内更新任务的实时进度：下载百分比与安装（解包 + 覆盖）百分比分开记录，供前端轮询显示
 _UPDATE_JOB = {"active": False, "phase": "idle", "ok": False, "error": "", "version": "",
                "dlDone": 0, "dlTotal": 0, "dlPct": 0, "dlStage": "", "dlSpeed": 0, "dlElapsed": 0,
@@ -106,18 +111,53 @@ def _ver_tuple(s: str):
     return tuple(int(x) for x in re.findall(r"\d+", s or ""))
 
 
-def _update_check_once():
-    """请求最新 Release 并缓存版本号与各平台安装包地址；异常静默，交给下一轮重试。"""
+def _save_update_status():
+    """把更新状态（上次检查、已下载路径等）原子写入数据目录，重启服务后仍可见。"""
+    try:
+        with _UPDATE_LOCK:
+            st = {k: _UPDATE_STATE.get(k) for k in
+                  ("latest", "available", "notes", "publishedAt", "htmlUrl",
+                   "lastCheckStr", "downloadedFile", "downloadDir")}
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        f = DATA_DIR / UPDATE_STATUS_NAME
+        tmp = f.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(f)
+    except OSError:
+        pass
+
+
+def _load_update_status():
+    """启动时恢复上次持久化的更新状态。"""
+    try:
+        st = json.loads((DATA_DIR / UPDATE_STATUS_NAME).read_text(encoding="utf-8"))
+        if isinstance(st, dict):
+            with _UPDATE_LOCK:
+                for k in ("latest", "available", "notes", "publishedAt", "htmlUrl",
+                          "lastCheckStr", "downloadedFile", "downloadDir"):
+                    if k in st:
+                        _UPDATE_STATE[k] = st[k]
+    except (OSError, ValueError):
+        pass
+
+
+def _update_check_once(force=False):
+    """请求最新 Release 并缓存版本号、Release 说明与各平台安装包；30 分钟内复用缓存，force=True 强制刷新。"""
+    with _UPDATE_LOCK:
+        if (not force and _UPDATE_STATE.get("checkedAt")
+                and time.time() - _UPDATE_STATE["checkedAt"] < UPDATE_CHECK_CACHE
+                and not _UPDATE_STATE.get("error")):
+            return dict(_UPDATE_STATE)
     ver = app_version()
     if not ver:
-        return
+        return dict(_UPDATE_STATE)
     try:
         req = urllib.request.Request(UPDATE_API, headers={
             "Accept": "application/vnd.github+json",
             "User-Agent": "floorplan3d-update-checker/" + ver,
         })
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            data = json.loads(resp.read(200000).decode("utf-8"))
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read(200000).decode("utf-8", "replace"))
         tag = str(data.get("tag_name") or "")
         latest = tag.lstrip("vV")
         assets = {}
@@ -144,11 +184,21 @@ def _update_check_once():
                 "checkedAt": time.time(), "latest": latest,
                 "available": bool(latest) and _ver_tuple(latest) > _ver_tuple(ver),
                 "assets": assets, "error": "",
+                "notes": str(data.get("body") or "")[:3000],
+                "publishedAt": str(data.get("published_at") or ""),
+                "htmlUrl": str(data.get("html_url") or _UPDATE_STATE["htmlUrl"]),
+                "lastCheckStr": time.strftime("%Y-%m-%d %H:%M:%S"),
             })
+            st = dict(_UPDATE_STATE)
+        _save_update_status()
+        return st
     except Exception as e:
         with _UPDATE_LOCK:
             _UPDATE_STATE["checkedAt"] = time.time()
             _UPDATE_STATE["error"] = str(e)[:200]
+            st = dict(_UPDATE_STATE)
+        _save_update_status()
+        return st
 
 
 _SERVER = None                               # 当前 HTTP 服务实例，供 Windows 直接更新时先关闭监听再重启
@@ -166,6 +216,83 @@ def current_platform() -> str:
 def _update_root() -> Path:
     """程序文件根目录：fnOS 为 $TRIM_APPDEST，桌面平台为脚本所在目录。"""
     return Path(FNOS_APPDEST) if FNOS_APPDEST else BASE
+
+
+def _current_target() -> str:
+    """当前平台对应的安装包标识：fnOS 区分 x86 / arm，其余直接返回平台名。"""
+    if current_platform() == "fnos":
+        machine = platform.machine().lower()
+        return "arm" if machine.startswith(("aarch64", "arm")) else "x86"
+    return current_platform()
+
+
+def update_dir() -> Path:
+    """安装包默认下载目录：fnOS 用持久化数据目录，桌面平台用数据目录。"""
+    base = Path(FNOS_PKGVAR) if FNOS_PKGVAR and Path(FNOS_PKGVAR).is_dir() else DATA_DIR
+    return base / "update"
+
+
+def _gh_open(url: str, timeout=30):
+    """打开 GitHub 资源：直连失败后依次尝试加速镜像（与 fnmonitorpro 同款镜像池）。"""
+    last = None
+    for m in GH_MIRRORS:
+        try:
+            return urllib.request.urlopen(
+                urllib.request.Request(m + url if m else url,
+                                       headers={"User-Agent": "floorplan3d-updater/" + app_version()}),
+                timeout=timeout)
+        except Exception as e:
+            last = e
+    raise last
+
+
+def update_status_info() -> dict:
+    """fnmonitorpro 同款 /api/update/check 返回结构，同时附带全平台 assets。"""
+    with _UPDATE_LOCK:
+        u = dict(_UPDATE_STATE)
+    target = _current_target()
+    return {
+        "ok": not bool(u.get("error")), "current": app_version(), "arch": target,
+        "latest": u.get("latest", ""), "has_update": bool(u.get("available")),
+        "notes": u.get("notes", ""), "published_at": u.get("publishedAt", ""),
+        "html_url": u.get("htmlUrl", ""), "asset": (u.get("assets") or {}).get(target),
+        "assets": u.get("assets", {}), "error": u.get("error", ""),
+        "last_check": u.get("lastCheckStr", ""), "downloading": bool(u.get("downloading")),
+        "downloaded_file": u.get("downloadedFile", ""), "download_dir": u.get("downloadDir", ""),
+        "download_path": str(update_dir()), "can_install": _direct_update_ready(),
+        "auto_update_install": auto_install_enabled(),
+    }
+
+
+def download_to_nas(asset: dict, dest_dir=None):
+    """把安装包下载到指定目录（默认 update/），经镜像加速与 SHA256 校验；返回 (成功?, 路径/错误)。"""
+    dest = dest_dir or str(update_dir())
+    if not os.path.isabs(dest) or "\x00" in dest:
+        return False, "请填写以 / 开头的绝对路径（如 /vol1/更新包）"
+    try:
+        ddir = Path(dest)
+        ddir.mkdir(parents=True, exist_ok=True)
+        name = Path(asset.get("name") or "update.pkg").name
+        final, tmp = ddir / name, ddir / (name + ".tmp")
+        api_size = int(asset.get("size") or 0)
+        if not (final.is_file() and (not api_size or final.stat().st_size == api_size)):
+            def on_prog(**_kw):
+                with _UPDATE_LOCK:
+                    _UPDATE_STATE["downloading"] = True
+            try:
+                _download_update_package(asset, final, tmp, on_prog)
+            finally:
+                with _UPDATE_LOCK:
+                    _UPDATE_STATE["downloading"] = False
+        with _UPDATE_LOCK:
+            _UPDATE_STATE["downloadedFile"] = str(final)
+            _UPDATE_STATE["downloadDir"] = str(ddir)
+        _save_update_status()
+        return True, str(final)
+    except Exception as e:
+        with _UPDATE_LOCK:
+            _UPDATE_STATE["downloading"] = False
+        return False, str(e)[:200]
 
 
 def _direct_update_ready() -> bool:
@@ -330,16 +457,18 @@ def _update_asset(target: str):
     return asset if asset and str(asset.get("url", "")).startswith(UPDATE_DL_PREFIX) else None
 
 
-def _download_update_package(asset: dict, fp: Path, tmp: Path) -> int:
-    """下载安装包并按 GitHub 官方 SHA256 校验；直连失败自动重试、必要时换镜像，避免一次截断就回退手动安装。"""
+def _download_update_package(asset: dict, fp: Path, tmp: Path, progress=None) -> int:
+    """下载安装包并按 GitHub 官方 SHA256 校验；直连失败自动重试、必要时换镜像，避免一次截断就回退手动安装。
+    progress 传入时回调进度（安装任务传 _job；仅下载到 NAS / 代理浏览器时可不传）。"""
+    progress = progress or (lambda **_kw: None)
     url = str(asset.get("url") or "")
     expect = str(asset.get("digest") or "").lower()
     api_size = int(asset.get("size") or 0)
     urls = [url, url] + [m + url for m in GH_MIRRORS[1:] if url.startswith("https://github.com/")]
     last_err = ""
     for attempt, u in enumerate(urls, 1):
-        _job(phase="download", dlStage="connecting", dlAttempt=attempt, dlSpeed=0, dlElapsed=0,
-             dlDone=0, dlTotal=0, dlPct=0, instPct=0)
+        progress(phase="download", dlStage="connecting", dlAttempt=attempt, dlSpeed=0, dlElapsed=0,
+                 dlDone=0, dlTotal=0, dlPct=0, instPct=0)
         total = done = 0
         t_start = time.time()
         try:
@@ -351,8 +480,8 @@ def _download_update_package(asset: dict, fp: Path, tmp: Path) -> int:
                     total = 0
                 total = total or api_size
                 t_rate, last_done, speed = time.time(), 0, 0
-                _job(dlStage="downloading", dlDone=0, dlTotal=total, dlPct=0 if total else -1,
-                     dlSpeed=0, dlElapsed=0, instPct=0)
+                progress(dlStage="downloading", dlDone=0, dlTotal=total, dlPct=0 if total else -1,
+                         dlSpeed=0, dlElapsed=0, instPct=0)
                 while True:
                     chunk = resp.read(65536)
                     if not chunk:
@@ -365,8 +494,8 @@ def _download_update_package(asset: dict, fp: Path, tmp: Path) -> int:
                     if now - t_rate >= 1.0:
                         speed = int((done - last_done) / (now - t_rate))
                         t_rate, last_done = now, done
-                    _job(dlDone=done, dlTotal=total, dlSpeed=speed, dlElapsed=int(now - t_start),
-                         dlPct=min(100, int(done * 100 / total)) if total else -1)
+                    progress(dlDone=done, dlTotal=total, dlSpeed=speed, dlElapsed=int(now - t_start),
+                             dlPct=min(100, int(done * 100 / total)) if total else -1)
             if total and done != total:
                 raise ValueError(f"安装包下载不完整（{done}/{total} 字节）")
             if expect:
@@ -377,7 +506,7 @@ def _download_update_package(asset: dict, fp: Path, tmp: Path) -> int:
                 if h.hexdigest() != expect:
                     raise ValueError("安装包 SHA256 校验失败（下载不完整或被篡改）")
             tmp.replace(fp)
-            _job(dlPct=100, dlDone=done, dlTotal=total or done, dlStage="", dlSpeed=0)
+            progress(dlPct=100, dlDone=done, dlTotal=total or done, dlStage="", dlSpeed=0)
             return done
         except Exception as e:
             last_err = str(e)[:160]
@@ -408,7 +537,14 @@ def _install_update(target: str, asset: dict = None) -> dict:
         work.mkdir(parents=True, exist_ok=True)
         ext = Path(asset["name"]).suffix if target in ("x86", "arm") else (".zip" if target == "windows" else ".tar.gz")
         fp, tmp = work / ("update-" + target + ext), work / ("update-" + target + ext + ".tmp")
-        done = _download_update_package(asset, fp, tmp)
+        # 复用「下载到 NAS / 代理下载」已 SHA256 校验过的安装包，避免重复走 GitHub 慢链路
+        cached = update_dir() / Path(asset["name"]).name
+        api_size = int(asset.get("size") or 0)
+        if cached.is_file() and (not api_size or cached.stat().st_size == api_size):
+            shutil.copyfile(cached, fp)
+            done = fp.stat().st_size
+        else:
+            done = _download_update_package(asset, fp, tmp, _job)
         _job(dlPct=100, dlDone=done, dlTotal=done, phase="extract", instPct=0, dlStage="", dlSpeed=0)
 
         staging = work / ("staging-" + target)
@@ -510,20 +646,43 @@ def auto_update_enabled() -> bool:
         return True
 
 
+def auto_install_enabled() -> bool:
+    """读取应用设置里的「自动更新」开关（默认关，避免未经确认自重启）。"""
+    try:
+        data = json.loads((DATA_DIR / SETTINGS_NAME).read_text(encoding="utf-8"))
+        return data.get("autoUpdateInstall") is True
+    except (OSError, ValueError):
+        return False
+
+
 def _update_loop():
     while True:
-        if auto_update_enabled():
+        auto_check = auto_update_enabled()
+        auto_install = auto_install_enabled()
+        if auto_check or auto_install:
             _update_check_once()
+            if auto_install:
+                with _UPDATE_LOCK:
+                    available = bool(_UPDATE_STATE.get("available"))
+                    active = bool(_UPDATE_JOB.get("active"))
+                if available and not active and _direct_update_ready():
+                    try:
+                        res = _start_update(_current_target())
+                        sys.stderr.write(("[update] 自动更新已启动\n" if res.get("ok")
+                                          else f"[update] 自动更新未启动：{res.get('detail')}\n"))
+                    except Exception as e:
+                        sys.stderr.write(f"[update] 自动更新异常：{str(e)[:200]}\n")
         else:
             with _UPDATE_LOCK:
                 _UPDATE_STATE.update({"available": False, "checkedAt": 0, "error": ""})
         with _UPDATE_LOCK:
-            delay = UPDATE_RETRY if _UPDATE_STATE.get("error") else UPDATE_INTERVAL
+            delay = UPDATE_AUTO_INTERVAL if auto_install else (UPDATE_RETRY if _UPDATE_STATE.get("error") else UPDATE_INTERVAL)
         _UPDATE_WAKE.wait(delay)
         _UPDATE_WAKE.clear()
 
 
 def start_update_checker():
+    _load_update_status()
     threading.Thread(target=_update_loop, name="update-checker", daemon=True).start()
 
 
@@ -605,20 +764,73 @@ class Handler(BaseHTTPRequestHandler):
                     })
             self._reply(200, job)
             return
+        if path == "/api/update/check":
+            # fnmonitorpro 同款检查接口：30 分钟缓存，force=1 立即查询 GitHub Releases
+            qs = parse_qs(urlsplit(self.path).query)
+            force = (qs.get("force") or ["0"])[0].lower() in ("1", "true", "yes")
+            _update_check_once(force=force)
+            self._reply(200, update_status_info())
+            return
+        if path == "/api/update/download":
+            # 经 NAS 下载安装包：to=nas 存到指定目录，to=browser 由 NAS 代理流式下载到本电脑
+            qs = parse_qs(urlsplit(self.path).query)
+            to = (qs.get("to") or ["nas"])[0]
+            asset = _update_asset(_current_target())
+            if not asset:
+                _update_check_once(force=True)
+                asset = _update_asset(_current_target())
+            if not asset:
+                self._reply(400, {"ok": False, "error": "Release 中未找到当前平台安装包"})
+                return
+            if to == "browser":
+                try:
+                    ok, res = download_to_nas(asset)
+                    if not ok:
+                        self._reply(500, {"ok": False, "error": res}); return
+                    fp = Path(res)
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/octet-stream")
+                    self.send_header("Content-Length", str(fp.stat().st_size))
+                    self.send_header("Content-Disposition", 'attachment; filename="%s"' % fp.name.replace('"', ""))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    with open(fp, "rb") as f:
+                        while True:
+                            chunk = f.read(65536)
+                            if not chunk:
+                                break
+                            self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                except Exception as e:
+                    sys.stderr.write(f"[update] 代理下载到浏览器失败：{str(e)[:200]}\n")
+                return
+            dest = (qs.get("path") or [""])[0].strip()
+            ok, res = download_to_nas(asset, dest_dir=dest or None)
+            note = ("已保存到 NAS，可在飞牛文件管理中查看；也可在应用中心「手动安装」选择该文件升级"
+                    if ok else "")
+            self._reply(200 if ok else 400, {
+                "ok": ok, "path": res, "file": Path(res).name if ok else "",
+                "error": "" if ok else res, "note": note,
+            })
+            return
         if path == "/api/info":
-            # 供前端自动匹配 fnOS 安装包架构（x86 / ARM）并读取每日定时检查的更新结果
+            # 供前端自动匹配 fnOS 安装包架构（x86 / ARM）并读取定时检查的更新结果
             machine = platform.machine().lower()
-            arch = "arm" if machine.startswith(("aarch64", "arm")) else "x86"
+            arch = _current_target()
             with _UPDATE_LOCK:
                 u = dict(_UPDATE_STATE)
             self._reply(200, {
                 "arch": arch, "machine": machine, "platform": current_platform(),
                 "canInstall": _direct_update_ready(),
+                "autoUpdateInstall": auto_install_enabled(),
                 "update": {
-                    "available": u["available"],
-                    "latest": u["latest"],
-                    "checkedAt": u["checkedAt"],
-                    "assets": u["assets"],
+                    "available": u["available"], "latest": u["latest"],
+                    "checkedAt": u["checkedAt"], "assets": u["assets"],
+                    "notes": u["notes"], "lastCheck": u["lastCheckStr"],
+                    "error": u["error"], "htmlUrl": u["htmlUrl"],
+                    "downloadedFile": u["downloadedFile"], "downloadDir": u["downloadDir"],
+                    "downloadPath": str(update_dir()),
                 },
             })
             return
