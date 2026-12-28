@@ -1,3 +1,21 @@
 #!/bin/bash
-# 系统会先调用 main stop / start，此处无需额外操作
+# ============================================================
+# 户型装修设计 升级后置处理
+# 系统会先调用 main stop，解包新版后执行本回调，再调用 main start。
+# 重放 UI 软链接、权限修复、manifest 同步，防 fnOS 升级重置属主导致
+# 包用户无法写 app.pid / app.log 而启动失败。
+# ============================================================
+APP_NAME="${TRIM_APPNAME:-floorplan3d}"
+APP_DEST="${TRIM_APPDEST}"
+CMD_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+[ -f "${CMD_DIR}/_common.sh" ] && source "${CMD_DIR}/_common.sh" || true
+
+[ -f "${CMD_DIR}/_common.sh" ] && {
+    fp3d_link_ui "$APP_NAME" "$APP_DEST"
+    fp3d_fix_permissions "$APP_NAME" "$APP_DEST"
+    fp3d_sync_manifest "$APP_NAME" "$APP_DEST"
+}
+
+echo "户型装修设计 升级完成"
 exit 0

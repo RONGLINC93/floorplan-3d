@@ -61,6 +61,20 @@ def make_icon_png(size: int) -> bytes:
 
 
 # ---------------------------------------------------------------- fnpack 工程文件内容
+def manifest_changelog(version: str) -> str:
+    """从 CHANGELOG.md 对应版本章节提取单行说明，避免应用中心一直显示旧版本文案。"""
+    p = ROOT / "CHANGELOG.md"
+    if p.exists():
+        m = re.search(r"(?ms)^##\s*v?" + re.escape(version) + r"[^\n]*\n(.*?)(?=^##\s|\Z)",
+                      p.read_text(encoding="utf-8"))
+        if m:
+            items = [re.sub(r"^\s*[-*]\s*", "", ln).strip()
+                     for ln in m.group(1).splitlines() if ln.strip().startswith("- ")]
+            if items:
+                return "；".join(items)[:300].replace("\n", " ")
+    return f"{version} 功能更新"
+
+
 def manifest_text(version: str, platform: str) -> str:
     """fnOS manifest：key=value 紧凑格式（checksum 由 fnpack 构建时写入）。"""
     return (f"appname={APPNAME}\n"
@@ -81,136 +95,16 @@ def manifest_text(version: str, platform: str) -> str:
             f"checkport=true\n"
             f"ctl_stop=true\n"
             f"disable_authorization_path=false\n"
-            f"changelog={version} 新增指北针 / 电梯与楼板 / 女儿墙 / 雨棚等建筑构件，"
-            f"左右侧栏改为选项夹，服务器支持 IPv4/IPv6 双栈。\n")
-
-
-SHEBANG = "#!/bin/bash\n"
-
-
-def cmd_main_text() -> str:
-    # 与 fnmonitorpro 的 cmd/main 同款：PID 文件管理 python3 进程
-    return SHEBANG + """# 户型装修设计 生命周期主脚本
-APP_NAME="${TRIM_APPNAME:-floorplan3d}"
-PID_FILE="${TRIM_PKGVAR}/app.pid"
-LOG_FILE="${TRIM_PKGVAR}/app.log"
-APP_DIR="${TRIM_APPDEST}"
-PORT="${TRIM_SERVICE_PORT:-8765}"
-SERVICE_CMD="python3 $APP_DIR/app.py --port $PORT --data-dir $TRIM_PKGVAR/plans"
-
-is_running() {
-    [ -f "$PID_FILE" ] || return 1
-    local pid
-    pid=$(tr -d '[:space:]' < "$PID_FILE")
-    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
-}
-
-start() {
-    if is_running; then
-        echo "$APP_NAME is already running"
-        exit 0
-    fi
-    mkdir -p "${TRIM_PKGVAR}/plans" 2>/dev/null || true
-    if [ ! -f "$APP_DIR/app.py" ]; then
-        echo "错误：未找到 app.py（$APP_DIR/app.py）" > "$TRIM_TEMP_LOGFILE"
-        exit 1
-    fi
-    if ! command -v python3 >/dev/null 2>&1; then
-        echo "错误：系统中未找到 python3，无法启动" > "$TRIM_TEMP_LOGFILE"
-        exit 1
-    fi
-    cd "$APP_DIR" || { echo "错误：无法进入应用目录 $APP_DIR" > "$TRIM_TEMP_LOGFILE"; exit 1; }
-    nohup $SERVICE_CMD >> "$LOG_FILE" 2>&1 &
-    echo $! > "$PID_FILE"
-    sleep 1.5
-    if is_running; then
-        echo "$APP_NAME started (pid $(tr -d '[:space:]' < "$PID_FILE"))"
-        exit 0
-    fi
-    echo "错误：$APP_NAME 启动失败，请查看日志 $LOG_FILE" > "$TRIM_TEMP_LOGFILE"
-    tail -n 20 "$LOG_FILE" >> "$TRIM_TEMP_LOGFILE" 2>/dev/null
-    rm -f "$PID_FILE"
-    exit 1
-}
-
-stop() {
-    if [ -f "$PID_FILE" ]; then
-        local pid
-        pid=$(tr -d '[:space:]' < "$PID_FILE")
-        if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-            kill -TERM "$pid" 2>/dev/null
-            local i=0
-            while kill -0 "$pid" 2>/dev/null && [ $i -lt 20 ]; do
-                sleep 0.5
-                i=$((i + 1))
-            done
-            if kill -0 "$pid" 2>/dev/null; then
-                kill -KILL "$pid" 2>/dev/null
-            fi
-        fi
-        rm -f "$PID_FILE"
-    fi
-    echo "$APP_NAME stopped"
-    exit 0
-}
-
-status() {
-    if is_running; then
-        echo "$APP_NAME is running"
-        exit 0
-    fi
-    rm -f "$PID_FILE"
-    echo "$APP_NAME is not running"
-    exit 3
-}
-
-log() {
-    if [ -f "$LOG_FILE" ]; then
-        tail -n "${2:-100}" "$LOG_FILE"
-    else
-        echo "暂无日志"
-    fi
-    exit 0
-}
-
-case "$1" in
-    start)   start ;;
-    stop)    stop ;;
-    restart) stop; sleep 1; start ;;
-    status)  status ;;
-    log)     log "$@" ;;
-    *)       echo "用法: $0 {start|stop|restart|status|log}"; exit 1 ;;
-esac
-"""
+            f"changelog={manifest_changelog(version)}\n")
 
 
 def cmd_scripts() -> dict:
-    stub = SHEBANG + "# 系统会先调用 main stop / start，此处无需额外操作\nexit 0\n"
-    install_init = SHEBANG + """# 安装前检查：系统 python3 是否可用
-if ! command -v python3 >/dev/null 2>&1; then
-    echo "错误：系统中未找到 python3，无法安装""" + DISPLAY_NAME + """。" > "$TRIM_TEMP_LOGFILE"
-    exit 1
-fi
-echo "python3 环境检查通过: $(command -v python3)"
-exit 0
-"""
-    # 卸载向导的 wizard_delete_data=true 时清空应用数据目录（装修方案）；false 则保留
-    uninstall_callback = SHEBANG + """# 卸载后处理：按用户在卸载向导中的选择决定是否删除装修方案数据
-if [ "${wizard_delete_data}" = "true" ]; then
-    if [ -d "${TRIM_PKGVAR}/plans" ]; then
-        find "${TRIM_PKGVAR}/plans" -mindepth 1 -delete 2>/dev/null || true
-    fi
-    echo "已删除所有装修方案数据"
-else
-    echo "已保留装修方案数据（重新安装同版本后可继续使用）"
-fi
-exit 0
-"""
-    return {"main": cmd_main_text(),
-            "install_init": install_init, "install_callback": stub,
-            "upgrade_init": stub, "upgrade_callback": stub,
-            "uninstall_init": stub, "uninstall_callback": uninstall_callback,
-            "config_init": stub, "config_callback": stub}
+    """cmd 脚本以仓库 cmd/ 目录为唯一来源，避免打包模板与生命周期脚本两份漂移。"""
+    cmd_dir = ROOT / "cmd"
+    if not cmd_dir.is_dir():
+        sys.exit("[x] 未找到 cmd/ 目录，无法生成生命周期脚本")
+    return {p.name: p.read_text(encoding="utf-8")
+            for p in sorted(cmd_dir.iterdir()) if p.is_file()}
 
 
 def wizard_json(title: str, tips: list) -> str:

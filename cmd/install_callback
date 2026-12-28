@@ -1,3 +1,20 @@
 #!/bin/bash
-# 系统会先调用 main stop / start，此处无需额外操作
+# ============================================================
+# 户型装修设计 安装后置处理
+# 1) UI 软链接 2) 可执行权限与数据目录属主修复 3) 同步 manifest
+# 公共函数位于 cmd/_common.sh，与 upgrade_callback 共用。
+# ============================================================
+APP_NAME="${TRIM_APPNAME:-floorplan3d}"
+APP_DEST="${TRIM_APPDEST}"
+CMD_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+[ -f "${CMD_DIR}/_common.sh" ] && source "${CMD_DIR}/_common.sh" || true
+
+[ -f "${CMD_DIR}/_common.sh" ] && {
+    fp3d_link_ui "$APP_NAME" "$APP_DEST"
+    fp3d_fix_permissions "$APP_NAME" "$APP_DEST"
+    fp3d_sync_manifest "$APP_NAME" "$APP_DEST"
+}
+
+echo "户型装修设计 安装完成"
 exit 0
