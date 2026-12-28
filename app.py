@@ -15,7 +15,9 @@ LIBS = WWW / "libs"
 DATA_DIR = BASE / "plans"          # 可被 --data-dir 覆盖
 SETTINGS_STEM = "_settings"        # 全局应用设置（与方案同目录，方案列表里不显示）
 SETTINGS_NAME = SETTINGS_STEM + ".json"
+UPDATE_STATUS_STEM = "_update_status"   # 更新检查状态（与方案同目录，方案列表里不显示）
 CLIENTS_DIR = "_clients"           # 按设备隔离的客户端偏好（上次语言 / 上次视图），不依赖浏览器本地存储
+SYSTEM_STEMS = frozenset({SETTINGS_STEM, UPDATE_STATUS_STEM})
 LEGACY_SETTINGS_KEYS = ("autoTarget", "autoKeep", "mode", "lastLang")
 
 CTYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -35,7 +37,7 @@ def plan_path(name: str) -> Path:
     # 拦 / \ ..、Windows 盘符冒号（PureWindowsPath 遇 'C:x' 会整体换盘符逃出数据目录）、
     # 控制字符与 Windows 保留设备名（con / nul / com1 …）
     if (not name or len(name) > 80 or "/" in name or "\\" in name or ":" in name
-            or name in {".", "..", SETTINGS_STEM} or any(ord(c) < 32 for c in name)
+            or name in {".", ".."} or name in SYSTEM_STEMS or any(ord(c) < 32 for c in name)
             or name.split(".")[0].lower() in _WINDOWS_RESERVED):
         raise ValueError("方案名不合法")
     return DATA_DIR / (name + ".json")
@@ -71,7 +73,7 @@ UPDATE_INTERVAL = 24 * 3600          # 成功检查后每 24 小时复查一次
 UPDATE_RETRY = 3600                  # 网络失败时 1 小时后重试
 UPDATE_CHECK_CACHE = 30 * 60         # /api/update/check 检查结果缓存 30 分钟（与 fnmonitorpro 一致）
 # 自动更新沿用自动检测更新的检查节奏（UPDATE_INTERVAL），检测发现新版本即自动下载安装
-UPDATE_STATUS_NAME = "_update_status.json"   # 更新状态持久化到数据目录（重启后仍显示上次检查 / 已下载路径）
+UPDATE_STATUS_NAME = UPDATE_STATUS_STEM + ".json"   # 更新状态持久化到数据目录（重启后仍显示上次检查 / 已下载路径）
 _UPDATE_LOCK = threading.Lock()
 _UPDATE_WAKE = threading.Event()      # 设置里开关「自动检查 / 自动更新」时立即唤醒检查线程，不必等满周期
 _UPDATE_STATE = {"checkedAt": 0, "latest": "", "available": False, "assets": {}, "error": "",
@@ -900,7 +902,7 @@ class Handler(BaseHTTPRequestHandler):
             DATA_DIR.mkdir(parents=True, exist_ok=True)
             items = []
             for f in DATA_DIR.glob("*.json"):
-                if f.name == SETTINGS_NAME:
+                if f.stem in SYSTEM_STEMS:
                     continue
                 try:
                     st = f.stat()
