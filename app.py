@@ -145,7 +145,7 @@ def _load_update_status():
 
 def _fallback_assets(tag: str) -> dict:
     """API 限流时按官方 Release 资产命名构造下载地址（无 digest，下载时 fail-closed 不复用缓存）。"""
-    prefix = UPDATE_DL_PREFIX + tag + "/"
+    prefix = UPDATE_DL_PREFIX + "v" + tag + "/"
     names = {
         "x86": f"floorplan3d-{tag}-fnos-x86.fpk",
         "arm": f"floorplan3d-{tag}-fnos-arm.fpk",

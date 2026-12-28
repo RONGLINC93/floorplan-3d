@@ -2153,6 +2153,49 @@
       display: flex
     }
 
+    /* 更新重启全屏提醒：覆盖整个页面，更新期间禁止继续编辑，重启前图纸自动保存 */
+    #updFull {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(28, 22, 16, .82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      color: #fff
+    }
+
+    #updFull.open { display: flex }
+
+    #updFullCard {
+      width: 420px;
+      max-width: 90vw;
+      padding: 30px 32px;
+      background: var(--panel);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, .35);
+      text-align: center
+    }
+
+    #updFullIcon {
+      font-size: 40px;
+      line-height: 1;
+      margin-bottom: 14px;
+      color: var(--accent);
+      animation: updSpin 1.4s linear infinite
+    }
+
+    #updFullTitle { font-size: 19px; font-weight: 700; margin-bottom: 8px }
+    #updFullDesc { font-size: 13px; opacity: .8; line-height: 1.7; min-height: 42px }
+    #updFullBar { height: 6px; border-radius: 99px; background: rgba(128, 128, 128, .22); overflow: hidden; margin: 14px 0 4px }
+    #updFullBar>i { display: block; height: 100%; width: 6%; background: var(--accent); border-radius: 99px; transition: width .3s }
+    #updFullSaved { font-size: 12px; color: #2e9e5b; min-height: 18px; margin-top: 10px }
+    #updFullReload { margin-top: 14px }
+    @keyframes updSpin { to { transform: rotate(360deg) } }
+
     #setBox {
       background: var(--panel);
       border: 1px solid var(--line);
@@ -23499,6 +23542,52 @@
         setUpdMsg('检查更新失败：' + (e.message || '网络异常'), 'Update check failed: ' + (e.message || 'network error'), true);
       } finally { updBusy = false; renderUpdUI(); }
     }
+    /* 全屏更新提醒：覆盖整个页面，更新期间禁止继续编辑，重启前确保图纸已自动保存 */
+    let updFullSaved = false;
+    function updFullEnsure() {
+      let el = $('#updFull');
+      if (!el) {
+        el = document.createElement('div'); el.id = 'updFull';
+        el.innerHTML = `<div id="updFullCard" role="alertdialog" aria-modal="true">
+          <div id="updFullIcon">⟳</div>
+          <div id="updFullTitle"></div>
+          <div id="updFullDesc"></div>
+          <div id="updFullBar"><i></i></div>
+          <div id="updFullSaved"></div>
+          <button id="updFullReload" class="btn primary" hidden></button>
+        </div>`;
+        document.body.appendChild(el);
+        el.querySelector('#updFullReload').addEventListener('click', () => location.reload());
+      }
+      return el;
+    }
+    function updFullShow(title, desc, pct) {
+      const el = updFullEnsure();
+      el.classList.add('open');
+      el.querySelector('#updFullTitle').textContent = title;
+      el.querySelector('#updFullDesc').textContent = desc;
+      el.querySelector('#updFullBar>i').style.width = Math.max(4, Math.min(100, Number(pct) || 0)) + '%';
+      el.querySelector('#updFullSaved').textContent = updFullSaved
+        ? tr('✓ 当前图纸已自动保存，重启后不会丢失', '✓ Current plan autosaved — nothing will be lost')
+        : tr('⚠ 当前图纸自动保存未完成，请检查网络', '⚠ Autosave incomplete — please check the connection');
+      const btn = el.querySelector('#updFullReload');
+      btn.hidden = pct < 100;
+      if (pct >= 100) btn.textContent = tr('立即刷新', 'Refresh now');
+    }
+    function updFullHide() {
+      const el = $('#updFull'); if (el) el.classList.remove('open');
+    }
+    async function updSaveBeforeRestart() {
+      updFullSaved = false;
+      clearTimeout(autoSaveT); autoSaveT = null;
+      clearTimeout(autoRetryT); autoRetryT = null;
+      try {
+        const name = autoTarget(), cur = serializePlan();
+        if (cur !== autoSaved || name !== autoSavedName) await autoSave();
+        updFullSaved = (autoSaved === cur && autoSavedName === name);
+      } catch (e) { updFullSaved = false; }
+      return updFullSaved;
+    }
     let updPoll = null;
     function updShowProgress(on, phase) {
       const el = $('#setUpdProg'); if (el) el.hidden = !on;
@@ -23551,6 +23640,19 @@
         const files = j.fileTotal > 0 ? ` · ${j.fileDone}/${j.fileTotal}` : '';
         el.querySelector('#setUpdInstBar').style.width = inst + '%';
         el.querySelector('#setUpdInstVal').textContent = inst + '% ' + stage + files;
+      }
+      const full = $('#updFull');
+      if (full && full.classList.contains('open')) {
+        if (downloading) {
+          const val = el.querySelector('#setUpdDlVal')?.textContent || '';
+          updFullShow(tr('正在下载更新包…', 'Downloading update…'),
+            (updInfo?.version ? 'v' + updInfo.version + ' · ' : '') + val,
+            Math.max(4, Math.min(99, Number(j.dlPct || 0))));
+        } else {
+          const val = el.querySelector('#setUpdInstVal')?.textContent || '';
+          updFullShow(tr('正在安装更新…', 'Installing update…'), val,
+            Math.max(4, Math.min(99, Number(j.instPct || 0))));
+        }
       }
     }
     async function updateDownload(mode) {
@@ -23620,6 +23722,10 @@
         const key = 'done:' + j.version;
         if (updHandled === key) return true;
         updSetHandled(key);
+        updFullShow(
+          tr(`已安装 v${j.version}，服务正在重启`, `Installed v${j.version} — restarting service`),
+          tr('页面将在几秒后自动刷新，也可点击下方按钮立即刷新', 'This page will refresh automatically in a few seconds, or click below now'),
+          100);
         setUpdMsg(`已安装 v${j.version}，应用正在重启，请稍后刷新页面`, `Installed v${j.version} — restarting, please refresh shortly`, true);
         toast(tr('更新已安装，正在重启', 'Update installed — restarting'));
         setTimeout(() => location.reload(), 4000);
@@ -23627,7 +23733,7 @@
       }
       if (j.phase === 'error') {
         clearInterval(updPoll); updPoll = null; updInstalling = false; renderUpdUI();
-        updShowProgress(false);
+        updShowProgress(false); updFullHide();
         const key = 'error:' + (j.error || '');
         if (updHandled === key) return true;
         updSetHandled(key);
@@ -23666,6 +23772,11 @@
         if (j?.active) {
           updInstalling = true;
           renderUpdUI();
+          if (!$('#updFull')?.classList.contains('open')) {
+            await updSaveBeforeRestart();
+            updFullShow(tr('正在更新，即将重启…', 'Updating — restarting shortly…'),
+                        tr('请保持页面打开，服务重启后会自动刷新', 'Keep this page open — it will refresh after restart'), 4);
+          }
           updHandleProgress(j);
           updWatchProgress();
         } else if (j && (j.phase === 'done' || j.phase === 'error')) {
@@ -23685,7 +23796,16 @@
         updManualFallback(tr('程序目录不可写', 'App directory is not writable'));
         return;
       }
+      // 重启前先把正在编辑的图纸落盘，失败则暂停更新避免丢失改动
+      const saved = await updSaveBeforeRestart();
+      if (!saved) {
+        setUpdMsg('当前图纸自动保存失败，已暂停更新，请稍后重试', 'Autosave failed — update paused, please retry', true);
+        toast(tr('图纸保存失败，已暂停更新', 'Plan save failed — update paused'));
+        return;
+      }
       updInstalling = true;
+      updFullShow(tr('正在更新，即将重启…', 'Updating — restarting shortly…'),
+                  tr('请保持页面打开，服务重启后会自动刷新', 'Keep this page open — it will refresh after restart'), 4);
       updRenderProgress({ phase: 'download', dlStage: 'connecting', dlDone: 0, dlTotal: 0, dlSpeed: 0, dlElapsed: 0 });
       renderUpdUI();
       try {
@@ -23695,10 +23815,10 @@
         });
         const d = await r.json().catch(() => ({}));
         if (r.ok && d.ok && d.started) { updWatchProgress(); return; }
-        updInstalling = false; renderUpdUI(); updShowProgress(false);
+        updInstalling = false; renderUpdUI(); updShowProgress(false); updFullHide();
         updManualFallback(d.detail);
       } catch (e) {
-        updInstalling = false; renderUpdUI(); updShowProgress(false);
+        updInstalling = false; renderUpdUI(); updShowProgress(false); updFullHide();
         updManualFallback(tr('无法连接服务端更新接口', 'Cannot reach the update API'));
       }
     }
