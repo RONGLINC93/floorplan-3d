@@ -426,6 +426,8 @@ def _restart_service():
                         if rc is not None:
                             raise OSError(f"新进程启动后立即退出（code={rc}）")
                         (pkgvar / "app.pid").write_text(str(p.pid) + "\n", encoding="utf-8")
+                        out.write(("[update] 已拉起新服务进程 pid=%s\n" % p.pid).encode("utf-8"))
+                        out.flush()
                     os._exit(0)
                 except Exception as e:
                     log_err(str(e))
@@ -510,7 +512,7 @@ def _download_update_package(asset: dict, fp: Path, tmp: Path, progress=None) ->
     url = str(asset.get("url") or "")
     expect = str(asset.get("digest") or "").lower().replace("sha256:", "")
     api_size = int(asset.get("size") or 0)
-    urls = [url, url] + [m + url for m in GH_MIRRORS[1:] if url.startswith("https://github.com/")]
+    urls = [url] + [m + url for m in GH_MIRRORS[1:] if url.startswith("https://github.com/")]
     last_err = ""
     for attempt, u in enumerate(urls, 1):
         progress(phase="download", dlStage="connecting", dlAttempt=attempt, dlSpeed=0, dlElapsed=0,
@@ -519,7 +521,7 @@ def _download_update_package(asset: dict, fp: Path, tmp: Path, progress=None) ->
         t_start = time.time()
         try:
             req = urllib.request.Request(u, headers={"User-Agent": "floorplan3d-updater/" + app_version()})
-            with urllib.request.urlopen(req, timeout=60) as resp, open(tmp, "wb") as out:
+            with urllib.request.urlopen(req, timeout=12) as resp, open(tmp, "wb") as out:
                 try:
                     total = max(0, int(resp.headers.get("Content-Length") or 0))
                 except ValueError:
@@ -1117,12 +1119,12 @@ def main():
             "http://localhost:%d/" % args.port)), daemon=True).start()
     try:
         srv = DualStackServer(("::", args.port), Handler)
-        print("户型装修方案服务器: http://0.0.0.0:%d（IPv4/IPv6 双栈）  (网页目录 %s, 方案目录 %s)"
-              % (args.port, WWW, DATA_DIR), flush=True)
+        print("户型装修方案服务器 v%s: http://0.0.0.0:%d（IPv4/IPv6 双栈）  (网页目录 %s, 方案目录 %s)"
+              % (app_version() or "dev", args.port, WWW, DATA_DIR), flush=True)
     except OSError as e:
         srv = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
-        print("户型装修方案服务器: http://0.0.0.0:%d（仅 IPv4，IPv6 不可用：%s）  (网页目录 %s, 方案目录 %s)"
-              % (args.port, e, WWW, DATA_DIR), flush=True)
+        print("户型装修方案服务器 v%s: http://0.0.0.0:%d（仅 IPv4，IPv6 不可用：%s）  (网页目录 %s, 方案目录 %s)"
+              % (app_version() or "dev", args.port, e, WWW, DATA_DIR), flush=True)
     _SERVER = srv
     srv.serve_forever()
 
