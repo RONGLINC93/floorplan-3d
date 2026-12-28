@@ -143,6 +143,32 @@ def _load_update_status():
         pass
 
 
+def _fallback_assets(tag: str) -> dict:
+    """API 限流时按官方 Release 资产命名构造下载地址（无 digest，下载时 fail-closed 不复用缓存）。"""
+    prefix = UPDATE_DL_PREFIX + tag + "/"
+    names = {
+        "x86": f"floorplan3d-{tag}-fnos-x86.fpk",
+        "arm": f"floorplan3d-{tag}-fnos-arm.fpk",
+        "windows": f"floorplan3d-{tag}-windows.zip",
+        "linux": f"floorplan3d-{tag}-linux.tar.gz",
+        "macos": f"floorplan3d-{tag}-macos.tar.gz",
+    }
+    return {k: {"name": n, "url": prefix + n, "digest": "", "size": 0}
+            for k, n in names.items()}
+
+
+def _update_check_from_atom() -> str:
+    """GitHub API 匿名限流时改读 Release Atom 订阅（不消耗 API 配额）。"""
+    url = "https://github.com/RONGLINC93/floorplan-3d/releases.atom"
+    req = urllib.request.Request(url, headers={"User-Agent": "floorplan3d-update-checker"})
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        txt = resp.read(100000).decode("utf-8", "replace")
+    m = re.search(r"releases/tag/v?([0-9][0-9.]*)\b", txt)
+    if not m:
+        raise ValueError("无法从 Release 订阅解析最新版本号")
+    return m.group(1)
+
+
 def _update_check_once(force=False):
     """请求最新 Release 并缓存版本号、Release 说明与各平台安装包；30 分钟内复用缓存，force=True 强制刷新。"""
     with _UPDATE_LOCK:
@@ -195,9 +221,30 @@ def _update_check_once(force=False):
         _save_update_status()
         return st
     except Exception as e:
+        low = str(e).lower()
+        if "403" in low or "429" in low or "rate limit" in low:
+            try:
+                latest = _update_check_from_atom()
+                ver = app_version()
+                with _UPDATE_LOCK:
+                    _UPDATE_STATE.update({
+                        "checkedAt": time.time(), "latest": latest,
+                        "available": bool(latest) and _ver_tuple(latest) > _ver_tuple(ver),
+                        "assets": _fallback_assets(latest), "error": "",
+                        "notes": "GitHub API 暂时限流，已通过 Release 订阅获取最新版本；发布说明请查看发布页。",
+                        "htmlUrl": "https://github.com/RONGLINC93/floorplan-3d/releases/tag/v" + latest,
+                        "lastCheckStr": time.strftime("%Y-%m-%d %H:%M:%S"),
+                    })
+                    st = dict(_UPDATE_STATE)
+                _save_update_status()
+                return st
+            except Exception as e2:
+                err = "GitHub API 限流且订阅解析失败：" + str(e2)[:120]
+        else:
+            err = str(e)[:200]
         with _UPDATE_LOCK:
             _UPDATE_STATE["checkedAt"] = time.time()
-            _UPDATE_STATE["error"] = str(e)[:200]
+            _UPDATE_STATE["error"] = err
             st = dict(_UPDATE_STATE)
         _save_update_status()
         return st
