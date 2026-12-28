@@ -70,7 +70,7 @@ UPDATE_DL_PREFIX = "https://github.com/RONGLINC93/floorplan-3d/releases/download
 UPDATE_INTERVAL = 24 * 3600          # 成功检查后每 24 小时复查一次
 UPDATE_RETRY = 3600                  # 网络失败时 1 小时后重试
 UPDATE_CHECK_CACHE = 30 * 60         # /api/update/check 检查结果缓存 30 分钟（与 fnmonitorpro 一致）
-UPDATE_AUTO_INTERVAL = 6 * 3600      # 开启自动更新后每 6 小时检查并自动下载安装
+# 自动更新沿用自动检测更新的检查节奏（UPDATE_INTERVAL），检测发现新版本即自动下载安装
 UPDATE_STATUS_NAME = "_update_status.json"   # 更新状态持久化到数据目录（重启后仍显示上次检查 / 已下载路径）
 _UPDATE_LOCK = threading.Lock()
 _UPDATE_WAKE = threading.Event()      # 设置里开关「自动检查 / 自动更新」时立即唤醒检查线程，不必等满周期
@@ -685,7 +685,9 @@ def auto_update_enabled() -> bool:
 
 
 def auto_install_enabled() -> bool:
-    """读取应用设置里的「自动更新」开关（默认关，避免未经确认自重启）。"""
+    """读取应用设置里的「自动更新」开关（须同时开启「自动检查更新」，默认关）。"""
+    if not auto_update_enabled():
+        return False
     try:
         data = json.loads((DATA_DIR / SETTINGS_NAME).read_text(encoding="utf-8"))
         return data.get("autoUpdateInstall") is True
@@ -703,7 +705,9 @@ def _update_loop():
                 with _UPDATE_LOCK:
                     available = bool(_UPDATE_STATE.get("available"))
                     active = bool(_UPDATE_JOB.get("active"))
-                if available and not active and _direct_update_ready():
+                    check_ok = not _UPDATE_STATE.get("error")
+                # 自动检测更新成功后，发现新版本即自动下载、解包安装并重启
+                if check_ok and available and not active and _direct_update_ready():
                     try:
                         res = _start_update(_current_target())
                         sys.stderr.write(("[update] 自动更新已启动\n" if res.get("ok")
@@ -714,7 +718,7 @@ def _update_loop():
             with _UPDATE_LOCK:
                 _UPDATE_STATE.update({"available": False, "checkedAt": 0, "error": ""})
         with _UPDATE_LOCK:
-            delay = UPDATE_AUTO_INTERVAL if auto_install else (UPDATE_RETRY if _UPDATE_STATE.get("error") else UPDATE_INTERVAL)
+            delay = UPDATE_RETRY if _UPDATE_STATE.get("error") else UPDATE_INTERVAL
         _UPDATE_WAKE.wait(delay)
         _UPDATE_WAKE.clear()
 
@@ -1007,6 +1011,8 @@ class Handler(BaseHTTPRequestHandler):
                     except (OSError, ValueError):
                         pass
                     prev.update(data)                      # 合并写入：旧版本客户端只推局部字段时不会抹掉其它设置
+                    if prev.get("autoUpdate") is False:    # 自动检查关闭时不允许开启自动更新
+                        prev["autoUpdateInstall"] = False
                     for k in LEGACY_SETTINGS_KEYS:         # 清掉旧版全局设置里的本地保存偏好与客户端状态，避免残留
                         prev.pop(k, None)
                     tmp = f.with_suffix(".json.tmp")
