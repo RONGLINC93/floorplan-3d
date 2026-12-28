@@ -71,4 +71,11 @@ fp3d_fix_permissions() {
     if [ -n "${TRIM_PKGVAR:-}" ]; then
         chown -R "${app_user}:${app_user}" "${TRIM_PKGVAR}" 2>/dev/null || true
     fi
+    # 应用内更新时包用户需要同步 manifest / 图标到注册目录，否则应用中心版本号停在旧版
+    if command -v setfacl >/dev/null 2>&1; then
+        for mf in "/var/apps/${app_name}/manifest" "/usr/trim/apps/${app_name}/manifest" \
+                  "/var/apps/${app_name}/ICON.PNG" "/var/apps/${app_name}/ICON_256.PNG"; do
+            [ -f "$mf" ] && setfacl -m "u:${app_user}:rw" "$mf" 2>/dev/null || true
+        done
+    fi
 }

@@ -86,7 +86,7 @@ _UPDATE_JOB = {"active": False, "phase": "idle", "ok": False, "error": "", "vers
 FNOS_APPDEST = os.environ.get("TRIM_APPDEST", "")     # fnOS 应用运行目录（程序文件）；仅原生应用环境存在
 FNOS_PKGVAR = os.environ.get("TRIM_PKGVAR", "")       # fnOS 应用持久化数据目录（方案 / 临时更新包）
 # 下载兜底镜像：直连优先，失败后依次尝试公共镜像
-GH_MIRRORS = ("", "https://gh-proxy.com/", "https://ghfast.top/", "https://ghproxy.net/", "https://gh.llkk.cc/")
+GH_MIRRORS = ("https://gh-proxy.com/", "https://ghfast.top/", "https://ghproxy.net/", "https://gh.llkk.cc/", "")
 
 
 def _job(**kw):
@@ -98,7 +98,7 @@ def _job(**kw):
 
 def app_version() -> str:
     """从 manifest / index.html 读取当前版本号，避免与页面 APP_VER 脱节。"""
-    for path, pat in ((BASE / "manifest", r"(?m)^version=([^\s]+)"),
+    for path, pat in ((BASE / "manifest", r"(?m)^\s*version\s*=\s*([0-9][0-9.]*)"),
                       (WWW / "index.html", r"const APP_VER\s*=\s*'([^']+)'")):
         try:
             m = re.search(pat, path.read_text(encoding="utf-8"))
@@ -322,6 +322,20 @@ def _extract_update(fp: Path, staging: Path, progress=None) -> Path:
                 raise ValueError("安装包结构不正确（缺少 app.tgz）")
             raw_app = outer.extractfile(app_name).read()
             man_txt = outer.extractfile(man_name).read().decode("utf-8", "replace") if man_name else ""
+            # 同时保留 FPK 顶层的 manifest / 图标 / config 等包级文件，供应用内更新同步版本号
+            pkg_root = staging / "_pkg"
+            pkg_root.mkdir(parents=True, exist_ok=True)
+            for info in outer.getmembers():
+                rel = _safe_rel(info.name)
+                if not rel or rel == "app.tgz" or rel.startswith("_pkg/") or info.issym() or info.islnk():
+                    continue
+                dst = pkg_root / rel
+                if info.isdir():
+                    dst.mkdir(parents=True, exist_ok=True)
+                elif info.isfile():
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    with outer.extractfile(info) as src, open(dst, "wb") as out:
+                        shutil.copyfileobj(src, out)
         m = re.search(r"(?m)^checksum\s*=\s*([0-9a-fA-F]{32})", man_txt)
         if m and hashlib.md5(raw_app).hexdigest().lower() != m.group(1).lower():
             raise ValueError("安装包校验失败（checksum 不匹配）")
@@ -512,7 +526,7 @@ def _download_update_package(asset: dict, fp: Path, tmp: Path, progress=None) ->
     url = str(asset.get("url") or "")
     expect = str(asset.get("digest") or "").lower().replace("sha256:", "")
     api_size = int(asset.get("size") or 0)
-    urls = [url] + [m + url for m in GH_MIRRORS[1:] if url.startswith("https://github.com/")]
+    urls = [m + url for m in GH_MIRRORS if m and url.startswith("https://github.com/")] + [url]
     last_err = ""
     for attempt, u in enumerate(urls, 1):
         progress(phase="download", dlStage="connecting", dlAttempt=attempt, dlSpeed=0, dlElapsed=0,
@@ -609,7 +623,7 @@ def _install_update(target: str, asset: dict = None) -> dict:
             raise ValueError("安装包版本不高于当前版本")
 
         appdest = _update_root()
-        skip = {"plans", "_settings.json", "_clients"}
+        skip = {"plans", "_settings.json", "_clients", "_pkg"}
         files = [src for src in root.rglob("*")
                  if src.is_file() and src.relative_to(root).parts[0] not in skip]
         # 覆盖前整体备份程序文件（不含用户数据）；备份放在可写的数据目录下，避免程序目录父级只读
@@ -629,6 +643,21 @@ def _install_update(target: str, asset: dict = None) -> dict:
                 dst_tmp.replace(dst)
                 installed.append(rel)
                 _job(phase="install", fileDone=i, fileTotal=n, instPct=40 + int(55 * i / max(n, 1)))
+            # FPK 顶层 manifest / 图标 / config 同步到程序目录，避免应用中心版本号停在旧版
+            pkg = root / "_pkg"
+            if pkg.is_dir() and current_platform() == "fnos":
+                for src in pkg.rglob("*"):
+                    if not src.is_file():
+                        continue
+                    rel = src.relative_to(pkg)
+                    if rel.parts[0] in {"cmd", "wizard"}:
+                        continue   # 系统分区目录由 fnOS 安装/升级流程管理，包用户无写权限
+                    dst = appdest / rel
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    dst_tmp = dst.with_name(dst.name + ".update.tmp")
+                    shutil.copyfile(src, dst_tmp)
+                    dst_tmp.replace(dst)
+                    installed.append(dst.relative_to(appdest))
             pycache = appdest / "__pycache__"
             if pycache.is_dir():
                 shutil.rmtree(pycache, ignore_errors=True)
