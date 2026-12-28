@@ -23347,6 +23347,7 @@
     let canDirectUpdate = false;                                 // fnOS 原生应用且程序目录可写时，服务端可下载解包覆盖并自重启
     let updFailed = false;                                       // 直接更新失败：显示错误与「手动更新」按钮，不自动下载
     let updNotes = '', updLastCheck = '', updDownloadedFile = '', updDownloadPath = '';
+    const UPD_STATUS_KEY = 'fp_upd_status';
     let updMsg = { zh: '尚未检查更新；点「检查更新」获取最新版本。', en: 'Not checked yet — click “Check for updates” to see the latest release.', link: true };
     function updVer(s) { return String(s || '').replace(/^v/i, '').split(/[.-]/).map(x => parseInt(x, 10) || 0); }
     function updNewer(a, b) {
@@ -23354,7 +23355,26 @@
       for (let i = 0; i < n; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; }
       return false;
     }
-    function setUpdMsg(zh, en, link = false) { updMsg = { zh, en, link }; renderUpdUI(); }
+    function setUpdMsg(zh, en, link = false) {
+      updMsg = { zh, en, link };
+      // 终态状态记入会话存储，刷新网页后打开「更新」页能恢复显示
+      if (!/^(正在|重新连接|连接下载|Checking|Connecting|Downloading)/.test(zh)) {
+        try { sessionStorage.setItem(UPD_STATUS_KEY, JSON.stringify({ ...updMsg, lastCheck: updLastCheck })); } catch (e) {}
+      }
+      renderUpdUI();
+    }
+    function updRestoreStatus() {
+      try {
+        const s = JSON.parse(sessionStorage.getItem(UPD_STATUS_KEY) || 'null');
+        if (s && typeof s.zh === 'string' && typeof s.en === 'string') {
+          updMsg = { zh: s.zh, en: s.en, link: !!s.link };
+          updLastCheck = s.lastCheck || updLastCheck;
+          if (/直接更新失败/.test(s.zh)) updFailed = true;
+          return s.lastCheck || '';
+        }
+      } catch (e) {}
+      return null;
+    }
     function renderUpdBadge() {
       const b = $('#updBadge'); if (!b) return;
       const hasNew = !!(SET.autoUpdate !== false && updInfo && updNewer(updInfo.version, APP_VER) && updInfo.assets?.[updArch]);
@@ -23435,10 +23455,10 @@
       } else if (updInfo && updNewer(ver, APP_VER)) {
         const asset = updAsset();
         setUpdMsg(asset
-          ? `发现新版本 v${ver}，可点击「更新」直接升级，或下载到 NAS / 本电脑手动安装`
+          ? `发现新版本 v${ver}，可点击「立即更新」直接升级，或下载到 NAS / 本电脑手动安装`
           : `发现新版本 v${ver}，但暂无当前平台（${updTarget()}）的安装包`,
           asset
-            ? `Version v${ver} is available — click “Update” to upgrade, or download it manually`
+            ? `Version v${ver} is available — click “Update now” to upgrade, or download it manually`
             : `Version v${ver} is available, but no package for ${updTarget()}`, true);
       } else {
         setUpdMsg(`当前已是最新版本 v${APP_VER}`, `You are up to date (v${APP_VER})`, true);
@@ -23661,6 +23681,8 @@
       }
     }
     async function loadServerInfo() {
+      const cachedCheck = updRestoreStatus();          // 先恢复会话中最近一次更新状态
+      renderUpdUI();
       try {
         const r = await fetch('/api/info'); if (!r.ok) return;
         const d = await r.json();
@@ -23669,12 +23691,20 @@
         if (typeof d?.canInstall === 'boolean') canDirectUpdate = d.canInstall;
         if (typeof d?.autoUpdateInstall === 'boolean') SET.autoUpdateInstall = d.autoUpdateInstall;
         const cb = $('#setAutoUpdateInstall'); if (cb) cb.checked = !!SET.autoUpdateInstall;
-        if (d?.update) applyCheckResult({
-          ok: true, latest: d.update.latest, notes: d.update.notes,
-          last_check: d.update.lastCheck, download_path: d.update.downloadPath,
-          downloaded_file: d.update.downloadedFile, can_install: canDirectUpdate,
-          assets: d.update.assets
-        });
+        if (d?.update) {
+          const u = d.update;
+          // 服务端检查结果更新（或无会话缓存）时以服务端为准，否则保留本会话的操作结果提示
+          if (cachedCheck === null || (u.lastCheck && u.lastCheck !== cachedCheck) || u.error) {
+            applyCheckResult({
+              ok: !u.error, error: u.error || '', latest: u.latest, notes: u.notes,
+              last_check: u.lastCheck, download_path: u.downloadPath,
+              downloaded_file: u.downloadedFile, can_install: canDirectUpdate,
+              assets: u.assets
+            });
+          } else {
+            updLastCheck = u.lastCheck || updLastCheck;
+          }
+        }
         renderUpdUI();
         // 更新进行中时，自动接回进度轮询与进度显示
         await updSyncProgress();
@@ -23932,7 +23962,9 @@
       mask.querySelectorAll('.set-pane').forEach(p => p.hidden = p.dataset.settab !== k);
       mask.querySelectorAll('#setTabs [data-settab]').forEach(b => b.classList.toggle('on', b.dataset.settab === k));
       mask.querySelector('.set-main').scrollTop = 0;
-      if (k === 'update') updSyncProgress();   // 正在更新时重开设置 / 切到「更新」页，立刻恢复进度条与轮询
+      if (k === 'update') {                    // 重开设置 / 切到「更新」页时恢复更新状态与进度
+        if (!updBusy && !updInstalling) loadServerInfo(); else updSyncProgress();
+      }
     }
     function applySetLabels() {                                   // 设置弹窗文案统一翻译，语言切换时可原地刷新
       const mask = $('#setMask'); if (!mask) return;
