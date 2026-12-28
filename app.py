@@ -678,6 +678,12 @@ def _install_update(target: str, asset: dict = None) -> dict:
         finally:
             shutil.rmtree(backup, ignore_errors=True)
         _job(phase="done", ok=True, version=new_ver, instPct=100, active=False)
+        if FNOS_PKGVAR:
+            try:
+                with open(Path(FNOS_PKGVAR) / "app.log", "ab") as out:
+                    out.write(("[update] 新版本 v%s 已安装，正在重启服务...\n" % new_ver).encode("utf-8"))
+            except OSError:
+                pass
         _restart_service()
         return {"ok": True, "version": new_ver, "restarting": True}
     except Exception as e:
