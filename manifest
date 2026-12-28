@@ -1,5 +1,5 @@
 appname=floorplan3d
-version=1.0.79
+version=1.0.80
 display_name=户型装修设计
 desc=纯前端的户型装修设计工具：2D 平面图摆放家具、拆改墙体、测量尺寸，一键切换 Three.js 3D 场景鸟瞰或第一人称漫游，支持方案保存到服务器。仅供学习交流使用。
 source=thirdparty
@@ -15,4 +15,4 @@ service_port=8765
 checkport=true
 ctl_stop=true
 disable_authorization_path=false
-changelog=启动日志带当前版本号，更新重启时记录新进程 PID，便于确认更新后实际运行的是新版本。；安装包下载直连超时由 60 秒缩短至 12 秒且只尝试一次，直连不通时更快切到加速镜像，避免应用内更新长时间卡在连接阶段。
+changelog=设置「更新」页的版本说明改为固定高度白底滚动区域，长发布说明不再撑开整个设置弹窗。；更新包下载改为优先走加速镜像、直连兜底，直连缓慢时不再拖慢整个更新过程。；应用内更新同步覆盖 FPK 顶层的 manifest 与图标，并在安装/升级回调中开放注册目录对应文件的写权限，应用中心版本号随更新同步刷新；版本号解析兼容 fnOS 对齐格式的 manifest。
