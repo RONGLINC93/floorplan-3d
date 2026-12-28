@@ -7342,7 +7342,7 @@
       if (grp === '门') return dt === 'venthole' || dt === 'sqventhole' ? { w: 160, sill: 2400 } : { w: dt === 'slid' ? 1400 : dt === 'roller' ? 1800 : dt === 'fold' ? 1800 : dt === 'auto' ? 1600 : SET.defDoorW, dh: SET.defDoorH };
       if (grp === '窗') return { w: SET.defWinW, sill: SET.defWinSill, wh: defWinHMM() };
       if (CORE_DRAW_DEF[dt]) return CORE_DRAW_DEF[dt]();
-      if (LAMP_DRAW_DEF[dt]) return { r: LAMP_DRAW_DEF[dt][1], z: LAMP_DRAW_DEF[dt][2] };
+      if (LAMP_DRAW_DEF[dt]) return { r: LAMP_DRAW_DEF[dt][1], z: dt === 'lampCeil' ? ceilingLampDefaultZ() : LAMP_DRAW_DEF[dt][2] };
       const ex = extraDefaults(dt);                                   // 扩展构件沿用原先硬编码默认值，弹窗里只覆盖用户改过的字段
       return Object.keys(ex).length > 1 ? ex : null;
     }
@@ -7371,7 +7371,7 @@
       const vals = ui.drawPresets[dt];
       drawPresetFields(dt).forEach(f => {
         if (f.opts) { if (!f.opts.some(x => x[0] === vals[f.k])) vals[f.k] = f.def; }
-        else if (!Number.isFinite(+vals[f.k])) vals[f.k] = SET.drawDef?.[dt]?.[f.k] ?? f.def;   // 设置里的建筑默认尺寸优先于内置值
+        else if (!Number.isFinite(+vals[f.k]) || (dt === 'lampCeil' && f.k === 'z' && !vals.__customZ && !SET.drawDef?.lampCeil?.z)) vals[f.k] = SET.drawDef?.[dt]?.[f.k] ?? f.def;   // 设置里的建筑默认尺寸优先于内置值；吸顶灯高度随层高 / 楼板厚度自动刷新
       });
       return vals;
     }
@@ -7427,6 +7427,7 @@
               return;
             }
             if (!(f.k in o) || !Number.isFinite(+vals[f.k])) return;
+            if (p.dt === 'lampCeil' && f.k === 'z' && o.type === 'ceil' && !vals.__customZ && !SET.drawDef?.lampCeil?.z) return;   // 吸顶灯未手动改预设时保留按落点计算的贴顶高度
             o[f.k] = clampPreset(vals[f.k], f.min, f.max, f.step); touched = true;
           });
           if (k === 'walls' && p.dt === 'wall' && Number.isFinite(+vals.h)) {    // 墙高单独存在 wallH，0 = 跟随层高
@@ -19656,6 +19657,18 @@
       const r = roomAtPoint(x, y);
       return r && !roomNoCeil(r) ? roomCeilMM(r) : 0;
     }
+    // 层顶楼板厚度（mm）：优先取落点所在的层顶楼板，未画则取第一块，均未画按默认 100mm
+    function topSlabThickMM(x, y) {
+      const slabs = state.slabs || [];
+      const s = (Number.isFinite(x) && Number.isFinite(y)
+        ? slabs.find(s => s.top && Math.abs(x - s.x) <= (s.w || 0) / 2 && Math.abs(y - s.y) <= (s.d || 0) / 2)
+        : null) || slabs.find(s => s.top);
+      return Math.max(20, Math.min(1000, +s?.thick || 100));
+    }
+    // 吸顶灯默认安装高度（mm）：贴层顶楼板底面 = 当前楼层高度 − 楼板厚度（50mm 取整）
+    function ceilingLampDefaultZ(x, y) {
+      return Math.max(300, Math.min(8000, Math.round((currentFloorH() - topSlabThickMM(x, y)) / 50) * 50));
+    }
     // 入户门：默认原始户型标记 entry 的门洞；「入户」工具可改指任一原始门洞（d{i}）或自画的门（O+openingId），持久化、全局唯一
     function entryDoorId() {
       const e = state.entryDoor;
@@ -20745,7 +20758,10 @@
           }
           const q = snapPoint(p, e.shiftKey);
           const ceilMM = ceilAtPoint(q.x, q.y);                           // 吸顶 / 筒灯 / 射灯默认贴住所在房间的天花（室外 / 挑空回落默认高度）
-          const z = ['ceil', 'down', 'spot'].includes(T[0]) && ceilMM ? Math.max(300, Math.min(8000, Math.round((ceilMM - 150) / 50) * 50)) : T[2];
+          const z = ['ceil', 'down', 'spot'].includes(T[0])
+            ? (ceilMM ? Math.max(300, Math.min(8000, Math.round((ceilMM - 150) / 50) * 50))
+                      : (T[0] === 'ceil' ? ceilingLampDefaultZ(q.x, q.y) : T[2]))
+            : T[2];
           mutate(() => (state.lamps = state.lamps || []).push({ id, type: T[0], x: Math.round(q.x / 10) * 10, y: Math.round(q.y / 10) * 10, r: T[1], z, on: true, rot: 0, pitch: 0, ...(PASSIVE_STYLES[T[0]] ? { style: PASSIVE_STYLES[T[0]][1] } : {}) }));
           select({ kind: 'lamp', id });
           toast(ui.drawTool === 'lampFloorSock'
@@ -22595,15 +22611,16 @@
         : `<input type="number" id="tp_${f.k}" value="${vals[f.k]}" min="${f.min}" max="${f.max}" step="${f.step}">`}</label>`).join('');
       fields.forEach(f => {
         const el = q('#tp_' + f.k);
-        el.oninput = () => { const v = f.opts ? el.value : parseFloat(el.value); if (f.opts || Number.isFinite(v)) vals[f.k] = v; };
+        el.oninput = () => { const v = f.opts ? el.value : parseFloat(el.value); if (f.opts || Number.isFinite(v)) { vals[f.k] = v; if (dt === 'lampCeil' && f.k === 'z') vals.__customZ = true; } };
         el.onchange = () => {                                           // 失焦 / 回车时钳制到合法范围，输入过程中不打断
           if (f.opts) { vals[f.k] = el.value; return; }
           const v = parseFloat(el.value);
           if (!Number.isFinite(v)) { el.value = vals[f.k]; return; }
           vals[f.k] = clampPreset(v, f.min, f.max, f.step); el.value = vals[f.k];
+          if (dt === 'lampCeil' && f.k === 'z') vals.__customZ = true;
         };
       });
-      q('#tpReset').onclick = () => fields.forEach(f => { const d = SET.drawDef?.[dt]?.[f.k] ?? f.def; vals[f.k] = d; const el = q('#tp_' + f.k); if (el) el.value = d; });
+      q('#tpReset').onclick = () => fields.forEach(f => { const d = SET.drawDef?.[dt]?.[f.k] ?? f.def; vals[f.k] = d; if (dt === 'lampCeil' && f.k === 'z') vals.__customZ = false; const el = q('#tp_' + f.k); if (el) el.value = d; });
       panel.classList.add('open');
       applyTpPos();                                                     // 每次打开按记忆位置还原（窗口已显示，才能拿到真实尺寸钳制）
     }
@@ -28639,8 +28656,8 @@
         return;
       }
       const R = { chandelier: .19, ceil: .17, down: .065, spot: .07, floor: .16 }[l.type] || .15;
-      if (l.type === 'chandelier') {                            // 吊杆：从灯具上方房间的天花挂到灯体（室外 / 无天花挑空回落 2.75m 默认）
-        const rodTop = Math.max(Y + .1, (ceilAtPoint(l.x, l.y) || 2750) / 1000);
+      if (l.type === 'chandelier') {                            // 吊杆：从灯具上方房间的天花挂到灯体；无吊顶时吊点贴层顶楼板底面（层高 − 楼板厚度）
+        const rodTop = Math.max(Y + .1, (ceilAtPoint(l.x, l.y) || ceilingLampDefaultZ(l.x, l.y)) / 1000);
         const rod = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, rodTop - Y, 8), mat('#4d4a45', { roughness: .5, metalness: .4 }));
         rod.position.y = Y + (rodTop - Y) / 2; g.add(rod);
       }
