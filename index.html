@@ -2189,8 +2189,9 @@
     }
 
     #updFullTitle { font-size: 19px; font-weight: 700; margin-bottom: 8px }
-    #updFullDesc { font-size: 13px; opacity: .8; line-height: 1.7; min-height: 42px }
-    #updFullBar { height: 6px; border-radius: 99px; background: rgba(128, 128, 128, .22); overflow: hidden; margin: 14px 0 4px }
+    #updFullDesc { font-size: 13px; opacity: .8; line-height: 1.7; min-height: 22px }
+    #updFullStage { font-size: 12px; font-weight: 600; color: var(--accent); line-height: 1.6; margin: 8px 0 0; white-space: pre-line }
+    #updFullBar { height: 6px; border-radius: 99px; background: rgba(128, 128, 128, .22); overflow: hidden; margin: 10px 0 4px }
     #updFullBar>i { display: block; height: 100%; width: 6%; background: var(--accent); border-radius: 99px; transition: width .3s }
     #updFullSaved { font-size: 12px; color: #2e9e5b; min-height: 18px; margin-top: 10px }
     #updFullReload { margin-top: 14px }
@@ -23569,6 +23570,7 @@
           <div id="updFullIcon">⟳</div>
           <div id="updFullTitle"></div>
           <div id="updFullDesc"></div>
+          <div id="updFullStage"></div>
           <div id="updFullBar"><i></i></div>
           <div id="updFullSaved"></div>
           <button id="updFullReload" class="btn primary" hidden></button>
@@ -23578,11 +23580,40 @@
       }
       return el;
     }
-    function updFullShow(title, desc, pct) {
+    // 进度条上方一行：更新过程（当前阶段）+ 下载进度（含已下 / 总大小与速率）+ 安装解包进度；两阶段共用同一个进度条
+    function updFullStageText(j) {
+      const connecting = j.phase === 'download' && (j.dlStage === 'connecting' || (!j.dlTotal && !j.dlDone));
+      const wait = Math.max(0, Number(j.dlElapsed || 0));
+      const dl = connecting
+        ? tr('连接中', 'Connecting') + (wait ? ` (${wait}s)` : '')
+        : Math.max(0, Math.min(100, Number(j.dlPct || 0))) + '%'
+          + '（' + (j.dlTotal > 0 ? `${updFmtSize(j.dlDone)} / ${updFmtSize(j.dlTotal)}` : updFmtSize(j.dlDone))
+          + (j.dlSpeed > 0 ? ' · ' + updFmtSpeed(j.dlSpeed) : '') + '）';
+      const inst = Math.max(0, Math.min(100, Number(j.instPct || 0))) + '%'
+        + (j.fileTotal > 0 ? `（${j.fileDone}/${j.fileTotal}）` : '');
+      const step = j.phase === 'download' ? tr('下载更新包', 'Downloading')
+        : j.phase === 'extract' ? tr('解包更新包', 'Extracting')
+        : j.phase === 'install' ? tr('安装覆盖', 'Installing')
+        : j.phase === 'done' ? tr('安装完成', 'Installed')
+        : tr('准备更新', 'Preparing');
+      return tr(`更新过程：${step}\n下载进度 ${dl}\n安装解包进度 ${inst}`,
+                `Update: ${step}\nDownload ${dl}\nInstall / Extract ${inst}`);
+    }
+    function updFullCombinedPct(j) {
+      if (j.phase === 'done') return 100;
+      if (j.phase === 'extract' || j.phase === 'install') {
+        return Math.min(99, 55 + Math.max(0, Math.min(100, Number(j.instPct || 0))) * .44);
+      }
+      return Math.min(55, Math.max(0, Math.min(100, Number(j.dlPct || 0))) * .55);
+    }
+    function updFullShow(title, desc, pct, stage) {
       const el = updFullEnsure();
       el.classList.add('open');
       el.querySelector('#updFullTitle').textContent = title;
       el.querySelector('#updFullDesc').textContent = desc;
+      const st = el.querySelector('#updFullStage');
+      st.textContent = stage || '';
+      st.hidden = !stage;
       el.querySelector('#updFullBar>i').style.width = Math.max(4, Math.min(100, Number(pct) || 0)) + '%';
       el.querySelector('#updFullSaved').textContent = updFullSaved
         ? tr('✓ 当前图纸已自动保存，重启后不会丢失', '✓ Current plan autosaved — nothing will be lost')
@@ -23625,51 +23656,54 @@
         : Math.max(1, Math.round((n || 0) / 1024)) + ' KB/s';
     }
     function updRenderProgress(j) {
-      const el = $('#setUpdProg'); if (!el) return;
+      const el = $('#setUpdProg');
       const downloading = j.phase === 'download';
       const installing = j.phase === 'extract' || j.phase === 'install';
       if (!downloading && !installing) { updShowProgress(false); return; }
       updShowProgress(true, j.phase);
+      let val = '';
       if (downloading) {
-        const bar = el.querySelector('#setUpdDlBar'), val = el.querySelector('#setUpdDlVal');
+        const bar = el?.querySelector('#setUpdDlBar'), vel = el?.querySelector('#setUpdDlVal');
         // 连接 GitHub / CDN 阶段还没有总大小：显示连接状态与等待时长，避免「0%」看起来像卡死
         if (j.dlStage === 'connecting' || (!j.dlTotal && !j.dlDone)) {
           const wait = Math.max(0, Number(j.dlElapsed || 0));
           const attempt = Number(j.dlAttempt || 0);
-          bar.style.width = '2%';
+          if (bar) bar.style.width = '2%';
           const label = attempt > 1
             ? tr(`重新连接下载（第 ${attempt} 次）…`, `Reconnecting (try ${attempt})…`)
             : tr('连接下载服务器…', 'Connecting…');
-          val.textContent = label + (wait ? ` (${wait}s)` : '');
+          val = label + (wait ? ` (${wait}s)` : '');
         } else {
           const dl = Number(j.dlPct || 0);
-          bar.style.width = Math.max(0, Math.min(100, dl)) + '%';
+          if (bar) bar.style.width = Math.max(0, Math.min(100, dl)) + '%';
           const dlTxt = dl < 0 ? tr('下载中', 'Downloading') : dl + '%';
           const size = j.dlTotal > 0
             ? ` · ${updFmtSize(j.dlDone)} / ${updFmtSize(j.dlTotal)}`
             : ` · ${updFmtSize(j.dlDone)}`;
           const spd = j.dlSpeed > 0 ? ' · ' + updFmtSpeed(j.dlSpeed) : '';
-          val.textContent = dlTxt + size + spd;
+          val = dlTxt + size + spd;
         }
+        if (vel) vel.textContent = val;
       } else {
         const inst = Math.max(0, Math.min(100, Number(j.instPct || 0)));
         const stage = j.phase === 'extract' ? tr('解包', 'Extract') : tr('覆盖', 'Copy');
         const files = j.fileTotal > 0 ? ` · ${j.fileDone}/${j.fileTotal}` : '';
-        el.querySelector('#setUpdInstBar').style.width = inst + '%';
-        el.querySelector('#setUpdInstVal').textContent = inst + '% ' + stage + files;
+        if (el) {
+          el.querySelector('#setUpdInstBar').style.width = inst + '%';
+          el.querySelector('#setUpdInstVal').textContent = inst + '% ' + stage + files;
+        }
+        val = inst + '% ' + stage + files;
       }
       const full = $('#updFull');
       if (full && full.classList.contains('open')) {
-        if (downloading) {
-          const val = el.querySelector('#setUpdDlVal')?.textContent || '';
-          updFullShow(tr('正在下载更新包…', 'Downloading update…'),
-            (updInfo?.version ? 'v' + updInfo.version + ' · ' : '') + val,
-            Math.max(4, Math.min(99, Number(j.dlPct || 0))));
-        } else {
-          const val = el.querySelector('#setUpdInstVal')?.textContent || '';
-          updFullShow(tr('正在安装更新…', 'Installing update…'), val,
-            Math.max(4, Math.min(99, Number(j.instPct || 0))));
-        }
+        const ver = updInfo?.version ? 'v' + updInfo.version : '';
+        const connecting = downloading && (j.dlStage === 'connecting' || (!j.dlTotal && !j.dlDone));
+        const desc = [ver, connecting ? val : ''].filter(Boolean).join(' · ')
+          || tr('请保持页面打开，服务重启后会自动刷新', 'Keep this page open — it will refresh after restart');
+        updFullShow(downloading
+            ? tr('正在下载更新包…', 'Downloading update…')
+            : tr('正在安装更新…', 'Installing update…'),
+          desc, updFullCombinedPct(j), updFullStageText(j));
       }
     }
     async function updateDownload(mode) {
@@ -23742,7 +23776,8 @@
         updFullShow(
           tr(`已安装 v${j.version}，服务正在重启`, `Installed v${j.version} — restarting service`),
           tr('页面将在几秒后自动刷新，也可点击下方按钮立即刷新', 'This page will refresh automatically in a few seconds, or click below now'),
-          100);
+          100, updFullStageText({ phase: 'done', dlPct: 100, dlDone: j.dlDone, dlTotal: j.dlTotal,
+            instPct: 100, fileDone: j.fileDone, fileTotal: j.fileTotal }));
         setUpdMsg(`已安装 v${j.version}，应用正在重启，请稍后刷新页面`, `Installed v${j.version} — restarting, please refresh shortly`, true);
         toast(tr('更新已安装，正在重启', 'Update installed — restarting'));
         setTimeout(() => location.reload(), 4000);
@@ -23792,7 +23827,8 @@
           if (!$('#updFull')?.classList.contains('open')) {
             await updSaveBeforeRestart();
             updFullShow(tr('正在更新，即将重启…', 'Updating — restarting shortly…'),
-                        tr('请保持页面打开，服务重启后会自动刷新', 'Keep this page open — it will refresh after restart'), 4);
+                        tr('请保持页面打开，服务重启后会自动刷新', 'Keep this page open — it will refresh after restart'), 4,
+                        updFullStageText({ phase: 'download', dlStage: 'connecting', dlPct: 0, instPct: 0 }));
           }
           updHandleProgress(j);
           updWatchProgress();
@@ -23822,7 +23858,8 @@
       }
       updInstalling = true;
       updFullShow(tr('正在更新，即将重启…', 'Updating — restarting shortly…'),
-                  tr('请保持页面打开，服务重启后会自动刷新', 'Keep this page open — it will refresh after restart'), 4);
+                  tr('请保持页面打开，服务重启后会自动刷新', 'Keep this page open — it will refresh after restart'), 4,
+                  updFullStageText({ phase: 'download', dlStage: 'connecting', dlPct: 0, instPct: 0 }));
       updRenderProgress({ phase: 'download', dlStage: 'connecting', dlDone: 0, dlTotal: 0, dlSpeed: 0, dlElapsed: 0 });
       renderUpdUI();
       try {
