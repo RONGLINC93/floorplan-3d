@@ -1,5 +1,5 @@
 appname=floorplan3d
-version=1.0.77
+version=1.0.78
 display_name=户型装修设计
 desc=纯前端的户型装修设计工具：2D 平面图摆放家具、拆改墙体、测量尺寸，一键切换 Three.js 3D 场景鸟瞰或第一人称漫游，支持方案保存到服务器。仅供学习交流使用。
 source=thirdparty
@@ -15,4 +15,4 @@ service_port=8765
 checkport=true
 ctl_stop=true
 disable_authorization_path=false
-changelog=1.0.76 新增指北针 / 电梯与楼板 / 女儿墙 / 雨棚等建筑构件，左右侧栏改为选项夹，服务器支持 IPv4/IPv6 双栈。
+changelog=修复 fnOS 升级后服务未自动启动：`cmd/main` 增加 PID 归属校验（防止 PID 被系统复用时误判「已在运行」而跳过启动）、显式 PATH、启动失败原因落盘与静默 `status`；`install_callback` / `upgrade_callback` 补齐 UI 软链接、程序可执行权限、数据目录属主修复与 manifest 同步，避免升级重置权限后服务起不来；打包脚本改为直接读取 `cmd/` 目录，不再维护两份生命周期脚本。
