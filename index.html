@@ -2616,7 +2616,7 @@
     .set-pane[data-settab="update"] .set-hint.upd-notes {
       white-space: pre-wrap;
       opacity: .75;
-      margin-top: -8px;
+      margin-top: 0;
       margin-bottom: 12px
     }
 
@@ -23321,7 +23321,7 @@
       ['setUpdCheckLbl', '在线检查新版本', 'Check online for updates'],
       ['setUpdCheckBtn', '检查更新', 'Check for updates'],
       ['setUpdDoLbl', '立即更新', 'Update now'],
-      ['setUpdDoBtn', '更新', 'Update'],
+      ['setUpdDoBtn', '立即更新', 'Update now'],
       ['setUpdManualLbl', '手动安装', 'Manual install'],
       ['setUpdManualBtn', '手动更新', 'Manual update'],
       ['setUpdNasPathLbl', 'NAS 下载目录', 'NAS download folder'],
@@ -23331,8 +23331,8 @@
       ['setUpdDlBrowserBtn', '下载到本电脑', 'Download to PC'],
       ['setUpdDlLbl', '下载进度', 'Download'],
       ['setUpdInstLbl', '安装进度', 'Install'],
-      ['setUpdHint', '所有下载均由 NAS 端经 GitHub 加速镜像完成并做 SHA256 校验，电脑无需直连 GitHub。点「更新」自动下载当前平台（fnOS / Windows / macOS / Linux）安装包、解包覆盖并重启；也可「下载到 NAS」选任意飞牛存储目录，或「下载到本电脑」手动解包覆盖程序目录后重启服务。已有方案数据保存在独立目录，不受影响。', 'All downloads run on the NAS via GitHub mirror acceleration with SHA256 verification — your PC never connects to GitHub directly. “Update” downloads the package for your platform (fnOS / Windows / macOS / Linux), unpacks and restarts; you can also save it to a NAS folder or download it to this PC, then unpack over the app folder and restart. Existing plans are kept.'],
-      ['setUpdHintDesktop', '点「更新」由服务端经 GitHub 加速镜像下载当前平台（Windows / macOS / Linux）安装包、解包覆盖并重启完成升级，文件经 SHA256 校验；也可「下载到本电脑」保存安装包手动更新。已有方案数据保存在独立目录，不受影响。', '“Update” downloads the package for your platform (Windows / macOS / Linux) via mirror acceleration, verifies SHA256, unpacks and restarts; you can also download the package to this PC for manual update. Existing plans are kept.'],
+      ['setUpdHint', '所有下载均由 NAS 端经 GitHub 加速镜像完成并做 SHA256 校验，电脑无需直连 GitHub。点「立即更新」自动下载当前平台（fnOS / Windows / macOS / Linux）安装包、解包覆盖并重启；也可「下载到 NAS」选任意飞牛存储目录，或「下载到本电脑」手动解包覆盖程序目录后重启服务。已有方案数据保存在独立目录，不受影响。', 'All downloads run on the NAS via GitHub mirror acceleration with SHA256 verification — your PC never connects to GitHub directly. “Update now” downloads the package for your platform (fnOS / Windows / macOS / Linux), unpacks and restarts; you can also save it to a NAS folder or download it to this PC, then unpack over the app folder and restart. Existing plans are kept.'],
+      ['setUpdHintDesktop', '点「立即更新」由服务端经 GitHub 加速镜像下载当前平台（Windows / macOS / Linux）安装包、解包覆盖并重启完成升级，文件经 SHA256 校验；也可「下载到本电脑」保存安装包手动更新。已有方案数据保存在独立目录，不受影响。', '“Update now” downloads the package for your platform (Windows / macOS / Linux) via mirror acceleration, verifies SHA256, unpacks and restarts; you can also download the package to this PC for manual update. Existing plans are kept.'],
       ['setUpdNote', '更新来源：https://github.com/RONGLINC93/floorplan-3d/releases', 'Update source: https://github.com/RONGLINC93/floorplan-3d/releases']
     ];
     /* ======================= 设置「更新」：GitHub Releases 检查与 FPK 下载 ======================= */
@@ -23392,7 +23392,7 @@
       if (hasNew) q('#setUpdDoLbl').textContent = tr('发现新版本 v' + updInfo.version, 'New version v' + updInfo.version + ' available');
       const doBtn = q('#setUpdDoBtn');
       doBtn.disabled = updBusy || updInstalling;
-      doBtn.textContent = updInstalling ? tr('更新中…', 'Updating…') : tr('更新', 'Update');
+      doBtn.textContent = updInstalling ? tr('更新中…', 'Updating…') : tr('立即更新', 'Update now');
       const manRow = q('#setUpdManualRow');
       if (manRow) manRow.hidden = !(asset && (updFailed || !canDirectUpdate));
       const notes = q('#setUpdNotes');
@@ -23812,16 +23812,16 @@
           <div class="set-row" id="setUpdArchRow"><label for="setUpdArch" id="setUpdArchLbl"></label><select id="setUpdArch" class="upd-sel"><option value="x86" id="setUpdArchX86"></option><option value="arm" id="setUpdArchArm"></option></select><span id="setUpdPlatVal" class="upd-plat" hidden></span></div>
           <div class="set-row"><label id="setUpdCheckLbl"></label><button type="button" class="btn upd-btn primary" id="setUpdCheckBtn"></button></div>
           <div class="set-hint upd-status" id="setUpdStatus"></div>
-          <div class="set-hint upd-notes" id="setUpdNotes" hidden></div>
           <div class="set-row" id="setUpdDoRow" hidden><label id="setUpdDoLbl"></label><button type="button" class="btn upd-btn primary" id="setUpdDoBtn"></button></div>
-          <div class="set-row" id="setUpdManualRow" hidden><label id="setUpdManualLbl"></label><button type="button" class="btn upd-btn" id="setUpdManualBtn"></button></div>
-          <div class="set-row" id="setUpdNasPathRow"><label for="setUpdNasPath" id="setUpdNasPathLbl"></label><input type="text" id="setUpdNasPath" class="upd-sel" placeholder="留空 = 默认数据目录 update 文件夹"></div>
-          <div class="set-row" id="setUpdDlNasRow"><label id="setUpdDlNasLbl"></label><button type="button" class="btn upd-btn" id="setUpdDlNasBtn"></button></div>
-          <div class="set-row" id="setUpdDlBrowserRow"><label id="setUpdDlBrowserLbl"></label><button type="button" class="btn upd-btn" id="setUpdDlBrowserBtn"></button></div>
           <div class="upd-prog" id="setUpdProg" hidden>
             <div class="upd-prog-row" id="setUpdDlRow"><span id="setUpdDlLbl"></span><div class="upd-bar"><i id="setUpdDlBar"></i></div><b id="setUpdDlVal"></b></div>
             <div class="upd-prog-row" id="setUpdInstRow" hidden><span id="setUpdInstLbl"></span><div class="upd-bar"><i id="setUpdInstBar"></i></div><b id="setUpdInstVal"></b></div>
           </div>
+          <div class="set-hint upd-notes" id="setUpdNotes" hidden></div>
+          <div class="set-row" id="setUpdManualRow" hidden><label id="setUpdManualLbl"></label><button type="button" class="btn upd-btn" id="setUpdManualBtn"></button></div>
+          <div class="set-row" id="setUpdNasPathRow"><label for="setUpdNasPath" id="setUpdNasPathLbl"></label><input type="text" id="setUpdNasPath" class="upd-sel" placeholder="留空 = 默认数据目录 update 文件夹"></div>
+          <div class="set-row" id="setUpdDlNasRow"><label id="setUpdDlNasLbl"></label><button type="button" class="btn upd-btn" id="setUpdDlNasBtn"></button></div>
+          <div class="set-row" id="setUpdDlBrowserRow"><label id="setUpdDlBrowserLbl"></label><button type="button" class="btn upd-btn" id="setUpdDlBrowserBtn"></button></div>
           <div class="set-hint" id="setUpdHint"></div>
           <div class="about-note" id="setUpdNote"></div>
           </div>
