@@ -28,7 +28,7 @@ PORT = int(os.environ.get("FLOORPLAN_PORT", "8765"))  # 打包时可用 FLOORPLA
 FNPACK = ROOT / "tools" / "bin" / "fnpack.exe"      # 官方打包工具（Windows 版）
 
 WWW_FILES = ["index.html", "favicon.ico", "libs", "LICENSE", "README.md", "CHANGELOG.md"]
-EXCLUDE = {".env", ".git", "__pycache__", ".playwright-cli", "plans",
+EXCLUDE = {".env", ".git", "__pycache__", ".playwright-cli", "plans", "data",
            "server.log", ".codebuddy", "node_modules", ".idea", ".vscode"}
 
 

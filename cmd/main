@@ -55,7 +55,7 @@ start() {
     if is_running; then
         exit 0   # 已在运行：幂等返回，不重复记日志
     fi
-    mkdir -p "${TRIM_PKGVAR}/plans" 2>/dev/null || true
+    mkdir -p "${TRIM_PKGVAR}/plans" "${TRIM_PKGVAR}/settings" 2>/dev/null || true
     if [ ! -f "$APP_DIR/app.py" ]; then
         echo "错误：未找到 app.py（$APP_DIR/app.py）" > "$TRIM_TEMP_LOGFILE"
         exit 1
@@ -69,7 +69,7 @@ start() {
         mv -f "$LOG_FILE" "$LOG_FILE.1" 2>/dev/null || : > "$LOG_FILE"
     fi
 
-    nohup python3 "$APP_DIR/app.py" --port "$PORT" --data-dir "$TRIM_PKGVAR/plans" \
+    nohup python3 "$APP_DIR/app.py" --port "$PORT" --data-dir "$TRIM_PKGVAR" \
         >> "$LOG_FILE" 2>&1 &
     echo $! > "$PID_FILE"
     sleep 1.5

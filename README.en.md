@@ -116,7 +116,7 @@ Ambulance medical cabin: open the rear doors to see the full-height cabinets, in
 The following features are all added on top of the original project (which is a single `index.html` with CDN dependencies):
 
 - **Python local server** (`app.py`, pure Python standard library, zero third-party dependencies; static assets are gzip-compressed): hosts the web UI so any device on the same network — phones, tablets, computers — can access it from a browser (`http://<your-ip>:8765`)
-- **Server-side plan storage**: plans are saved as JSON in the server's `plans/` directory with save / open / delete support, plus automatic saving to a per-device server draft slot (`Autosave-<device-id>.json`); writes use "temp file + atomic replace" to prevent corruption. All plans, settings and "last language / last view" preferences live on the server (`plans/_clients/` per device) with no browser-local storage, so they survive device changes and drafts from different devices never overwrite each other
+- **Server-side plan storage**: plans are saved as JSON in the server's `data/plans/` directory with save / open / delete support, plus automatic saving to a per-device server draft slot (`Autosave-<device-id>.json`); writes use "temp file + atomic replace" to prevent corruption. Global settings, sign-in credentials and "last language / last view" preferences live in `data/settings/` (`clients/` per device) with no browser-local storage, so they survive device changes and drafts from different devices never overwrite each other; legacy `plans/` data is migrated automatically on first launch
 - **Fully localized dependencies**: Three.js and the icon library are now loaded from the local `libs/` directory instead of the jsDelivr CDN — no internet access needed to load the UI and 3D engine (saving / autosaving still requires the Python server)
 - **One-click launch**: on Windows, double-click `启动服务器.bat` to start the server (requires only Python installed, no other dependencies)
 - **Mobile support**: on phones / small tablets (≤820px) the top bar collapses into an "⋯ Tools" menu and the side panels become drawers with a mask; floating widgets are re-staggered to avoid overlap, touch targets are enlarged, and wall-length input gains an "Apply" button; a "Landscape" button enters fullscreen and locks orientation (phones keep the collapsible mobile layout in landscape)
@@ -201,7 +201,8 @@ Although the whole app lives in a single `index.html` file, its internals are or
 index.html          Main program (all 2D / 3D logic in a single file)
 libs/               Local Three.js and other dependency libraries
 app.py              Python local server (web hosting + plan storage API)
-plans/              Plans saved on the server (JSON)
+data/plans/         Plans, thumbnails and auto-drafts saved on the server
+data/settings/      Global settings, sign-in credentials, update status and per-device preferences
 启动服务器.bat       One-click launch script for Windows
 CHANGELOG.md        Changelog (entries up to v1.0.16 archived in docs/CHANGELOG-archive.md)
 push.py             Git push script (python push.py [commit message])

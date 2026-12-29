@@ -1,10 +1,10 @@
 # 户型装修方案 · 本地服务器（纯 Python 标准库，无第三方依赖）
 # 功能：托管网页界面（index.html + libs/）；方案存取 API（JSON，原子写入防损坏）
-# 启动：python app.py [--port 8765] [--data-dir plans]
+# 启动：python app.py [--port 8765] [--data-dir data]
 #       端口可用 FLOORPLAN_PORT 指定；未显式指定且默认端口被占用时自动顺延
 #       飞牛 fnOS 原生应用由 cmd/main 传入 --port 与 --data-dir（应用数据目录）
 """Floor-plan app: stdlib-only server hosting the web UI and plan storage API."""
-import argparse, errno, gzip, hashlib, io, json, os, platform, re, shutil, socket, subprocess, sys, tarfile, tempfile, threading, time, urllib.request, webbrowser, zipfile
+import argparse, errno, gzip, hashlib, hmac, html, io, json, os, platform, re, secrets, shutil, socket, subprocess, sys, tarfile, tempfile, threading, time, urllib.request, webbrowser, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
@@ -13,12 +13,17 @@ BASE = Path(__file__).resolve().parent
 # 网页目录：脚本同级有 index.html 就用同级（本地直接运行），否则用 www/ 子目录（fnOS 应用包）
 WWW = BASE if (BASE / "index.html").exists() else BASE / "www"
 LIBS = WWW / "libs"
-DATA_DIR = BASE / "plans"          # 可被 --data-dir 覆盖
-SETTINGS_STEM = "_settings"        # 全局应用设置（与方案同目录，方案列表里不显示）
+DATA_DIR = BASE / "data"           # 应用数据根目录，可被 --data-dir 覆盖
+PLANS_DIR = DATA_DIR / "plans"     # 方案 JSON、同名 PNG 缩略图与自动草稿
+SETTINGS_DIR = DATA_DIR / "settings"  # 全局设置、登录凭据、更新状态与设备偏好
+SETTINGS_STEM = "_settings"        # 全局应用设置
 SETTINGS_NAME = SETTINGS_STEM + ".json"
-UPDATE_STATUS_STEM = "_update_status"   # 更新检查状态（与方案同目录，方案列表里不显示）
-CLIENTS_DIR = "_clients"           # 按设备隔离的客户端偏好（上次语言 / 上次视图），不依赖浏览器本地存储
-SYSTEM_STEMS = frozenset({SETTINGS_STEM, UPDATE_STATUS_STEM})
+AUTH_STEM = "_auth"                # 登录开关与凭据哈希，独立于 SETTINGS，避免前端设置读写到密码哈希
+AUTH_NAME = AUTH_STEM + ".json"
+UPDATE_STATUS_STEM = "_update_status"   # 更新检查状态
+UPDATE_STATUS_NAME = UPDATE_STATUS_STEM + ".json"   # 更新状态持久化到数据目录（重启后仍显示上次检查 / 已下载路径）
+CLIENTS_DIR = "clients"            # 位于 SETTINGS_DIR 下：按设备隔离的客户端偏好（上次语言 / 上次视图）
+SYSTEM_STEMS = frozenset({SETTINGS_STEM, UPDATE_STATUS_STEM, AUTH_STEM})
 LEGACY_SETTINGS_KEYS = ("autoTarget", "autoKeep", "mode", "lastLang")
 
 CTYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -41,7 +46,7 @@ def plan_path(name: str) -> Path:
             or name in {".", ".."} or name in SYSTEM_STEMS or any(ord(c) < 32 for c in name)
             or name.split(".")[0].lower() in _WINDOWS_RESERVED):
         raise ValueError("方案名不合法")
-    return DATA_DIR / (name + ".json")
+    return PLANS_DIR / (name + ".json")
 
 
 def client_id(handler) -> str:
@@ -52,7 +57,7 @@ def client_id(handler) -> str:
 
 
 def client_prefs_path(cid: str) -> Path:
-    return DATA_DIR / CLIENTS_DIR / (cid + ".json")
+    return SETTINGS_DIR / CLIENTS_DIR / (cid + ".json")
 
 
 _PLAN_LOCKS = {}                     # 方案写入锁：同名方案并发保存互斥（固定 .tmp 文件名下必须串行）
@@ -67,6 +72,203 @@ def _plan_lock(path: Path) -> threading.Lock:
         return lk
 
 
+# ---------------------------------------------------------------- 登录保护
+# 凭据哈希独立存于 data/settings/_auth.json（不进 _settings.json，避免前端设置读写触碰密码哈希）；
+# 会话 token 只存内存 + HttpOnly Cookie，重启服务后需重新登录。
+AUTH_COOKIE = "fp_auth"
+AUTH_TTL = 7 * 24 * 3600          # 会话有效期 7 天，请求时滑动续期
+AUTH_PBKDF2_ROUNDS = 150000
+AUTH_MAX_FAILS = 5
+AUTH_LOCK_SECS = 60
+_AUTH_LOCK = threading.Lock()
+_AUTH_SESSIONS = {}               # token -> {"user": str, "exp": float}
+_AUTH_FAILS = {}                  # client ip -> (fails, lock_until)
+
+
+def _auth_path() -> Path:
+    return SETTINGS_DIR / AUTH_NAME
+
+
+def _read_auth() -> dict:
+    try:
+        d = json.loads(_auth_path().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_auth(cfg: dict):
+    SETTINGS_DIR.mkdir(parents=True, exist_ok=True)
+    f = _auth_path()
+    with _plan_lock(f):
+        tmp = f.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(f)
+
+
+def _auth_enabled() -> bool:
+    """登录保护已开启（含尚未设置密码的待初始化状态）。"""
+    return _read_auth().get("enabled") is True
+
+
+def _auth_setup_needed(cfg: dict = None) -> bool:
+    """已开启登录保护但还没有密码哈希：需要跳转到设置密码页。"""
+    c = cfg if cfg is not None else _read_auth()
+    return c.get("enabled") is True and not c.get("hash")
+
+
+def _auth_new_session(username: str) -> str:
+    token = secrets.token_urlsafe(32)
+    with _AUTH_LOCK:
+        _AUTH_SESSIONS[token] = {"user": username, "exp": time.time() + AUTH_TTL}
+    return token
+
+
+def _hash_password(password: str, salt: str = None):
+    salt = salt or secrets.token_hex(16)
+    h = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"),
+                            bytes.fromhex(salt), AUTH_PBKDF2_ROUNDS).hex()
+    return salt, h
+
+
+def _verify_password(password: str, cfg: dict) -> bool:
+    try:
+        _, h = _hash_password(password, cfg.get("salt", ""))
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(h, cfg.get("hash", ""))
+
+
+def _cookie_value(handler, name: str) -> str:
+    for part in (handler.headers.get("Cookie") or "").split(";"):
+        k, _, v = part.strip().partition("=")
+        if k == name:
+            return v
+    return ""
+
+
+def _auth_cookie_header(token: str, max_age: int = None) -> str:
+    age = "" if max_age is None else "; Max-Age=%d" % max_age
+    return "%s=%s; Path=/; HttpOnly; SameSite=Lax%s" % (AUTH_COOKIE, token, age)
+
+
+def _auth_session(handler) -> str:
+    """返回当前登录用户名；未登录 / 过期返回空串。"""
+    token = _cookie_value(handler, AUTH_COOKIE)
+    if not token:
+        return ""
+    now = time.time()
+    with _AUTH_LOCK:
+        s = _AUTH_SESSIONS.get(token)
+        if not s or s["exp"] <= now:
+            _AUTH_SESSIONS.pop(token, None)
+            return ""
+        s["exp"] = now + AUTH_TTL
+        return s["user"]
+
+
+def _auth_clear_sessions():
+    with _AUTH_LOCK:
+        _AUTH_SESSIONS.clear()
+
+
+def _auth_fail_lock(ip: str) -> int:
+    with _AUTH_LOCK:
+        _, until = _AUTH_FAILS.get(ip, (0, 0))
+        if until and until <= time.time():
+            _AUTH_FAILS.pop(ip, None)
+            return 0
+        return max(0, int(until - time.time()))
+
+
+def _auth_fail_record(ip: str) -> int:
+    """记录一次失败，返回剩余可尝试次数（0 表示已锁定）。"""
+    now = time.time()
+    with _AUTH_LOCK:
+        fails, until = _AUTH_FAILS.get(ip, (0, 0))
+        if until and until <= now:      # 只在锁定到期后清零，未锁定时要持续累计失败次数
+            fails = 0
+        fails += 1
+        _AUTH_FAILS[ip] = (fails, now + AUTH_LOCK_SECS if fails >= AUTH_MAX_FAILS else 0)
+        return max(0, AUTH_MAX_FAILS - fails)
+
+
+def _auth_login_page() -> str:
+    """未登录时返回的独立登录页：零外部依赖，不加载主应用与方案数据。"""
+    return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录 · 户型装修设计</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+background:#f6f2ec;color:#3a2f26;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+.card{width:100%;max-width:360px;background:#fff;border:1px solid #e6ddd2;border-radius:14px;padding:28px 26px;box-shadow:0 16px 44px rgba(60,40,20,.10)}
+.logo{width:44px;height:44px;border-radius:11px;background:#b5653a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin-bottom:14px}
+h1{margin:0 0 4px;font-size:20px}.sub{margin:0 0 20px;color:#85776a;font-size:13px}
+label{display:block;margin:12px 0 5px;font-weight:600;font-size:13px}
+input{width:100%;padding:10px 12px;border:1px solid #ddd2c5;border-radius:8px;font-size:14px;outline:none}
+input:focus{border-color:#b5653a;box-shadow:0 0 0 3px rgba(181,101,58,.12)}
+button{width:100%;margin-top:18px;padding:11px;border:0;border-radius:8px;background:#b5653a;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+button:hover{background:#9f5530}button:disabled{opacity:.6;cursor:wait}
+.err{min-height:20px;margin-top:10px;color:#c0392b;font-size:13px}
+</style></head><body><div class="card"><div class="logo">⌂</div><h1 id="t">登录</h1><p class="sub" id="s">请输入账号密码以访问户型装修设计</p>
+<form id="f"><label id="lu" for="u">用户名</label><input id="u" autocomplete="username" maxlength="32" required>
+<label id="lp" for="p">密码</label><input id="p" type="password" autocomplete="current-password" required>
+<div class="err" id="e"></div><button id="b" type="submit">登录</button></form></div><script>
+const en=!/^zh/i.test(navigator.language||'zh');
+if(en){document.documentElement.lang='en';document.title='Sign in · Floor Plan Designer';
+document.getElementById('t').textContent='Sign in';document.getElementById('s').textContent='Enter your credentials to access Floor Plan Designer';
+document.getElementById('lu').textContent='Username';document.getElementById('lp').textContent='Password';document.getElementById('b').textContent='Sign in';}
+document.getElementById('u').focus();
+document.getElementById('f').addEventListener('submit',async ev=>{ev.preventDefault();
+const e=document.getElementById('e'),b=document.getElementById('b');e.textContent='';b.disabled=true;
+try{const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({username:document.getElementById('u').value.trim(),password:document.getElementById('p').value})});
+const d=await r.json().catch(()=>({}));if(r.ok&&d.ok){location.href='/';return;}
+e.textContent=d.detail||(en?'Sign in failed':'登录失败');}
+catch(err){e.textContent=en?'Network error, please retry':'网络错误，请重试';}
+b.disabled=false;});
+</script></body></html>"""
+
+
+def _auth_setup_page(default_user: str) -> str:
+    """首次开启登录保护但尚未设置密码时返回的「设置密码」页。"""
+    return """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>设置密码 · 户型装修设计</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+background:#f6f2ec;color:#3a2f26;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+.card{width:100%;max-width:360px;background:#fff;border:1px solid #e6ddd2;border-radius:14px;padding:28px 26px;box-shadow:0 16px 44px rgba(60,40,20,.10)}
+.logo{width:44px;height:44px;border-radius:11px;background:#b5653a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin-bottom:14px}
+h1{margin:0 0 4px;font-size:20px}.sub{margin:0 0 20px;color:#85776a;font-size:13px}
+label{display:block;margin:12px 0 5px;font-weight:600;font-size:13px}
+input{width:100%;padding:10px 12px;border:1px solid #ddd2c5;border-radius:8px;font-size:14px;outline:none}
+input:focus{border-color:#b5653a;box-shadow:0 0 0 3px rgba(181,101,58,.12)}
+button{width:100%;margin-top:18px;padding:11px;border:0;border-radius:8px;background:#b5653a;color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+button:hover{background:#9f5530}button:disabled{opacity:.6;cursor:wait}
+.err{min-height:20px;margin-top:10px;color:#c0392b;font-size:13px}
+</style></head><body><div class="card"><div class="logo">⌂</div><h1 id="t">设置登录密码</h1><p class="sub" id="s">已开启登录保护，请先设置管理员账号与密码（至少 6 位）</p>
+<form id="f"><label id="lu" for="u">用户名</label><input id="u" autocomplete="username" maxlength="32" required value="__DEFAULT_USER__">
+<label id="lp" for="p">新密码（至少 6 位）</label><input id="p" type="password" autocomplete="new-password" minlength="6" required>
+<label id="lp2" for="p2">确认新密码</label><input id="p2" type="password" autocomplete="new-password" minlength="6" required>
+<div class="err" id="e"></div><button id="b" type="submit">设置密码并进入</button></form></div><script>
+const en=!/^zh/i.test(navigator.language||'zh');
+if(en){document.documentElement.lang='en';document.title='Set password · Floor Plan Designer';
+document.getElementById('t').textContent='Set sign-in password';document.getElementById('s').textContent='Sign-in protection is on. Choose an administrator username and password (at least 6 characters)';
+document.getElementById('lu').textContent='Username';document.getElementById('lp').textContent='New password (at least 6 characters)';
+document.getElementById('lp2').textContent='Confirm new password';document.getElementById('b').textContent='Save password & continue';}
+document.getElementById('u').focus();
+document.getElementById('f').addEventListener('submit',async ev=>{ev.preventDefault();
+const e=document.getElementById('e'),b=document.getElementById('b'),u=document.getElementById('u'),p=document.getElementById('p'),p2=document.getElementById('p2');
+if(p.value!==p2.value){e.textContent=en?'Passwords do not match':'两次输入的密码不一致';return;}
+if(p.value.length<6){e.textContent=en?'Password must be at least 6 characters':'密码至少需要 6 位';return;}
+e.textContent='';b.disabled=true;
+try{const r=await fetch('/api/auth/setup',{method:'POST',headers:{'Content-Type':'application/json'},
+body:JSON.stringify({username:u.value.trim(),password:p.value})});
+const d=await r.json().catch(()=>({}));if(r.ok&&d.ok){location.href='/';return;}
+if(r.status===403){location.reload();return;}
+e.textContent=d.detail||(en?'Setup failed':'设置失败');}
+catch(err){e.textContent=en?'Network error, please retry':'网络错误，请重试';}
+b.disabled=false;});
+</script></body></html>""".replace("__DEFAULT_USER__", html.escape(default_user or "admin", quote=True))
+
+
 # 服务端每日定时检查 GitHub Releases：结果缓存在内存，供前端状态栏版本号提示与「更新」页使用
 UPDATE_API = "https://api.github.com/repos/RONGLINC93/floorplan-3d/releases/latest"
 UPDATE_DL_PREFIX = "https://github.com/RONGLINC93/floorplan-3d/releases/download/"
@@ -74,7 +276,6 @@ UPDATE_INTERVAL = 24 * 3600          # 成功检查后每 24 小时复查一次
 UPDATE_RETRY = 3600                  # 网络失败时 1 小时后重试
 UPDATE_CHECK_CACHE = 30 * 60         # /api/update/check 检查结果缓存 30 分钟（与 fnmonitorpro 一致）
 # 自动更新沿用自动检测更新的检查节奏（UPDATE_INTERVAL），检测发现新版本即自动下载安装
-UPDATE_STATUS_NAME = UPDATE_STATUS_STEM + ".json"   # 更新状态持久化到数据目录（重启后仍显示上次检查 / 已下载路径）
 _UPDATE_LOCK = threading.Lock()
 _UPDATE_WAKE = threading.Event()      # 设置里开关「自动检查 / 自动更新」时立即唤醒检查线程，不必等满周期
 _UPDATE_STATE = {"checkedAt": 0, "latest": "", "available": False, "assets": {}, "error": "",
@@ -121,8 +322,8 @@ def _save_update_status():
             st = {k: _UPDATE_STATE.get(k) for k in
                   ("latest", "available", "notes", "publishedAt", "htmlUrl",
                    "lastCheckStr", "downloadedFile", "downloadDir")}
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        f = DATA_DIR / UPDATE_STATUS_NAME
+        SETTINGS_DIR.mkdir(parents=True, exist_ok=True)
+        f = SETTINGS_DIR / UPDATE_STATUS_NAME
         tmp = f.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
         tmp.replace(f)
@@ -133,7 +334,7 @@ def _save_update_status():
 def _load_update_status():
     """启动时恢复上次持久化的更新状态。"""
     try:
-        st = json.loads((DATA_DIR / UPDATE_STATUS_NAME).read_text(encoding="utf-8"))
+        st = json.loads((SETTINGS_DIR / UPDATE_STATUS_NAME).read_text(encoding="utf-8"))
         if isinstance(st, dict):
             with _UPDATE_LOCK:
                 for k in ("latest", "available", "notes", "publishedAt", "htmlUrl",
@@ -671,7 +872,7 @@ def _install_update(target: str, asset: dict = None) -> dict:
             raise ValueError("安装包版本不高于当前版本")
 
         appdest = _update_root()
-        skip = {"plans", "_settings.json", "_clients", "_pkg"}
+        skip = {"plans", "data", "_settings.json", "_clients", "_pkg"}
         files = [src for src in root.rglob("*")
                  if src.is_file() and src.relative_to(root).parts[0] not in skip]
         # 覆盖前整体备份程序文件（不含用户数据）；备份放在可写的数据目录下，避免程序目录父级只读
@@ -765,7 +966,7 @@ def _start_update(target: str) -> dict:
 def auto_update_enabled() -> bool:
     """读取应用设置里的「自动检查更新」开关，默认开启。"""
     try:
-        data = json.loads((DATA_DIR / SETTINGS_NAME).read_text(encoding="utf-8"))
+        data = json.loads((SETTINGS_DIR / SETTINGS_NAME).read_text(encoding="utf-8"))
         return data.get("autoUpdate", True) is not False
     except (OSError, ValueError):
         return True
@@ -776,7 +977,7 @@ def auto_install_enabled() -> bool:
     if not auto_update_enabled():
         return False
     try:
-        data = json.loads((DATA_DIR / SETTINGS_NAME).read_text(encoding="utf-8"))
+        data = json.loads((SETTINGS_DIR / SETTINGS_NAME).read_text(encoding="utf-8"))
         return data.get("autoUpdateInstall") is True
     except (OSError, ValueError):
         return False
@@ -821,7 +1022,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("[%s] %s\n" % (self.log_date_time_string(), fmt % args))
 
-    def _reply(self, code, body, ctype="application/json; charset=utf-8"):
+    def _reply(self, code, body, ctype="application/json; charset=utf-8", extra_headers=None):
         if isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False).encode("utf-8")
         elif isinstance(body, str):
@@ -835,8 +1036,154 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        for k, v in (extra_headers or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
+
+    def _guard_auth(self):
+        """登录保护：当前会话放行；未设密码时跳转设置密码页，未登录时页面返回登录页、API 返回 401；返回 True 表示放行。"""
+        path = urlsplit(self.path).path
+        if path in ("/api/auth/status", "/api/auth/setup", "/api/login", "/api/logout"):
+            return True
+        cfg = _read_auth()
+        if not cfg.get("enabled"):
+            return True
+        if _auth_session(self):
+            return True
+        if _auth_setup_needed(cfg):
+            if path.startswith("/api/"):
+                self._reply(403, {"detail": "请先设置登录密码", "authSetupRequired": True})
+            else:
+                self._reply(200, _auth_setup_page(cfg.get("username", "")), "text/html; charset=utf-8")
+            return False
+        if path.startswith("/api/"):
+            self._reply(401, {"detail": "未登录或登录已过期", "authRequired": True})
+        else:
+            self._reply(200, _auth_login_page(), "text/html; charset=utf-8")
+        return False
+
+    def _handle_auth_setup(self):
+        """首次开启登录保护时设置管理员密码；已有密码后此接口不再开放。"""
+        cfg = _read_auth()
+        if cfg.get("hash"):
+            self._reply(403, {"detail": "登录密码已设置，请勿重复初始化"}); return
+        if not cfg.get("enabled"):
+            self._reply(400, {"detail": "请先开启登录保护"}); return
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = 0
+        if n <= 0 or n > 4096:
+            self._reply(400, {"detail": "请求体大小异常"}); return
+        try:
+            data = json.loads(self.rfile.read(n).decode("utf-8"))
+        except Exception:
+            self._reply(400, {"detail": "请求体不是合法 JSON"}); return
+        if not isinstance(data, dict):
+            self._reply(400, {"detail": "请求数据格式不正确"}); return
+        username = str(data.get("username") or cfg.get("username") or "admin").strip()
+        password = str(data.get("password") or "")
+        if not (1 <= len(username) <= 32) or any(ord(c) < 32 for c in username):
+            self._reply(400, {"detail": "用户名需为 1~32 个字符"}); return
+        if len(password) < 6:
+            self._reply(400, {"detail": "密码至少需要 6 个字符"}); return
+        cfg["username"] = username
+        cfg["salt"], cfg["hash"] = _hash_password(password)
+        cfg["enabled"] = True
+        _auth_clear_sessions()
+        _write_auth(cfg)
+        token = _auth_new_session(username)
+        self._reply(200, {"ok": True, "username": username},
+                    extra_headers={"Set-Cookie": _auth_cookie_header(token, AUTH_TTL)})
+
+    def _handle_login(self):
+        cfg = _read_auth()
+        if _auth_setup_needed(cfg):
+            self._reply(403, {"detail": "请先设置登录密码", "authSetupRequired": True}); return
+        if not cfg.get("enabled") or not cfg.get("hash"):
+            self._reply(200, {"ok": True, "enabled": False}); return
+        ip = self.client_address[0] if self.client_address else "unknown"
+        lock = _auth_fail_lock(ip)
+        if lock > 0:
+            self._reply(429, {"detail": "尝试过于频繁，请 %d 秒后再试" % lock}); return
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            data = json.loads(self.rfile.read(n).decode("utf-8")) if 0 < n <= 4096 else {}
+        except Exception:
+            data = {}
+        username = str((data or {}).get("username") or "").strip()
+        password = str((data or {}).get("password") or "")
+        ok_user = hmac.compare_digest(username.encode("utf-8"), str(cfg.get("username") or "").encode("utf-8"))
+        if ok_user and _verify_password(password, cfg):
+            with _AUTH_LOCK:
+                _AUTH_FAILS.pop(ip, None)
+                token = secrets.token_urlsafe(32)
+                _AUTH_SESSIONS[token] = {"user": username, "exp": time.time() + AUTH_TTL}
+            self._reply(200, {"ok": True, "username": username},
+                        extra_headers={"Set-Cookie": _auth_cookie_header(token, AUTH_TTL)})
+        else:
+            left = _auth_fail_record(ip)
+            msg = "用户名或密码错误" + (("，还可尝试 %d 次" % left) if left else "，请 60 秒后再试")
+            self._reply(401, {"detail": msg})
+
+    def _handle_logout(self):
+        token = _cookie_value(self, AUTH_COOKIE)
+        if token:
+            with _AUTH_LOCK:
+                _AUTH_SESSIONS.pop(token, None)
+        self._reply(200, {"ok": True},
+                    extra_headers={"Set-Cookie": _auth_cookie_header("", 0)})
+
+    def _handle_auth_settings(self):
+        """设置页保存登录开关 / 用户名 / 密码；修改凭据或关闭登录时旧会话全部失效。"""
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = 0
+        if n <= 0 or n > 8192:
+            self._reply(400, {"detail": "请求体大小异常"}); return
+        try:
+            data = json.loads(self.rfile.read(n).decode("utf-8"))
+        except Exception:
+            self._reply(400, {"detail": "请求体不是合法 JSON"}); return
+        if not isinstance(data, dict) or not isinstance(data.get("enabled"), bool):
+            self._reply(400, {"detail": "登录设置格式不正确"}); return
+        cfg = _read_auth()
+        enabled = data["enabled"]
+        username, password = data.get("username"), data.get("password")
+        changed = False
+        if username is not None:
+            username = str(username).strip()
+            if not (1 <= len(username) <= 32) or any(ord(c) < 32 for c in username):
+                self._reply(400, {"detail": "用户名需为 1~32 个字符"}); return
+            if username != cfg.get("username"):
+                cfg["username"] = username
+                changed = True
+        if password:
+            password = str(password)
+            if len(password) < 6:
+                self._reply(400, {"detail": "密码至少需要 6 个字符"}); return
+            cfg["salt"], cfg["hash"] = _hash_password(password)
+            changed = True
+        was_enabled = cfg.get("enabled") is True
+        if enabled and not cfg.get("username"):
+            cfg["username"] = "admin"
+        cfg["enabled"] = enabled
+        need_setup = enabled and not cfg.get("hash")
+        if changed or not enabled or need_setup:
+            _auth_clear_sessions()
+        _write_auth(cfg)
+        # 开启登录或改动凭据后不打断当前页面：签发仅当前浏览器会话有效的宽限会话，
+        # 关闭浏览器 / 重启服务 / 新开标签页后失效，下次打开才要求设置密码或登录。
+        if not enabled:
+            headers = {"Set-Cookie": _auth_cookie_header("", 0)} if (changed or was_enabled) else None
+        elif changed or need_setup or not was_enabled:
+            token = _auth_new_session(cfg.get("username", ""))
+            headers = {"Set-Cookie": _auth_cookie_header(token)}
+        else:
+            headers = None
+        self._reply(200, {"ok": True, "enabled": enabled, "needSetup": need_setup}, extra_headers=headers)
 
     def _serve_file(self, path: Path):
         try:
@@ -876,6 +1223,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if not self._guard_auth():
+            return
+        if path == "/api/auth/status":
+            cfg = _read_auth()
+            on = cfg.get("enabled") is True
+            need_setup = _auth_setup_needed(cfg)
+            user = _auth_session(self)
+            self._reply(200, {"enabled": on, "needSetup": need_setup,
+                              "authenticated": (not on) or bool(user),
+                              "username": user if on else ""})
+            return
         if self._static(path):
             return
         if path == "/api/update/progress":
@@ -965,7 +1323,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/settings":
             try:
-                data = json.loads((DATA_DIR / SETTINGS_NAME).read_text(encoding="utf-8"))
+                data = json.loads((SETTINGS_DIR / SETTINGS_NAME).read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 data = {}
             self._reply(200, data if isinstance(data, dict) else {})
@@ -984,9 +1342,9 @@ class Handler(BaseHTTPRequestHandler):
             }})
             return
         if path == "/api/plans":
-            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            PLANS_DIR.mkdir(parents=True, exist_ok=True)
             items = []
-            for f in DATA_DIR.glob("*.json"):
+            for f in PLANS_DIR.glob("*.json"):
                 if f.stem in SYSTEM_STEMS:
                     continue
                 try:
@@ -1022,7 +1380,16 @@ class Handler(BaseHTTPRequestHandler):
             self._reply(404, {"detail": "接口不存在"})
 
     def do_POST(self):
-        if urlsplit(self.path).path != "/api/update/install":
+        if not self._guard_auth():
+            return
+        path = urlsplit(self.path).path
+        if path == "/api/auth/setup":
+            self._handle_auth_setup(); return
+        if path == "/api/login":
+            self._handle_login(); return
+        if path == "/api/logout":
+            self._handle_logout(); return
+        if path != "/api/update/install":
             self._reply(404, {"detail": "接口不存在"}); return
         try:
             n = int(self.headers.get("Content-Length") or 0)
@@ -1038,6 +1405,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         path = urlsplit(self.path).path
+        if not self._guard_auth():
+            return
+        if path == "/api/auth":
+            self._handle_auth_settings(); return
         if path == "/api/client":
             try:
                 n = int(self.headers.get("Content-Length") or 0)
@@ -1086,8 +1457,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._reply(400, {"detail": "请求体不是合法 JSON"}); return
             if not isinstance(data, dict):
                 self._reply(400, {"detail": "设置数据格式不正确"}); return
-            DATA_DIR.mkdir(parents=True, exist_ok=True)
-            f = DATA_DIR / SETTINGS_NAME
+            SETTINGS_DIR.mkdir(parents=True, exist_ok=True)
+            f = SETTINGS_DIR / SETTINGS_NAME
             try:
                 with _plan_lock(f):
                     prev = {}
@@ -1130,7 +1501,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._reply(400, {"detail": "缩略图不是合法 PNG"}); return
             if not p.is_file():
                 self._reply(404, {"detail": "方案不存在"}); return
-            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            PLANS_DIR.mkdir(parents=True, exist_ok=True)
             try:
                 with _plan_lock(p):
                     thumb = p.with_suffix(".png")
@@ -1146,7 +1517,7 @@ class Handler(BaseHTTPRequestHandler):
             self._reply(400, {"detail": "请求体不是合法 JSON"}); return
         if not isinstance(data, dict) or not isinstance(data.get("furniture"), list):
             self._reply(400, {"detail": "方案数据不完整"}); return
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        PLANS_DIR.mkdir(parents=True, exist_ok=True)
         try:
             with _plan_lock(p):
                 tmp = p.with_suffix(".json.tmp")    # 先写临时文件再原子替换，避免写一半损坏（同名并发由 _plan_lock 串行化）
@@ -1161,6 +1532,8 @@ class Handler(BaseHTTPRequestHandler):
         self._reply(200, {"ok": True})
 
     def do_DELETE(self):
+        if not self._guard_auth():
+            return
         if not urlsplit(self.path).path.startswith("/api/plans/"):
             self._reply(404, {"detail": "接口不存在"}); return
         try:
@@ -1211,11 +1584,59 @@ def _bind_server(port: int):
         return ThreadingHTTPServer(("0.0.0.0", port), Handler), False, e
 
 
+def _migrate_move(src: Path, dst: Path):
+    """把旧位置的运行时文件迁到新位置；目标已存在时保留较新的内容并清理旧副本。"""
+    try:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if dst.exists():
+            if src.stat().st_mtime > dst.stat().st_mtime:
+                shutil.copy2(str(src), str(dst))
+            src.unlink()
+        else:
+            shutil.move(str(src), str(dst))
+    except OSError as e:
+        sys.stderr.write(f"[data] 迁移 {src.name} 失败：{e}\n")
+
+
+def _migrate_data_dir():
+    """兼容旧版把方案与设置混放在 plans/ 的布局：迁移到 data/plans 与 data/settings。"""
+    if DATA_DIR != BASE / "data":       # 自定义数据目录不自动迁移
+        return
+    old = BASE / "plans"
+    if not old.is_dir():
+        return
+    try:
+        PLANS_DIR.mkdir(parents=True, exist_ok=True)
+        SETTINGS_DIR.mkdir(parents=True, exist_ok=True)
+        for f in list(old.glob("*.json")):
+            if f.stem not in SYSTEM_STEMS:
+                _migrate_move(f, PLANS_DIR / f.name)
+                thumb = f.with_suffix(".png")
+                if thumb.is_file():
+                    _migrate_move(thumb, PLANS_DIR / thumb.name)
+        for name in (SETTINGS_NAME, AUTH_NAME, UPDATE_STATUS_NAME):
+            f = old / name
+            if f.is_file():
+                _migrate_move(f, SETTINGS_DIR / name)
+        old_clients = old / "_clients"
+        if old_clients.is_dir():
+            for f in list(old_clients.iterdir()):
+                if f.is_file():
+                    _migrate_move(f, SETTINGS_DIR / CLIENTS_DIR / f.name)
+        if old_clients.is_dir() and not any(old_clients.iterdir()):
+            old_clients.rmdir()
+        if not any(old.iterdir()):
+            old.rmdir()
+    except OSError as e:
+        sys.stderr.write(f"[data] 旧数据目录迁移失败：{e}\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description="户型装修方案服务器")
     ap.add_argument("--port", type=int, default=None,
                     help="监听端口（默认取 FLOORPLAN_PORT，否则 8765；未显式指定且被占用时自动顺延）")
-    ap.add_argument("--data-dir", default=str(BASE / "plans"))
+    ap.add_argument("--data-dir", default=str(BASE / "data"),
+                    help="应用数据根目录（下含 plans/ 与 settings/；默认 data）")
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
     env_port = os.environ.get("FLOORPLAN_PORT") or os.environ.get("PORT")
@@ -1227,8 +1648,13 @@ def main():
     if not (1 <= port <= 65535):
         sys.exit("错误：端口 %d 不在有效范围 1~65535" % port)
 
-    global DATA_DIR, _SERVER
+    global DATA_DIR, PLANS_DIR, SETTINGS_DIR, _SERVER
     DATA_DIR = Path(args.data_dir)
+    PLANS_DIR = DATA_DIR / "plans"
+    SETTINGS_DIR = DATA_DIR / "settings"
+    PLANS_DIR.mkdir(parents=True, exist_ok=True)
+    SETTINGS_DIR.mkdir(parents=True, exist_ok=True)
+    _migrate_data_dir()
     start_update_checker()
 
     # 端口占用错误码：Linux EADDRINUSE/EACCES，Windows WSAEADDRINUSE/WSAEACCES

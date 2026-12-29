@@ -2153,6 +2153,15 @@
       display: flex
     }
 
+    #setAuthMsg:not(:empty) {
+      color: #c0392b;
+      font-weight: 600
+    }
+
+    #setAuthMsg.ok:not(:empty) {
+      color: #1e8449
+    }
+
     /* 更新重启全屏提醒：覆盖整个页面，更新期间禁止继续编辑，重启前图纸自动保存 */
     #updFull {
       position: fixed;
@@ -7108,8 +7117,8 @@
 
 
     /* ======================= 应用设置 ======================= */
-    /* 颜色 / 新建对象默认值 / 3D 偏好：全部存服务器 plans/_settings.json；
-     * 上次语言 / 上次视图与草稿槽按设备在服务端 plans/_clients/ 隔离，浏览器本地不保存任何数据 */
+    /* 颜色 / 新建对象默认值 / 3D 偏好：全部存服务器 data/settings/_settings.json；
+     * 上次语言 / 上次视图按设备在服务端 data/settings/clients/ 隔离，草稿槽在 data/plans/，浏览器本地不保存任何数据 */
     const HI_COLOR_DEF = '#b5653a';
     const SET_DEF = {
       hiColor: HI_COLOR_DEF, selColor: '#b5653a', marqueeColor: '#2f5d62',
@@ -7176,7 +7185,7 @@
     let SET = sanitizeSettings(null);                              // 启动时先取默认值，服务器设置到达后由 loadSettingsFromServer 覆盖
     window.appSettings = SET;
     let clientId = '';                                             // 服务端按 IP + UA 分配的稳定设备标识
-    const CLIENT_PREFS = { lastLang: 'zh', mode: '2d' };           // 设备级偏好：上次语言 / 上次视图，存服务端 plans/_clients/
+    const CLIENT_PREFS = { lastLang: 'zh', mode: '2d' };           // 设备级偏好：上次语言 / 上次视图，存服务端 data/settings/clients/
     const autoDraftName = () => clientId ? '自动保存-' + clientId.slice(-6) : '自动保存';
     const isAutoDraft = n => typeof n === 'string' && /^自动保存(?:-[0-9a-f]{6})?$/.test(n);
     function applyServerLang() {                                   // 固定语言优先，否则用本设备上一次选择的语言
@@ -23324,6 +23333,19 @@
       ['setResetLayoutLabel', '重置布局', 'Reset layout'],
       ['setResetLayoutBtn', '重置', 'Reset'],
       ['setSecGeneral', '通用', 'General'],
+      ['setSecAuth', '登录', 'Access'],
+      ['setAuthEnabledLabel', '启用登录保护', 'Require sign-in'],
+      ['setAuthHint', '勾选「启用登录保护」即刻生效，无需再点保存；当前页面可继续使用，从下次打开应用起访问页面、静态资源与所有方案接口均需登录。密码仅以加盐哈希保存在服务器，取消勾选即可恢复免密访问。', 'Toggling “Enable sign-in” takes effect immediately with no extra save. You can keep working on the current page; sign-in is required from the next launch. Passwords are stored on the server as salted hashes only; turning this off restores open access.'],
+      ['setAuthGroupAccount', '账号与密码', 'Account & password'],
+      ['setAuthUserLabel', '用户名', 'Username'],
+      ['setAuthPwdLabel', '新密码', 'New password'],
+      ['setAuthPwd2Label', '确认新密码', 'Confirm new password'],
+      ['setAuthPwdHint', '首次开启登录保护时密码可留空，下次打开应用会跳转到「设置密码」页完成初始化；也可在这里填入新密码（至少 6 位）点「保存密码」直接设置。之后在此填写新密码即可修改，修改后其他设备下次打开需重新登录。', 'When enabling sign-in for the first time you can leave the password blank and set it the next time you open the app, or enter a new password here (at least 6 characters) and click “Save password”. Enter a new password later to change it; other devices will need to sign in again on their next visit.'],
+      ['setAuthGroupState', '当前会话', 'Current session'],
+      ['setAuthStateLabel', '当前登录状态', 'Current session'],
+      ['setAuthLogoutBtn', '退出登录', 'Sign out'],
+      ['setAuthStateHint', '登录状态由服务端会话维持（7 天有效），不写入浏览器本地存储；服务重启后需重新登录。', 'Sessions are kept on the server (7 days) and never written to browser storage; sign in again after a server restart.'],
+      ['setAuthSaveBtn', '保存密码', 'Save password'],
       ['setStartViewLabel', '启动视图', 'Startup view'],
       ['setLangLabel', '默认语言', 'Default language'],
       ['setGeneralHint', '「跟随上次选择」会沿用本设备上一次选择的语言 / 视图（按设备保存在服务器，不写浏览器本地）；选定具体值后每次打开都按这里设置。默认图层只影响之后新建的方案，当前方案不变。', '“Keep last choice” uses the language / view last chosen on this device (stored per device on the server, never in browser storage); a fixed value applies on every launch. Default layers affect only plans created later, not the current one.'],
@@ -23821,6 +23843,7 @@
         mask.innerHTML = `<div id="setBox" role="dialog" aria-modal="true"><div id="setHead"><div><h3 id="setTitle"></h3><div id="setSub"></div></div><button id="setX" title="关闭" aria-label="关闭">×</button></div><div id="setBody">
           <div class="set-side" id="setTabs">
             <button type="button" class="btn chip on" data-settab="general"><span id="setSecGeneral"></span></button>
+            <button type="button" class="btn chip" data-settab="auth"><span id="setSecAuth"></span></button>
             <button type="button" class="btn chip" data-settab="color"><span id="setSecColor"></span></button>
             <button type="button" class="btn chip" data-settab="3d"><span id="setSec3d"></span></button>
             <button type="button" class="btn chip" data-settab="draw"><span id="setSecDraw"></span></button>
@@ -23921,6 +23944,22 @@
           <div class="set-row"><label id="setResetLayoutLabel"></label><button type="button" class="btn" id="setResetLayoutBtn"></button></div>
           <div class="set-hint" id="setUiHint"></div>
           </div>
+          <div class="set-pane" data-settab="auth" hidden>
+          <div class="set-row"><label for="setAuthEnabled" id="setAuthEnabledLabel"></label><input type="checkbox" id="setAuthEnabled"></div>
+          <div class="set-hint" id="setAuthHint"></div>
+          <div class="set-group" id="setAuthGroupAccount"></div>
+          <div class="set-grid">
+            <label class="full"><span id="setAuthUserLabel"></span><input type="text" id="setAuthUser" maxlength="32" autocomplete="username"></label>
+            <label class="full"><span id="setAuthPwdLabel"></span><input type="password" id="setAuthPwd" maxlength="128" autocomplete="new-password"></label>
+            <label class="full"><span id="setAuthPwd2Label"></span><input type="password" id="setAuthPwd2" maxlength="128" autocomplete="new-password"></label>
+          </div>
+          <div class="set-hint" id="setAuthPwdHint"></div>
+          <div class="set-row"><button type="button" class="btn upd-btn primary" id="setAuthSaveBtn"></button></div>
+          <div class="set-hint" id="setAuthMsg"></div>
+          <div class="set-group" id="setAuthGroupState"></div>
+          <div class="set-row"><label id="setAuthStateLabel"></label><button type="button" class="btn" id="setAuthLogoutBtn" hidden></button></div>
+          <div class="set-hint" id="setAuthStateHint"></div>
+          </div>
           <div class="set-pane" data-settab="about" hidden>
           <div class="about-hero"><span class="about-name" id="setAboutName"></span><span class="about-tag" id="setAboutTag"></span></div>
           <div class="about-desc" id="setAboutDesc"></div>
@@ -24017,6 +24056,9 @@
           SET.defaultLayers[el.dataset.layer] = el.checked; persistSettings();
         });
         mask.querySelector('#setResetLayoutBtn').onclick = resetLayout;
+        mask.querySelector('#setAuthEnabled').onchange = toggleAuthEnabled;
+        mask.querySelector('#setAuthSaveBtn').onclick = saveAuthSettings;
+        mask.querySelector('#setAuthLogoutBtn').onclick = logoutAuth;
         mask.querySelector('#setAutoUpdate').onchange = e => {
           SET.autoUpdate = e.target.checked;
           if (!SET.autoUpdate) SET.autoUpdateInstall = false;
@@ -24072,6 +24114,7 @@
       if (k === 'update') {                    // 重开设置 / 切到「更新」页时恢复更新状态与进度
         if (!updBusy && !updInstalling) loadServerInfo(); else updSyncProgress();
       }
+      if (k === 'auth') loadAuthStatus();      // 切到「登录」页时同步最新登录状态
     }
     function applySetLabels() {                                   // 设置弹窗文案统一翻译，语言切换时可原地刷新
       const mask = $('#setMask'); if (!mask) return;
@@ -24139,7 +24182,7 @@
       }).join('');
       const ph = tr('0 = 跟随层高', '0 = follow floor');
       q('#setWallH').placeholder = ph; q('#setWinH').placeholder = ph;
-      syncColorUI(); renderUpdUI();
+      syncColorUI(); renderUpdUI(); syncAuthUI();
     }
     let colorRaf = 0;                                            // 取色器拖动时按帧合并重绘，避免每个 input 事件都全量重排
     function applySetColor(kind, v) {                            // 三种颜色共用：实时改界面显示 + 设置对象，节流写服务器
@@ -24239,6 +24282,96 @@
       } catch (e) { /* 服务器不可达：沿用默认设置，下次改动再试 */ }
       finally { applyStartView(); }                                // 固定 2D / 固定 3D / 记住上次
     }
+    /* ======================= 登录保护（设置「登录」页） ======================= */
+    // 会话过期或被管理员关闭登录时，API 返回 401（含 authRequired）即回到登录页重新认证
+    const _nativeFetch = window.fetch.bind(window);
+    window.fetch = (...args) => _nativeFetch(...args).then(r => {
+      if ((r.status === 401 || r.status === 403) && (r.headers.get('Content-Type') || '').includes('json')) {
+        r.clone().json().then(d => { if (d && (d.authRequired || d.authSetupRequired)) location.reload(); }).catch(() => {});
+      }
+      return r;
+    });
+    let AUTH_STATE = { enabled: false, needSetup: false, authenticated: true, username: '' };
+    const FP_TAB_KEY = 'fp_tab_opened';
+    function markTabOpened() { try { sessionStorage.setItem(FP_TAB_KEY, '1'); } catch (e) {} }
+    function isNewTab() { try { return !sessionStorage.getItem(FP_TAB_KEY); } catch (e) { return false; } }
+    async function loadAuthStatus() {
+      try {
+        const r = await fetch('/api/auth/status');
+        if (r.ok) AUTH_STATE = await r.json();
+      } catch (e) { /* 服务器不可达：沿用上次状态 */ }
+      // 保存登录设置时的宽限会话只对当前标签页有效；新开标签页 / 窗口视为「下次打开」
+      if (AUTH_STATE.needSetup && isNewTab()) {
+        markTabOpened();
+        try { await fetch('/api/logout', { method: 'POST' }); } catch (e) {}
+        location.reload();
+        return;
+      }
+      markTabOpened();
+      syncAuthUI();
+    }
+    function syncAuthUI() {
+      const mask = $('#setMask'); if (!mask) return;
+      const q = s => mask.querySelector(s);
+      q('#setAuthEnabled').checked = !!AUTH_STATE.enabled;
+      if (!q('#setAuthUser').value) q('#setAuthUser').value = AUTH_STATE.username || 'admin';
+      q('#setAuthStateLabel').textContent = AUTH_STATE.enabled
+        ? (AUTH_STATE.needSetup
+            ? tr('已开启，下次打开时设置密码', 'Enabled — set a password next time')
+            : tr('已登录', 'Signed in') + '：' + (AUTH_STATE.username || ''))
+        : tr('未启用登录保护', 'Sign-in is off');
+      q('#setAuthLogoutBtn').hidden = !AUTH_STATE.enabled || !AUTH_STATE.authenticated;
+      q('#setAuthMsg').textContent = '';
+      q('#setAuthMsg').classList.remove('ok');
+    }
+    async function toggleAuthEnabled() {
+      const mask = $('#setMask'); if (!mask) return;
+      const q = s => mask.querySelector(s), msg = q('#setAuthMsg'), box = q('#setAuthEnabled');
+      const fail = text => { box.checked = !box.checked; msg.classList.remove('ok'); msg.textContent = text; };
+      const enabled = box.checked;
+      q('#setAuthSaveBtn').disabled = true;
+      try {
+        const r = await fetch('/api/auth', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { fail(d.detail || tr('设置失败', 'Save failed')); return; }
+        markTabOpened();                 // 当前标签页保留宽限会话，不打断正在编辑的图纸
+        await loadAuthStatus();
+        msg.classList.add('ok');
+        msg.textContent = !enabled
+          ? tr('已关闭登录保护，恢复免密访问。', 'Sign-in disabled. Open access restored.')
+          : d.needSetup
+            ? tr('已开启登录保护，本次可继续使用；下次打开时需先设置密码。', 'Sign-in enabled. You can keep working now; set a password the next time you open the app.')
+            : tr('已开启登录保护，本次可继续使用；下次打开时需登录。', 'Sign-in enabled. You can keep working now; sign in the next time you open the app.');
+      } catch (e) { fail(tr('无法连接服务器', 'Cannot reach the server')); }
+      finally { q('#setAuthSaveBtn').disabled = false; }
+    }
+    async function saveAuthSettings() {
+      const mask = $('#setMask'); if (!mask) return;
+      const q = s => mask.querySelector(s), msg = q('#setAuthMsg'), btn = q('#setAuthSaveBtn');
+      const fail = text => { msg.classList.remove('ok'); msg.textContent = text; };
+      const username = q('#setAuthUser').value.trim();
+      const pwd = q('#setAuthPwd').value, pwd2 = q('#setAuthPwd2').value;
+      if (!username) { fail(tr('请填写用户名', 'Please enter a username')); return; }
+      if (!pwd) { fail(tr('请填写新密码', 'Please enter a new password')); return; }
+      if (pwd !== pwd2) { fail(tr('两次输入的密码不一致', 'Passwords do not match')); return; }
+      if (pwd.length < 6) { fail(tr('密码至少需要 6 位', 'Password must be at least 6 characters')); return; }
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/auth', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: !!AUTH_STATE.enabled, username, password: pwd }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { fail(d.detail || tr('保存失败', 'Save failed')); return; }
+        q('#setAuthPwd').value = ''; q('#setAuthPwd2').value = '';
+        markTabOpened();                 // 当前标签页保留宽限会话，不打断正在编辑的图纸
+        await loadAuthStatus();
+        msg.classList.add('ok');
+        msg.textContent = tr('密码已保存，本次可继续使用；下次打开时需登录。', 'Password saved. You can keep working now; sign in the next time you open the app.');
+      } catch (e) { fail(tr('无法连接服务器', 'Cannot reach the server')); }
+      finally { btn.disabled = false; }
+    }
+    async function logoutAuth() {
+      try { await fetch('/api/logout', { method: 'POST' }); } catch (e) {}
+      location.reload();
+    }
     function applyStartView() {
       if (SET.startView === '3d' || (SET.startView === 'last' && CLIENT_PREFS.mode === '3d')) restore3D();
     }
@@ -24263,6 +24396,7 @@
     $('#settingsBtn').onclick = openSettings;
     $('#updBadge').onclick = () => { openSettings(); setSetTab('update'); };
     loadSettingsFromServer();                                    // 打开页面即从服务器同步设置
+    loadAuthStatus();                                            // 读取登录开关与当前会话状态
     loadServerInfo();                                            // 读取 NAS 架构与服务端每日检查的更新结果
 
     /* 方案弹窗骨架：标题 + 副标题 + 可选名称输入行 + 方案列表 + 底部按钮；mode: 'save' | 'open' */

@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 WWW_FILES = ["index.html", "favicon.ico", "libs", "LICENSE", "CHANGELOG.md"]
-EXCLUDE = {".env", ".git", "__pycache__", ".playwright-cli", "plans",
+EXCLUDE = {".env", ".git", "__pycache__", ".playwright-cli", "plans", "data",
            "server.log", ".codebuddy", "node_modules", ".idea", ".vscode"}
 
 SH_TEXT = """#!/bin/bash
