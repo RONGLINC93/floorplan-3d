@@ -1594,39 +1594,66 @@ def _migrate_move(src: Path, dst: Path):
             src.unlink()
         else:
             shutil.move(str(src), str(dst))
+        sys.stdout.write(f"[data] 迁移 {src.name} -> {dst}\n")
+        sys.stdout.flush()
     except OSError as e:
         sys.stderr.write(f"[data] 迁移 {src.name} 失败：{e}\n")
 
 
 def _migrate_data_dir():
-    """兼容旧版把方案与设置混放在 plans/ 的布局：迁移到 data/plans 与 data/settings。"""
-    if DATA_DIR != BASE / "data":       # 自定义数据目录不自动迁移
+    """兼容旧版把方案与设置混放同一数据目录的布局，升级后自动归位避免配置丢失。
+
+    旧版三处数据来源：
+      1. 默认安装：程序目录下 plans/（方案、_settings.json、_auth.json、_clients/ 混放）
+      2. 飞牛 fnOS：--data-dir "$PKGVAR/plans"，新版改为 "$PKGVAR"，旧文件落在新版 PLANS_DIR
+      3. 自定义 --data-dir：旧版直接把方案与设置写在该目录根下
+    统一迁移：方案 JSON / 同名 PNG -> PLANS_DIR；系统文件与 _clients/ -> SETTINGS_DIR。
+    """
+    old_root = BASE / "plans"
+    sources = []
+    if DATA_DIR == BASE / "data" and old_root.is_dir():
+        sources.append(old_root)
+    if DATA_DIR.is_dir() and DATA_DIR != PLANS_DIR and DATA_DIR not in sources:
+        sources.append(DATA_DIR)
+    if PLANS_DIR.is_dir() and PLANS_DIR not in sources:
+        sources.append(PLANS_DIR)
+    if not sources:
         return
-    old = BASE / "plans"
-    if not old.is_dir():
-        return
-    try:
-        PLANS_DIR.mkdir(parents=True, exist_ok=True)
-        SETTINGS_DIR.mkdir(parents=True, exist_ok=True)
-        for f in list(old.glob("*.json")):
-            if f.stem not in SYSTEM_STEMS:
-                _migrate_move(f, PLANS_DIR / f.name)
-                thumb = f.with_suffix(".png")
-                if thumb.is_file():
-                    _migrate_move(thumb, PLANS_DIR / thumb.name)
+
+    def move_sys(src: Path):
         for name in (SETTINGS_NAME, AUTH_NAME, UPDATE_STATUS_NAME):
-            f = old / name
+            f = src / name
             if f.is_file():
                 _migrate_move(f, SETTINGS_DIR / name)
-        old_clients = old / "_clients"
+        old_clients = src / "_clients"
         if old_clients.is_dir():
             for f in list(old_clients.iterdir()):
                 if f.is_file():
                     _migrate_move(f, SETTINGS_DIR / CLIENTS_DIR / f.name)
-        if old_clients.is_dir() and not any(old_clients.iterdir()):
-            old_clients.rmdir()
-        if not any(old.iterdir()):
-            old.rmdir()
+            if not any(old_clients.iterdir()):
+                try:
+                    old_clients.rmdir()
+                except OSError:
+                    pass
+
+    def move_plans(src: Path):
+        for f in list(src.glob("*.json")):
+            if f.stem in SYSTEM_STEMS:
+                continue
+            _migrate_move(f, PLANS_DIR / f.name)
+            thumb = f.with_suffix(".png")
+            if thumb.is_file():
+                _migrate_move(thumb, PLANS_DIR / thumb.name)
+
+    try:
+        PLANS_DIR.mkdir(parents=True, exist_ok=True)
+        SETTINGS_DIR.mkdir(parents=True, exist_ok=True)
+        for src in sources:
+            if src != PLANS_DIR:
+                move_plans(src)
+            move_sys(src)
+        if DATA_DIR == BASE / "data" and old_root.is_dir() and not any(old_root.iterdir()):
+            old_root.rmdir()
     except OSError as e:
         sys.stderr.write(f"[data] 旧数据目录迁移失败：{e}\n")
 
