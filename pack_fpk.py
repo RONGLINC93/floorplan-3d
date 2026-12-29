@@ -10,6 +10,7 @@
 """
 import hashlib
 import json
+import os
 import re
 import shutil
 import stat
@@ -23,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 APPNAME = "floorplan3d"
 DISPLAY_NAME = "户型装修设计"
-PORT = 8765
+PORT = int(os.environ.get("FLOORPLAN_PORT", "8765"))  # 打包时可用 FLOORPLAN_PORT 改端口，避开 NAS 端口冲突
 FNPACK = ROOT / "tools" / "bin" / "fnpack.exe"      # 官方打包工具（Windows 版）
 
 WWW_FILES = ["index.html", "favicon.ico", "libs", "LICENSE", "README.md", "CHANGELOG.md"]
@@ -186,7 +187,8 @@ def build_project(version: str):
         "⚠️ 本程序基于开源项目二次开发，仅供学习交流使用。",
     ]), encoding="utf-8", newline="\n")
     (wiz / "config").write_text(wizard_json(f"{DISPLAY_NAME} 设置", [
-        "本应用无需额外配置。方案数据保存在应用数据目录（卸载时勾选「清除本地数据」会一并删除）。",
+        f"本应用无需额外配置，默认端口 {PORT}。方案数据保存在应用数据目录（卸载时勾选「清除本地数据」会一并删除）。",
+        f"若 NAS 上端口 {PORT} 已被占用，打包时设置环境变量 FLOORPLAN_PORT 为其它端口即可避开冲突。",
     ]), encoding="utf-8", newline="\n")
     # 卸载向导：radio 选择数据去留（与 fnmonitorpro 同款交互）
     (wiz / "uninstall").write_text(json.dumps([{

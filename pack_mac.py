@@ -28,7 +28,12 @@ command -v python3 >/dev/null 2>&1 || {
     echo "[x] 未找到 python3，请先安装：brew install python3 或到 https://www.python.org/downloads/"
     exit 1
 }
-python3 app.py --port 8765
+# 可传入端口参数，例如 ./start.sh 9000；不传则默认 8765（被占用时自动顺延）
+if [ -n "$1" ]; then
+    python3 app.py --port "$1"
+else
+    python3 app.py
+fi
 """
 
 README_TEXT = """# 户型装修设计 · macOS 版
@@ -38,6 +43,11 @@ README_TEXT = """# 户型装修设计 · macOS 版
 - 命令行：`./start.sh` 或 `python3 app.py --port 8765`
 
 浏览器自动打开 http://localhost:8765
+
+## 修改端口（防止端口冲突）
+- 传参：`./start.sh 9000` 或 `python3 app.py --port 9000`
+- 环境变量：`FLOORPLAN_PORT=9000 ./start.sh`
+- 不指定端口时默认 8765，若被占用会自动顺延到下一个可用端口并打印实际地址
 
 ## 说明
 - 本版为纯 Python 标准库实现，无需 pip 安装任何第三方依赖（macOS 自带 python3；若无：brew install python3）

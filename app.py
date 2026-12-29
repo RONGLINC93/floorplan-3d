@@ -1,9 +1,10 @@
 # 户型装修方案 · 本地服务器（纯 Python 标准库，无第三方依赖）
 # 功能：托管网页界面（index.html + libs/）；方案存取 API（JSON，原子写入防损坏）
 # 启动：python app.py [--port 8765] [--data-dir plans]
+#       端口可用 FLOORPLAN_PORT 指定；未显式指定且默认端口被占用时自动顺延
 #       飞牛 fnOS 原生应用由 cmd/main 传入 --port 与 --data-dir（应用数据目录）
 """Floor-plan app: stdlib-only server hosting the web UI and plan storage API."""
-import argparse, gzip, hashlib, io, json, os, platform, re, shutil, socket, subprocess, sys, tarfile, tempfile, threading, time, urllib.request, webbrowser, zipfile
+import argparse, errno, gzip, hashlib, io, json, os, platform, re, shutil, socket, subprocess, sys, tarfile, tempfile, threading, time, urllib.request, webbrowser, zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
@@ -1187,27 +1188,86 @@ class DualStackServer(ThreadingHTTPServer):
         super().server_bind()
 
 
+def _port_in_use(port: int) -> bool:
+    """探测 IPv4/IPv6 环回是否已有服务占用该端口。
+
+    Windows 下 :: 双栈绑定可与已占用 IPv4 端口共存，仅靠 bind 成功会漏判冲突
+    （IPv4 客户端仍会连到旧服务），因此绑定前先探测。
+    """
+    for host in ("127.0.0.1", "::1"):
+        try:
+            with socket.create_connection((host, port), timeout=0.2):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def _bind_server(port: int):
+    """在指定端口建服务器：优先 IPv4/IPv6 双栈，IPv6 不可用时回退仅 IPv4。返回 (srv, ipv6, ipv6_err)。"""
+    try:
+        return DualStackServer(("::", port), Handler), True, None
+    except OSError as e:
+        return ThreadingHTTPServer(("0.0.0.0", port), Handler), False, e
+
+
 def main():
     ap = argparse.ArgumentParser(description="户型装修方案服务器")
-    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--port", type=int, default=None,
+                    help="监听端口（默认取 FLOORPLAN_PORT，否则 8765；未显式指定且被占用时自动顺延）")
     ap.add_argument("--data-dir", default=str(BASE / "plans"))
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args()
+    env_port = os.environ.get("FLOORPLAN_PORT") or os.environ.get("PORT")
+    explicit = args.port is not None or bool(env_port)
+    try:
+        port = args.port if args.port is not None else (int(env_port) if env_port else 8765)
+    except ValueError:
+        sys.exit("错误：端口环境变量必须是数字（FLOORPLAN_PORT=%s）" % env_port)
+    if not (1 <= port <= 65535):
+        sys.exit("错误：端口 %d 不在有效范围 1~65535" % port)
+
     global DATA_DIR, _SERVER
     DATA_DIR = Path(args.data_dir)
     start_update_checker()
+
+    # 端口占用错误码：Linux EADDRINUSE/EACCES，Windows WSAEADDRINUSE/WSAEACCES
+    busy_errnos = {errno.EADDRINUSE, errno.EACCES, 10048, 10013}
+    candidates = [port] if explicit else list(range(port, min(port + 20, 65536)))
+    srv = None
+    ipv6 = False
+    ipv6_err = None
+    last_err = None
+    for candidate in candidates:
+        if _port_in_use(candidate):
+            last_err = OSError(errno.EADDRINUSE, "端口已被占用")
+            if not explicit and candidate != candidates[-1]:
+                print("端口 %d 已被占用，自动改用 %d ..." % (candidate, candidate + 1), flush=True)
+            continue
+        try:
+            srv, ipv6, ipv6_err = _bind_server(candidate)
+            break
+        except OSError as e:
+            if e.errno not in busy_errnos:
+                sys.exit("错误：无法监听端口 %d：%s" % (candidate, e))
+            last_err = e
+            if not explicit and candidate != candidates[-1]:
+                print("端口 %d 已被占用，自动改用 %d ..." % (candidate, candidate + 1), flush=True)
+    if srv is None:
+        next_port = port + 1 if port < 65535 else 8765
+        sys.exit("错误：端口 %d 已被占用，请换一个端口启动，例如：\n"
+                 "    python app.py --port %d\n"
+                 "    或设置环境变量 FLOORPLAN_PORT=%d\n"
+                 "（详细原因：%s）" % (port, next_port, next_port, last_err))
+
+    actual_port = srv.server_address[1]
+    _SERVER = srv
     if not args.no_browser:
         threading.Thread(target=lambda: (time.sleep(1.2), webbrowser.open(
-            "http://localhost:%d/" % args.port)), daemon=True).start()
-    try:
-        srv = DualStackServer(("::", args.port), Handler)
-        print("户型装修方案服务器 v%s: http://0.0.0.0:%d（IPv4/IPv6 双栈）  (网页目录 %s, 方案目录 %s)"
-              % (app_version() or "dev", args.port, WWW, DATA_DIR), flush=True)
-    except OSError as e:
-        srv = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
-        print("户型装修方案服务器 v%s: http://0.0.0.0:%d（仅 IPv4，IPv6 不可用：%s）  (网页目录 %s, 方案目录 %s)"
-              % (app_version() or "dev", args.port, e, WWW, DATA_DIR), flush=True)
-    _SERVER = srv
+            "http://localhost:%d/" % actual_port)), daemon=True).start()
+    mode = "IPv4/IPv6 双栈" if ipv6 else "仅 IPv4，IPv6 不可用：%s" % ipv6_err
+    print("户型装修方案服务器 v%s: http://0.0.0.0:%d（%s）  (网页目录 %s, 方案目录 %s)"
+          % (app_version() or "dev", actual_port, mode, WWW, DATA_DIR), flush=True)
     srv.serve_forever()
 
 

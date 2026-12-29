@@ -11,5 +11,10 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-python app.py
+rem 可传入端口参数，例如：启动服务器.bat 9000；不传则默认 8765（被占用时自动顺延）
+if "%~1"=="" (
+    python app.py
+) else (
+    python app.py --port %~1
+)
 pause

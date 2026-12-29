@@ -135,6 +135,16 @@ python app.py
 
 The browser opens `http://localhost:8765` automatically; other devices on the same network can visit `http://<your-ip>:8765`.
 
+**Custom port (avoid conflicts)**:
+
+```bash
+python app.py --port 9000
+# or set FLOORPLAN_PORT=9000 before launch
+# Windows: pass the port to the launcher: 启动服务器.bat 9000
+```
+
+When no port is specified, 8765 is used; if it is busy, the server automatically tries the next free port and prints the actual URL. An explicitly requested busy port reports a clear error. For fnOS packages, `FLOORPLAN_PORT=9000 python pack_fpk.py` updates the manifest, port mapping, and desktop shortcut together.
+
 ### Option 2: Pure front-end
 
 Simply open `index.html` in your browser to view and edit — but without the server API, saving and autosaving are unavailable (use Import / Export JSON to transfer plans manually). For normal use, start the Python server above:

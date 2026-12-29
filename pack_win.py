@@ -25,7 +25,12 @@ where python >nul 2>nul || (
     echo [x] 未找到 python，请先安装 Python 3：https://www.python.org/downloads/
     pause & exit /b 1
 )
-python app.py --port 8765
+rem 可传入端口参数，例如：启动服务器.bat 9000；不传则默认 8765（被占用时自动顺延）
+if "%~1"=="" (
+    python app.py
+) else (
+    python app.py --port %~1
+)
 pause
 """
 
@@ -35,6 +40,11 @@ README_TEXT = """# 户型装修设计 · Windows 版
 1. 系统需装有 [Python 3](https://www.python.org/downloads/)（安装时勾选 Add to PATH）
 2. 双击 `启动服务器.bat`，浏览器会自动打开 http://localhost:8765
    （也可手动执行：`python app.py --port 8765`）
+
+## 修改端口（防止端口冲突）
+- 命令行传参：`启动服务器.bat 9000` 或 `python app.py --port 9000`
+- 环境变量：设置 `FLOORPLAN_PORT=9000` 后再启动
+- 不指定端口时默认 8765，若被占用会自动顺延到下一个可用端口并打印实际地址
 
 ## 说明
 - 本版为纯 Python 标准库实现，无需 pip 安装任何第三方依赖

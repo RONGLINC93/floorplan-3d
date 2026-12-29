@@ -27,7 +27,12 @@ command -v python3 >/dev/null 2>&1 || {
     echo "[x] 未找到 python3，请先安装：apt install python3 / dnf install python3"
     exit 1
 }
-python3 app.py --port 8765
+# 可传入端口参数，例如 ./start.sh 9000；不传则默认 8765（被占用时自动顺延）
+if [ -n "$1" ]; then
+    python3 app.py --port "$1"
+else
+    python3 app.py
+fi
 """
 
 README_TEXT = """# 户型装修设计 · Linux 版
@@ -40,6 +45,11 @@ chmod +x start.sh && ./start.sh
 # 或手动执行：python3 app.py --port 8765
 ```
 浏览器打开 http://localhost:8765（无桌面环境时用其它机器访问 http://服务器IP:8765）
+
+## 修改端口（防止端口冲突）
+- 传参：`./start.sh 9000` 或 `python3 app.py --port 9000`
+- 环境变量：`FLOORPLAN_PORT=9000 ./start.sh`
+- 不指定端口时默认 8765，若被占用会自动顺延到下一个可用端口并打印实际地址
 
 ## 说明
 - 本版为纯 Python 标准库实现，只需系统装有 python3，无需 pip 安装任何第三方依赖
