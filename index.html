@@ -3340,6 +3340,20 @@
       color: #fff
     }
 
+    /* 保存按钮与下拉箭头贴近成组：收紧相邻内边距并抵消 .grp 间距 */
+    #quickSave {
+      padding-right: 4px
+    }
+
+    #saveMenu {
+      margin-left: -2px
+    }
+
+    #saveMenu > summary {
+      padding-left: 2px;
+      padding-right: 6px
+    }
+
     /* 全屏按钮：描边白底强调样式（原先写在内联 style 里，现统一到样式表）；padding 与相邻 .grp 外壳对齐 */
     #fullscreen {
       border: 1px solid var(--line);
@@ -3386,6 +3400,29 @@
     .menu-pop .btn {
       text-align: left;
       justify-content: flex-start
+    }
+
+    /* 保存下拉菜单里的可勾选项：与菜单按钮同款悬停，点击不收起菜单 */
+    .menu-pop .menu-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap
+    }
+
+    .menu-pop .menu-check:hover {
+      background: #f2ece2
+    }
+
+    .menu-pop .menu-check input {
+      accent-color: var(--accent);
+      margin: 0;
+      cursor: pointer
     }
 
     .menu-pop .sep {
@@ -4013,7 +4050,8 @@
         padding: 5px 9px
       }
 
-      .menu-pop .btn {
+      .menu-pop .btn,
+      .menu-pop .menu-check {
         padding: 11px 14px
       }
 
@@ -4866,6 +4904,14 @@
             </div>
           </details>
           <button class="btn" id="quickSave" title="保存方案 (Ctrl+S)" data-en="Save"><i data-lucide="save"></i>保存</button>
+          <details class="menu" id="saveMenu">
+            <summary class="btn" title="保存选项" data-en-title="Save options" data-en="▾">▾</summary>
+            <div class="menu-pop">
+              <label class="menu-check" title="开启后按设置间隔自动把改动写回服务器" data-en-title="Automatically write changes to the server at the set interval">
+                <input type="checkbox" id="autoSaveToggle"><span data-en="Autosave">自动保存</span>
+              </label>
+            </div>
+          </details>
           <button class="btn" id="settingsBtn" title="设置：对象列表悬停高亮颜色等"
             data-en-title="Settings: object list hover highlight colour and more" data-en="Settings"><i
               data-lucide="settings"></i>设置</button>
@@ -6739,7 +6785,7 @@
 
     function defaultState() {
       const rooms = {}; ROOMS.forEach(r => rooms[r.id] = { name: r.name, mat: r.mat });
-      return { furniture: defaultFurniture(), rooms, demolished: [], measures: [], walls: [], openings: [], deletedWalls: [], removedB: [], bover: {}, wallMats: {}, wallColors: {}, wallTileStyles: {}, wallStoneStyles: {}, wallBrickStyles: {}, roomsExtra: [], notes: [], dims: [], rails: [], beams: [], levels: [], slabs: [], parapets: [], canopies: [], north: null, sheetInfo: null, axisOrigin: null, lifts: [], balconies: [], planters: [], flues: [], axes: [], arcWalls: [], roofs: [], pools: [], decks: [], pergolas: [], gates: [], extras: [], leaders: [], lamps: [], powerBoxes: [], weakBoxes: [], stairs: [], pillars: [], wallH: {}, entryDoor: null, floors: [newFloor('f1', '1F', SET.defFloorH)], activeFloor: 'f1', byFloor: {} };
+      return { furniture: defaultFurniture(), rooms, demolished: [], measures: [], walls: [], openings: [], deletedWalls: [], removedB: [], bover: {}, wallMats: {}, wallColors: {}, wallTileStyles: {}, wallStoneStyles: {}, wallBrickStyles: {}, roomsExtra: [], notes: [], dims: [], rails: [], beams: [], levels: [], slabs: [], parapets: [], canopies: [], north: null, sheetInfo: null, axisOrigin: null, lifts: [], balconies: [], planters: [], flues: [], axes: [], arcWalls: [], roofs: [], pools: [], decks: [], pergolas: [], gates: [], extras: [], leaders: [], lamps: [], powerBoxes: [], weakBoxes: [], stairs: [], pillars: [], wallH: {}, entryDoor: null, autoSave: false, floors: [newFloor('f1', '1F', SET.defFloorH)], activeFloor: 'f1', byFloor: {} };
     }
 
     /* 完全空白方案：隐藏全部内置房间 / 墙体 / 门窗，家具清零（启动默认与「新建空方案」共用） */
@@ -6906,6 +6952,7 @@
       s.measures = Array.isArray(s.measures) ? s.measures : [];
       s.removedB = Array.isArray(s.removedB) ? s.removedB : [];
       s.entryDoor = (typeof s.entryDoor === 'string' && s.entryDoor) ? s.entryDoor : null;   // 入户门存的是门洞 id 字符串（'dN' 或 'O<openingId>'），不是对象；旧校验会把每次保存的入户门清成 null
+      s.autoSave = s.autoSave === true;                                                      // 自动保存开关存在图纸里；默认关闭，仅显式开启的图纸自动保存
       s.walls = Array.isArray(s.walls) ? s.walls : [];
       s.openings = Array.isArray(s.openings) ? s.openings : [];
       s.openings.forEach(o => { if (o.kind === 'elev') { o.liftId = o.liftId == null || o.liftId === '' ? null : String(o.liftId); o.liftFloor = Math.max(0, Math.round(+(o.liftFloor ?? 0) || 0)); } });   // 电梯门联动 id 为字符串，所在楼层为索引数值
@@ -14124,6 +14171,7 @@
     function renderAll() {
       renderGrid(); renderRooms(); renderGhostWalls2(); renderFurn(); renderWalls(); renderOpenings(); renderPillars(); renderStairs(); renderAxes(); renderLabels(); renderDims(); renderNotes(); renderMeasure(); renderSel(); renderPanel(); updateHeader();
       renderObjList();   // 对象列表开着时跟随方案刷新（未开则内部直接返回）
+      syncAutoSaveUI();  // 自动保存勾选状态跟随当前图纸
       window.View3D?.sync();
     }
 
@@ -23004,12 +23052,15 @@
     };
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) landOn = false; setLandBtn(); });
     setLandBtn();
-    // 触屏上点菜单以外的地方收起「文件」菜单与工具抽屉
+    // 触屏上点菜单以外的地方收起顶栏下拉菜单与工具抽屉
     document.addEventListener('pointerdown', e => {
-      const m = $('details.menu');
-      if (m.open && !m.contains(e.target)) m.open = false;
+      document.querySelectorAll('details.menu').forEach(m => { if (m.open && !m.contains(e.target)) m.open = false; });
       if (narrow() && e.target.closest('main,footer') && !e.target.closest('#drawerMask')) setMore(false);
     });
+    // 同时只展开一个顶栏下拉菜单
+    document.querySelectorAll('details.menu').forEach(m => m.addEventListener('toggle', () => {
+      if (m.open) document.querySelectorAll('details.menu').forEach(o => { if (o !== m) o.open = false; });
+    }));
     // 「文件」菜单靠屏幕左侧时下拉面板自动改为左对齐，防止溢出屏幕
     const fileMenu = $('details.menu');
     const filePop = fileMenu.querySelector('.menu-pop');
@@ -23149,45 +23200,52 @@
     $('#fileIn').onchange = e => {
       const file = e.target.files[0]; if (!file) return;
       file.text().then(txt => {
-        try { const s = JSON.parse(txt); if (!Array.isArray(s.furniture)) throw 0; applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitDatumView(); syncPlanName(file.name.replace(/\.json$/i, '')); toast(tr('方案已导入', 'Plan imported')); }
+        try { const s = JSON.parse(txt); if (!Array.isArray(s.furniture)) throw 0; applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitDatumView(); window.View3D?.centerForNewPlan?.(); syncPlanName(file.name.replace(/\.json$/i, '')); toast(tr('方案已导入', 'Plan imported')); }
         catch (err) { toast(tr('文件格式不正确', 'Invalid file format')); }
       });
       e.target.value = '';
     };
-    $('#reset').onclick = async () => { if (await uiConfirm(tr('恢复为默认设计方案？（可撤销）', 'Reset to the default design? (undoable)'))) { const b = snap(); state = fixState(defaultState()); resetLayersToDefault(); ui.sel = null; commit(b); keepOneUndo(); renderAll(); fitDatumView(); syncPlanName(''); } };
+    $('#reset').onclick = async () => { if (await uiConfirm(tr('恢复为默认设计方案？（可撤销）', 'Reset to the default design? (undoable)'))) { const b = snap(); state = fixState(defaultState()); resetLayersToDefault(); ui.sel = null; commit(b); keepOneUndo(); renderAll(); fitDatumView(); window.View3D?.centerForNewPlan?.(); syncPlanName(''); } };
 
     $('#newPlan').onclick = async () => {
       if (!await uiConfirm(tr('新建完全空白的方案？（清空房间、墙体、门窗与家具，从零开始；当前布置可 Ctrl+Z 恢复）', 'Create a truly blank plan? (rooms, walls, doors / windows and furniture all cleared; Ctrl+Z restores the current layout)'))) return;
       const b = snap();
       state = fixState(blankState());
       resetLayersToDefault();
-      ui.sel = null; commit(b); keepOneUndo(); markDirty(false); renderAll(); fitDatumView(); syncPlanName('');
+      ui.sel = null; commit(b); keepOneUndo(); markDirty(false); renderAll(); fitDatumView(); window.View3D?.centerForNewPlan?.(); syncPlanName('');
       toast(tr('已新建空白方案，可用「设计 → 画墙」从零搭建', 'Blank plan created — draw walls in "Design" mode'));
     };
 
     /* ======================= 服务器方案（Python 后端 /api/plans） ======================= */
     const planURL = n => '/api/plans/' + encodeURIComponent(n);
     const SYS_PLANS = ['_settings', '_update_status'];   // 数据目录下的系统文件，不作为方案显示
-    const cloudLoad = (s, name) => { applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitDatumView(); syncPlanName(name || ''); autoSaved = serializePlan(); autoSavedName = autoTarget(); toast(tr('方案已打开', 'Plan loaded')); };   // 清空撤销栈：否则 Ctrl+Z 会退回上一个方案，而自动保存会把那份内容写进刚打开的文件；stateRev++：整体替换 state 没走 commit，必须 bump 版本号，否则 3D 模式下打开方案时 sync() 按版本号判定无变化、场景一直显示旧方案
+    const cloudLoad = (s, name) => { applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitDatumView(); window.View3D?.centerForNewPlan?.(); syncPlanName(name || ''); autoSaved = serializePlan(); autoSavedName = autoTarget(); toast(tr('方案已打开', 'Plan loaded')); };   // 清空撤销栈：否则 Ctrl+Z 会退回上一个方案，而自动保存会把那份内容写进刚打开的文件；stateRev++：整体替换 state 没走 commit，必须 bump 版本号，否则 3D 模式下打开方案时 sync() 按版本号判定无变化、场景一直显示旧方案
     const cloudFail = () => toast(tr('操作失败：请确认程序已启动', 'Failed — make sure the app is running'));
 
-    /* 自动保存：改动后按设置间隔直接写入服务器当前方案——已命名的方案回写自身，未命名 / 草稿写本设备独立的自动保存槽位；无本地兜底 */
+    /* 自动保存：开关存在图纸里（state.autoSave），改动后按设置间隔写入服务器当前方案——已命名方案回写自身，未命名 / 草稿写本设备独立的自动保存槽位；无本地兜底 */
     let autoSaveT = null, autoRetryT = null, autoSaved = '', autoSavedName = '', autoSaveFailNotified = false;
+    const autoSaveOn = () => state.autoSave === true;
     const autoTarget = () => (planName && !isAutoDraft(planName) ? planName : autoDraftName());
-    function scheduleAutoSave() { clearTimeout(autoSaveT); autoSaveT = setTimeout(autoSave, SET.autoMs || 2000); }
+    function scheduleAutoSave() {
+      clearTimeout(autoSaveT); autoSaveT = null;
+      if (!autoSaveOn()) return;                                     // 当前图纸关闭自动保存时不排入定时落盘
+      autoSaveT = setTimeout(autoSave, SET.autoMs || 2000);
+    }
     function autoSaveFailed(msg, name) {
       console.warn(msg, name);
-      clearTimeout(autoRetryT);
+      clearTimeout(autoRetryT); autoRetryT = null;
+      if (!autoSaveOn()) return;                                     // 当前图纸已关闭自动保存：不再重试
       autoRetryT = setTimeout(() => { autoRetryT = null; autoSave(); }, 5000);   // 失败后定时重试，不因冷却期丢掉后续改动
       if (!autoSaveFailNotified) {
         autoSaveFailNotified = true;
         toast(tr('自动保存失败：服务器不可达，正在重试…', 'Autosave failed — server unreachable, retrying…'));
       }
     }
-    async function autoSave(unload = false) {
+    async function autoSave(unload = false, force = false, silent = false) {
+      if (!force && !autoSaveOn()) return false;                     // 关闭自动保存时只保留更新重启前 / 切换开关时的强制保存
       const name = autoTarget();
       const cur = serializePlan();
-      if (cur === autoSaved && name === autoSavedName) return;
+      if (cur === autoSaved && name === autoSavedName) return true;
       try {
         // keepalive 请求体上限 64 KiB：大方案普通自动保存不能带 keepalive，否则 fetch 直接抛错（表现为「服务器不可达」并不断重试）
         const keep = unload && new Blob([cur]).size <= 60000;
@@ -23196,14 +23254,17 @@
           clearTimeout(autoRetryT); autoRetryT = null; autoSaveFailNotified = false;
           autoSaved = cur; autoSavedName = name;
           if (!isAutoDraft(name) && serializePlan() === cur) markDirty(false);   // 已回写到方案里，去掉未保存高亮
-          if (document.visibilityState !== 'hidden') toast(tr('已自动保存', 'Autosaved'));
+          if (!silent && document.visibilityState !== 'hidden') toast(tr('已自动保存', 'Autosaved'));
+          return true;
         } else autoSaveFailed('自动保存失败：HTTP ' + r.status, name);
       } catch (e) {
         autoSaveFailed('自动保存失败：服务器不可达', name);
       }
+      return false;
     }
     /* 关闭 / 切走页面时把未写入的改动立即落盘（小方案用 keepalive 让请求在页面关闭后仍能发完） */
     function flushAutoSave() {
+      if (!autoSaveOn()) return;
       clearTimeout(autoSaveT); autoSaveT = null;
       clearTimeout(autoRetryT); autoRetryT = null;
       autoSave(true);
@@ -23601,7 +23662,7 @@
       clearTimeout(autoRetryT); autoRetryT = null;
       try {
         const name = autoTarget(), cur = serializePlan();
-        if (cur !== autoSaved || name !== autoSavedName) await autoSave();
+        if (cur !== autoSaved || name !== autoSavedName) await autoSave(false, true);   // 更新重启前强制落盘，不受自动保存开关影响
         updFullSaved = (autoSaved === cur && autoSavedName === name);
       } catch (e) { updFullSaved = false; }
       return updFullSaved;
@@ -24210,13 +24271,9 @@
       }, 300);
     }
     window.saveAppSettings = persistSettings;
-    let clientPrefsPutT = null;
-    function persistClientPrefs() {                               // 设备级偏好（上次语言 / 上次视图）节流写服务器 _clients/
-      clearTimeout(clientPrefsPutT);
-      clientPrefsPutT = setTimeout(() => {
-        fetch('/api/client', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(CLIENT_PREFS) })
-          .catch(() => { /* 服务器不可达：下次改动再试 */ });
-      }, 300);
+    function persistClientPrefs() {                               // 设备级偏好（上次语言 / 上次视图）立即写服务器，避免切换模式后立刻刷新丢失记忆
+      fetch('/api/client', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(CLIENT_PREFS), keepalive: true })
+        .catch(() => { /* 服务器不可达：下次改动再试 */ });
     }
     async function loadClient() {
       try {
@@ -24522,6 +24579,23 @@
     }
     $('#quickSave').onclick = quickSave;
 
+    /* 保存 ▾ 下拉菜单：自动保存开关存在当前图纸里（state.autoSave），切换后立刻写一次图纸以记录该状态 */
+    function syncAutoSaveUI() {
+      const cb = $('#autoSaveToggle'); if (cb) cb.checked = autoSaveOn();
+    }
+    function setAutoSaveEnabled(on) {
+      const b = snap();
+      state.autoSave = !!on;
+      commit(b);                                                     // 进入撤销历史
+      clearTimeout(autoSaveT); autoSaveT = null;
+      clearTimeout(autoRetryT); autoRetryT = null;
+      syncAutoSaveUI();
+      autoSave(false, true, true).then(ok => toast(ok
+        ? tr(on ? '已开启自动保存（状态已存入图纸）' : '已关闭自动保存（状态已存入图纸）', on ? 'Autosave on — state saved in the plan' : 'Autosave off — state saved in the plan')
+        : tr('自动保存状态写入失败，请手动保存方案', 'Could not save the autosave state — please save the plan manually')));
+    }
+    $('#autoSaveToggle').onchange = e => setAutoSaveEnabled(e.target.checked);
+
     /* 关闭方案：回到空白画板；服务器上已保存的方案不受影响，可随时「打开方案」载回 */
     $('#closePlan').onclick = async () => {
       if ((planName || state.furniture.length || state.walls.length || Object.keys(state.rooms).length) &&
@@ -24534,7 +24608,7 @@
       window.stateRev++;                            // 整体替换 state 没走 commit：bump 版本号让 3D 场景重建为空白
       autoSaved = '';
       markDirty(false);
-      renderAll(); syncPlanName('');
+      renderAll(); syncPlanName(''); window.View3D?.centerForNewPlan?.();
       toast(tr('已关闭方案', 'Plan closed'));
     };
 
@@ -24668,7 +24742,7 @@
     /* 启动：不自动加载任何方案（默认设计方案待命），首次绘制后弹出欢迎界面让用户自己选择 */
     (async () => {
       const guard = setTimeout(() => $('#stage').classList.remove('loading'), 3000);
-      fitDatumView(); renderAll();
+      fitDatumView(); renderAll(); window.View3D?.centerForNewPlan?.();   // 首次打开（无论 2D / 3D）标记 3D 居中，启动即 3D 时生效
       clearTimeout(guard);
       if (svg.clientWidth) $('#stage').classList.remove('loading');   // 第一次绘制完成后再显示画板（尺寸未就绪时交给 ResizeObserver）
       clientReady.finally(() => showWelcome(true));   // 等拿到设备标识再展示草稿槽；服务器不可达时给出提示
@@ -38111,6 +38185,7 @@
       return pose(t, new THREE.Vector3(dir.x, cy + dir.y, dir.z));
     }
     const curPose = () => pose(orbit.target.clone(), camera.position.clone());
+    let lastOrbitPose = null, centerNextEnter = false;   // 上次退出 3D 的鸟瞰机位；打开新图纸时标记下一次进 3D 需居中
     // 以目标点为中心做球坐标插值：镜头沿弧线倾斜环绕，而不是直线穿越
     function camTween(A, B, e) {
       const t = A.t.clone().lerp(B.t, e);
@@ -38204,7 +38279,7 @@
       renderer.setSize(SW(), SH()); labelRenderer.setSize(SW(), SH()); camera.aspect = SW() / SH(); camera.updateProjectionMatrix();
       sync(true);
       opt.mode = 'orbit'; orbit.enabled = false; showLabels(false); showFloorName(false);
-      const A = planPose(), B = opt.allFloors ? allFloorsPose() : isoFrom(A);
+      const A = planPose(), B = centerNextEnter ? (centerNextEnter = false, idleOverview()) : (lastOrbitPose || isoFrom(A));   // 打开新图纸后首次进 3D 居中；模式切换沿用上次机位或 2D 视角
       grow = 0; furnGrow = 0; applyGrow(); setPose(A);
       stage.classList.add('animating');
       startLoop(); renderer.render(scene, camera);
@@ -38220,6 +38295,7 @@
       stage.classList.remove('animating');
     }
     async function exit() {
+      if (opt.mode === 'orbit') lastOrbitPose = curPose();    // 退出时记住当前鸟瞰机位，下次进 3D 沿用
       if (opt.mode === 'walk') {
         walkCtl.unlock(); stopTouchWalk(); $('#hint3d').textContent = HINT_ORBIT(); $('#walkOverlay').style.display = 'none'; $('#cross').style.display = 'none';
         $('#tools').style.visibility = ''; $('#sunPad').style.visibility = '';   // 恢复漫游时临时隐藏的工具条（从漫游直接切回 2D 也要恢复，否则「预览/测量/设计」一直不显示）
@@ -41279,6 +41355,15 @@
     };
     window.View3D = {
       enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, setFloorVis, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, captureFloors, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk', applyColors, applyPrefs: () => inited && applyPrefs(),
+      /* 打开 / 导入 / 新建 / 关闭方案时调用：清旧机位；若已在 3D 立即按新图纸居中，否则标记下次进 3D 居中 */
+      centerForNewPlan: () => {
+        lastOrbitPose = null; centerNextEnter = true;
+        if (!active) return;
+        centerNextEnter = false;
+        if (anim) { const done = anim.res; anim = null; done(); }
+        fly = null; idleSpin = null; grow = furnGrow = 1; applyGrow();
+        setPose(idleOverview()); orbit.update();
+      },
       zoomBy: k => {                                               // 3D 缩放按钮：沿视线方向拉近 / 拉远相机（与滚轮一致）
         if (!active || opt.mode === 'walk') return false;
         const off = camera.position.clone().sub(orbit.target);
