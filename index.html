@@ -7040,6 +7040,7 @@
       s.extras.forEach(ex => {                                      // 固定尺寸 / 层数的构件纠正旧方案
         if (ex.type === 'tiecol' && (+ex.h === 2800 || ex.h == null)) ex.h = 0;   // 旧默认 2800 / 未填 → 跟随楼层高度（等效旧外观，层高不同时改为跟层高）
         if (ex.type === 'pillar' && ex.h == null) ex.h = 0;
+        if (ex.type === 'solar' && !Number.isFinite(+ex.pitch)) ex.pitch = 26;   // 旧方案太阳能缺俯仰角：补默认 26°，避免 3D 后支腿高度 NaN
         const pe = PARK_EXT[ex.type] || {}, fw = pe.fixedW, fd = pe.fixedD;
         if (fw && ex.w !== fw) ex.w = fw; if (fd && ex.d !== fd) ex.d = fd;
         if (ex.type === 'facStackPark') {                           // 升降横移车库固定两层：旧 3/4 层压回两层，多余上层车位移除；总宽按列数纠正
@@ -37401,8 +37402,8 @@
           }
           if (T3 === 'solar') {                                 // 太阳能：斜置集热板 + 支架 + 顶部水箱（水箱在高边）
             const y = Math.max(0, M(e.z || 2800)), sh = Math.max(.08, M(e.h || 300));
-            const a = (+e.pitch ?? 26) * Math.PI / 180;         // 集热板俯仰角（默认约 25.7°）
-            const sr = (+e.rot || 0) * Math.PI / 180;            // 整体转向
+            const a = (Number.isFinite(+e.pitch) ? +e.pitch : 26) * Math.PI / 180;   // 集热板俯仰角（默认约 26°，旧方案可能缺 pitch）
+            const sr = (Number.isFinite(+e.rot) ? +e.rot : 0) * Math.PI / 180;       // 整体转向
             const Wp = Math.max(.4, w * .9), Dp = Math.max(.4, d * .8), t = .05;
             const pz0 = -d / 2 + Dp / 2;                        // 前檐相对构件中心的 z（局部系）
             const backRise = Dp * Math.sin(a);                  // 后檐比前檐抬高
