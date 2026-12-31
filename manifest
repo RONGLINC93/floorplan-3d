@@ -1,5 +1,5 @@
 appname=floorplan3d
-version=1.0.87
+version=1.0.88
 display_name=户型装修设计
 desc=纯前端的户型装修设计工具：2D 平面图摆放家具、拆改墙体、测量尺寸，一键切换 Three.js 3D 场景鸟瞰或第一人称漫游，支持方案保存到服务器。仅供学习交流使用。
 source=thirdparty
@@ -15,4 +15,4 @@ service_port=8765
 checkport=true
 ctl_stop=true
 disable_authorization_path=false
-changelog=修复旧版升级到 `data/plans/` 与 `data/settings/` 新布局时的配置丢失：飞牛 fnOS（旧 `--data-dir "$PKGVAR/plans"`）与自定义 `--data-dir` 场景下，全局设置、登录凭据、更新状态和设备偏好现均在启动时自动归位到 `settings/`，方案留在 `plans/`，并打印逐文件迁移日志；目标已存在时保留较新文件，重复启动幂等。
+changelog=顶部「保存」按钮后紧贴新增下拉菜单按钮，内含可勾选的「自动保存」开关：默认关闭，状态按图纸保存在方案 JSON 里（打开 / 导入 / 新建 / 撤销时随图纸切换），勾选后按设置间隔写回服务器，切换时立即写一次当前图纸以记录状态；更新重启前的强制落盘不受影响。；打开 / 导入 / 新建 / 关闭方案时按当前所在模式居中显示图纸：2D 下打开则居中 2D 内容（坐标轴仍按实际基准原点位置显示，超出屏幕时回落到左下角），3D 下打开则 3D 按模型包围盒居中；之后 2D→3D 按当前 2D 视口位置派生机位，3D→2D 沿用当前 3D 机位的位置与视野，2D 的适应窗口 / 旋转 / 摆正等操作不
