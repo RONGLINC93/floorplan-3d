@@ -19028,7 +19028,8 @@
       view.x0 = cx - W * k / 2; view.y0 = cy - H * k / 2;
     }
     // 图纸随坐标基准移动：把基准原点钉到左下角固定坐标轴处，旋转视图使基准 X 轴水平；scaleToFit 时按可用区域重算比例
-    function fitDatumView(scaleToFit = true) {
+    // centerContent = true 仅用于打开图纸：把图纸内容包围盒居中放到画布正中，坐标轴锚点仍走原逻辑（在画布内贴基准原点，超出则回左下角）
+    function fitDatumView(scaleToFit = true, centerContent = false) {
       autoAxisDatum = null;                                         // 打开 / 导入 / 恢复自动 / 按基准摆正时按当前图纸重算自动基准
       const W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
       const d = axisDatum(), rot = ((-d.angle) % 360 + 360) % 360, r = rot * Math.PI / 180;
@@ -19040,10 +19041,22 @@
         const c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
         const bw = w * c + h * s, bh = w * s + h * c;
         view.s = SET.defScale ? 1 / (SET.defScale * PX_MM)
-          : Math.min(Math.max(100, W - px - 40) / bw, Math.max(100, py - 40) / bh);
+          : Math.min(centerContent ? (W - 40) / bw : Math.max(100, W - px - 40) / bw,
+            centerContent ? (H - 40) / bh : Math.max(100, py - 40) / bh);
       }
-      pinDatumAtAnchor();
+      if (centerContent) {
+        const b = contentBounds() || [BOUNDS.x, BOUNDS.y, BOUNDS.x + BOUNDS.w, BOUNDS.y + BOUNDS.h];
+        const k = 1 / view.s;
+        view.x0 = (b[0] + b[2]) / 2 - W * k / 2;
+        view.y0 = (b[1] + b[3]) / 2 - H * k / 2;
+      } else pinDatumAtAnchor();
       applyView();
+    }
+    /* 打开 / 导入 / 新建 / 关闭方案时：按当前模式居中显示图纸
+       2D 下打开 → 2D 内容居中；3D 下打开 → 2D 保持原左下角基准定位，只居中 3D */
+    function fitNewPlanView() {
+      fitDatumView(true, !is3D());
+      window.View3D?.centerForNewPlan?.();
     }
     const zoomCenter = k => zoomAt(view.s * k, svg.clientWidth / 2, svg.clientHeight / 2);
     const setRatio = r => zoomAt(1 / (r * PX_MM), svg.clientWidth / 2, svg.clientHeight / 2);
@@ -22340,6 +22353,9 @@
         if (window.View3D?.getAllFloors?.()) window.View3D.setAllFloors(false, false);   // 退出 3D 时收起整栋视图，回到当前层
         document.body.classList.remove('m3dprev', 'm3d');   // 恢复 2D：清掉 3D 预览标记
         renderFloorBar();
+        const p2 = window.View3D?.planViewFromCamera?.();   // 3D → 2D：沿用当前 3D 机位的位置与视野
+        if (p2) Object.assign(view, p2);
+        applyView();
         setTool(back);   // 不等 3D 退出动画结束就同步模式，避免先看到预览再跳设计
         await window.View3D.exit(); applyView();
       }
@@ -23200,26 +23216,26 @@
     $('#fileIn').onchange = e => {
       const file = e.target.files[0]; if (!file) return;
       file.text().then(txt => {
-        try { const s = JSON.parse(txt); if (!Array.isArray(s.furniture)) throw 0; applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitDatumView(); window.View3D?.centerForNewPlan?.(); syncPlanName(file.name.replace(/\.json$/i, '')); toast(tr('方案已导入', 'Plan imported')); }
+        try { const s = JSON.parse(txt); if (!Array.isArray(s.furniture)) throw 0; applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitNewPlanView(); syncPlanName(file.name.replace(/\.json$/i, '')); toast(tr('方案已导入', 'Plan imported')); }
         catch (err) { toast(tr('文件格式不正确', 'Invalid file format')); }
       });
       e.target.value = '';
     };
-    $('#reset').onclick = async () => { if (await uiConfirm(tr('恢复为默认设计方案？（可撤销）', 'Reset to the default design? (undoable)'))) { const b = snap(); state = fixState(defaultState()); resetLayersToDefault(); ui.sel = null; commit(b); keepOneUndo(); renderAll(); fitDatumView(); window.View3D?.centerForNewPlan?.(); syncPlanName(''); } };
+    $('#reset').onclick = async () => { if (await uiConfirm(tr('恢复为默认设计方案？（可撤销）', 'Reset to the default design? (undoable)'))) { const b = snap(); state = fixState(defaultState()); resetLayersToDefault(); ui.sel = null; commit(b); keepOneUndo(); renderAll(); fitNewPlanView(); syncPlanName(''); } };
 
     $('#newPlan').onclick = async () => {
       if (!await uiConfirm(tr('新建完全空白的方案？（清空房间、墙体、门窗与家具，从零开始；当前布置可 Ctrl+Z 恢复）', 'Create a truly blank plan? (rooms, walls, doors / windows and furniture all cleared; Ctrl+Z restores the current layout)'))) return;
       const b = snap();
       state = fixState(blankState());
       resetLayersToDefault();
-      ui.sel = null; commit(b); keepOneUndo(); markDirty(false); renderAll(); fitDatumView(); window.View3D?.centerForNewPlan?.(); syncPlanName('');
+      ui.sel = null; commit(b); keepOneUndo(); markDirty(false); renderAll(); fitNewPlanView(); syncPlanName('');
       toast(tr('已新建空白方案，可用「设计 → 画墙」从零搭建', 'Blank plan created — draw walls in "Design" mode'));
     };
 
     /* ======================= 服务器方案（Python 后端 /api/plans） ======================= */
     const planURL = n => '/api/plans/' + encodeURIComponent(n);
     const SYS_PLANS = ['_settings', '_update_status'];   // 数据目录下的系统文件，不作为方案显示
-    const cloudLoad = (s, name) => { applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitDatumView(); window.View3D?.centerForNewPlan?.(); syncPlanName(name || ''); autoSaved = serializePlan(); autoSavedName = autoTarget(); toast(tr('方案已打开', 'Plan loaded')); };   // 清空撤销栈：否则 Ctrl+Z 会退回上一个方案，而自动保存会把那份内容写进刚打开的文件；stateRev++：整体替换 state 没走 commit，必须 bump 版本号，否则 3D 模式下打开方案时 sync() 按版本号判定无变化、场景一直显示旧方案
+    const cloudLoad = (s, name) => { applyLayers(s); state = fixState(s); ui.sel = null; undoStack.length = 0; redoStack.length = 0; window.stateRev++; markDirty(false); renderAll(); fitNewPlanView(); syncPlanName(name || ''); autoSaved = serializePlan(); autoSavedName = autoTarget(); toast(tr('方案已打开', 'Plan loaded')); };   // 清空撤销栈：否则 Ctrl+Z 会退回上一个方案，而自动保存会把那份内容写进刚打开的文件；stateRev++：整体替换 state 没走 commit，必须 bump 版本号，否则 3D 模式下打开方案时 sync() 按版本号判定无变化、场景一直显示旧方案
     const cloudFail = () => toast(tr('操作失败：请确认程序已启动', 'Failed — make sure the app is running'));
 
     /* 自动保存：开关存在图纸里（state.autoSave），改动后按设置间隔写入服务器当前方案——已命名方案回写自身，未命名 / 草稿写本设备独立的自动保存槽位；无本地兜底 */
@@ -24435,7 +24451,7 @@
     function restore3D() {                                       // 3D 引擎是异步模块：等它挂到 window 后再切过去
       let tries = 0;
       const t = setInterval(() => {
-        if (window.View3D) { clearInterval(t); if (!is3D() && !switching) setView('3d'); }
+        if (window.View3D) { clearInterval(t); if (!is3D() && !switching) { fitDatumView(); window.View3D.centerOnEnter(); setView('3d'); } }   // 启动即 3D：2D 保持原基准定位，3D 首次进场居中
         else if (++tries > 80) clearInterval(t);
       }, 100);
     }
@@ -24551,7 +24567,7 @@
     async function savePlanTo(name) {
       const body = serializePlan();
       let thumb = null;
-      try { thumb = await svgToPngBlob(480); } catch (e) { console.warn('缩略图生成失败', e); }
+      try { thumb = await window.View3D?.thumbnailBlob?.(480) || await svgToPngBlob(480); } catch (e) { console.warn('缩略图生成失败', e); }
       const r = await fetch(planURL(name), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body });
       if (!r.ok) throw 0;
       autoSaved = body; autoSavedName = name;                  // 手动保存后不必再自动回写一次
@@ -24608,7 +24624,7 @@
       window.stateRev++;                            // 整体替换 state 没走 commit：bump 版本号让 3D 场景重建为空白
       autoSaved = '';
       markDirty(false);
-      renderAll(); syncPlanName(''); window.View3D?.centerForNewPlan?.();
+      renderAll(); fitNewPlanView(); syncPlanName('');
       toast(tr('已关闭方案', 'Plan closed'));
     };
 
@@ -24718,7 +24734,7 @@
     new ResizeObserver(() => {
       const w = svg.clientWidth, h = svg.clientHeight; if (!w) return;
       if (document.body.classList.contains('print-2d')) return;      // 2D 打印中：尺寸受打印样式影响，跳过 applyView，避免干扰逐层快照
-      if (!lastW) { fitDatumView(); $('#stage').classList.remove('loading'); }   // 首次拿到尺寸：按坐标基准适应窗口并显示画板
+      if (!lastW) { fitNewPlanView(); $('#stage').classList.remove('loading'); }   // 首次拿到尺寸：按当前模式打开图纸居中适配
       else { view.x0 -= (w - lastW) / 2 / view.s; view.y0 -= (h - lastH) / 2 / view.s; applyView(); }
       lastW = w; lastH = h;
     }).observe(svg);
@@ -24742,7 +24758,7 @@
     /* 启动：不自动加载任何方案（默认设计方案待命），首次绘制后弹出欢迎界面让用户自己选择 */
     (async () => {
       const guard = setTimeout(() => $('#stage').classList.remove('loading'), 3000);
-      fitDatumView(); renderAll(); window.View3D?.centerForNewPlan?.();   // 首次打开（无论 2D / 3D）标记 3D 居中，启动即 3D 时生效
+      fitNewPlanView(); renderAll();   // 首次打开按当前模式居中显示
       clearTimeout(guard);
       if (svg.clientWidth) $('#stage').classList.remove('loading');   // 第一次绘制完成后再显示画板（尺寸未就绪时交给 ResizeObserver）
       clientReady.finally(() => showWelcome(true));   // 等拿到设备标识再展示草稿槽；服务器不可达时给出提示
@@ -38185,7 +38201,7 @@
       return pose(t, new THREE.Vector3(dir.x, cy + dir.y, dir.z));
     }
     const curPose = () => pose(orbit.target.clone(), camera.position.clone());
-    let lastOrbitPose = null, centerNextEnter = false;   // 上次退出 3D 的鸟瞰机位；打开新图纸时标记下一次进 3D 需居中
+    let centerOnEnter = false;   // 仅启动即 3D 时：进场按模型包围盒居中，之后切换模式按当前 2D 视口位置派生机位
     // 以目标点为中心做球坐标插值：镜头沿弧线倾斜环绕，而不是直线穿越
     function camTween(A, B, e) {
       const t = A.t.clone().lerp(B.t, e);
@@ -38279,7 +38295,7 @@
       renderer.setSize(SW(), SH()); labelRenderer.setSize(SW(), SH()); camera.aspect = SW() / SH(); camera.updateProjectionMatrix();
       sync(true);
       opt.mode = 'orbit'; orbit.enabled = false; showLabels(false); showFloorName(false);
-      const A = planPose(), B = centerNextEnter ? (centerNextEnter = false, idleOverview()) : (lastOrbitPose || isoFrom(A));   // 打开新图纸后首次进 3D 居中；模式切换沿用上次机位或 2D 视角
+      const A = planPose(), B = opt.allFloors ? allFloorsPose() : (centerOnEnter ? (centerOnEnter = false, idleOverview()) : isoFrom(A));
       grow = 0; furnGrow = 0; applyGrow(); setPose(A);
       stage.classList.add('animating');
       startLoop(); renderer.render(scene, camera);
@@ -38295,7 +38311,6 @@
       stage.classList.remove('animating');
     }
     async function exit() {
-      if (opt.mode === 'orbit') lastOrbitPose = curPose();    // 退出时记住当前鸟瞰机位，下次进 3D 沿用
       if (opt.mode === 'walk') {
         walkCtl.unlock(); stopTouchWalk(); $('#hint3d').textContent = HINT_ORBIT(); $('#walkOverlay').style.display = 'none'; $('#cross').style.display = 'none';
         $('#tools').style.visibility = ''; $('#sunPad').style.visibility = '';   // 恢复漫游时临时隐藏的工具条（从漫游直接切回 2D 也要恢复，否则「预览/测量/设计」一直不显示）
@@ -41226,6 +41241,30 @@
       flagAnims.set(ex.id, { from: ex.flagY ?? Math.round(top * .9), to: up ? 800 : top - 500, top, t0: performance.now(), dur: 900 });
     }
 
+    /* 方案缩略图：按模型包围盒居中取 3D 截图，2D 下也可静默出图，结束后完整还原机位与渲染状态 */
+    async function thumbnailBlob(width = 480) {
+      init();
+      const saved = { active, ratio: renderer.getPixelRatio(), pose: active ? curPose() : null, labels: labelG.visible, grow, furnGrow };
+      try {
+        active = true; grow = furnGrow = 1; applyGrow();
+        sync(true);
+        setPose(idleOverview());
+        showLabels(false); showFloorName(false);
+        const want = Math.max(.5, Math.min(2, width / Math.max(1, SW())));
+        renderer.setPixelRatio(want);
+        renderer.render(scene, camera);
+        return await new Promise(res => renderer.domElement.toBlob(res, 'image/png'));
+      } finally {
+        active = saved.active;
+        grow = saved.grow; furnGrow = saved.furnGrow; applyGrow();
+        renderer.setPixelRatio(saved.ratio);
+        if (saved.pose) setPose(saved.pose);
+        showLabels(saved.labels);
+        sync(true);
+        renderer.render(scene, camera);
+      }
+    }
+
     function shot() {                                             // 按设置里的导出宽度临时调高像素比，导出后还原，避免影响实时渲染性能
       const a = document.createElement('a'); a.download = tr('户型装修方案', 'floor-plan-design') + '-3D.png';
       const target = Math.max(1600, Math.min(6400, +(appSet().exportW || 3200)));
@@ -41354,12 +41393,19 @@
       return box.isEmpty() ? .9 : box.getCenter(new THREE.Vector3()).y;
     };
     window.View3D = {
-      enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, setFloorVis, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, captureFloors, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk', applyColors, applyPrefs: () => inited && applyPrefs(),
-      /* 打开 / 导入 / 新建 / 关闭方案时调用：清旧机位；若已在 3D 立即按新图纸居中，否则标记下次进 3D 居中 */
+      enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, setFloorVis, thumbnailBlob, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, captureFloors, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk', applyColors, applyPrefs: () => inited && applyPrefs(),
+      /* 打开 / 导入 / 新建 / 关闭方案时调用：若当前正在 3D，立即按新图纸包围盒居中（并结束未完成的进场动画）；2D 下无需处理，切入 3D 会按当前 2D 视口位置派生机位 */
+      centerOnEnter: () => { centerOnEnter = true; },
+      /* 3D → 2D：按当前 3D 机位的目标点与距离换算 2D 视口中心和比例，让 2D 延用 3D 所在位置 */
+      planViewFromCamera: () => {
+        if (!active) return null;
+        const d = Math.max(1, camera.position.distanceTo(orbit.target));
+        const s = THREE.MathUtils.clamp(SH() / (2 * d * Math.tan(camera.fov * Math.PI / 360) * 1000), .012, 2);
+        const cx = orbit.target.x * 1000 + OX, cy = orbit.target.z * 1000 + OY;
+        return { s, x0: cx - SW() / 2 / s, y0: cy - SH() / 2 / s };
+      },
       centerForNewPlan: () => {
-        lastOrbitPose = null; centerNextEnter = true;
         if (!active) return;
-        centerNextEnter = false;
         if (anim) { const done = anim.res; anim = null; done(); }
         fly = null; idleSpin = null; grow = furnGrow = 1; applyGrow();
         setPose(idleOverview()); orbit.update();
