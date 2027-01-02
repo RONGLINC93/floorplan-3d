@@ -429,6 +429,26 @@
       overflow: visible
     }
 
+    /* 建筑工具指针跟随预览：半透明 2D 符号，与家具库拖拽 ghost 同一视觉语言 */
+    #toolGhost {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 29;
+      pointer-events: none;
+      visibility: hidden;
+      opacity: .55;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 2px 6px rgba(40, 30, 20, .25))
+    }
+
+    #toolGhost svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible
+    }
+
     .item svg {
       width: 56px;
       height: 44px
@@ -2779,6 +2799,30 @@
       min-height: 0;
       overflow: auto;
       padding: 6px 12px 8px
+    }
+
+    /* 绘制属性窗口首行：正方形实时预览 */
+    #tpPrev {
+      width: 120px;
+      height: 120px;
+      margin: 2px auto 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden
+    }
+
+    #tpPrev[hidden] {
+      display: none
+    }
+
+    #tpPrev svg {
+      width: 100%;
+      height: 100%;
+      display: block
     }
 
     #tpFoot {
@@ -6316,7 +6360,7 @@
     refreshIcons();
     /* ======================= 多语言（中文 / English，默认中文） ======================= */
     const LANGS = ['zh', 'zht', 'en'];             // 简体 / 繁體（台湾用字）/ English
-    const APP_VER = '1.0.88';                       // 应用版本号：release.py 发布后自动同步 manifest 的 version=
+    const APP_VER = '2.0.0';                        // 应用版本号：release.py 发布后自动同步 manifest 的 version=
     let LANG = 'zh';                                // 默认简体；语言偏好由服务器设置统一同步
     // 简 → 繁：先按词替换一字多义的字，再逐字查表（表由 OpenCC s2tw 按本页用到的字生成）
     const S2T_PHRASES = [['布置', '佈置'], ['布局', '佈局'], ['台面', '檯面'], ['复制', '複製']];
@@ -9540,6 +9584,35 @@
         lands.forEach(L => { const a = -L.x1, b = -L.x0; L.x0 = a; L.x1 = b; });
       }
       return { N, w, Wtot, runs, lands, H, stack, total, unit };
+    }
+    function stairLandRailSlots(s, lay) {                    // 平台扶手独立位置：直跑 4 位（左/右/外/内），多跑每平台 4 位（外左/外右/内左/内右）+ 共用左/右长边
+      const N = (lay.lands || []).length, slots = [];
+      const add = (key, zh, en) => slots.push({ key, label: tr(zh, en) });
+      add('left', '左侧', 'Left'); add('right', '右侧', 'Right');
+      if (N <= 1) { add('out', '外侧', 'Outer'); add('in', '内侧', 'Inner'); }
+      else {
+        const cn = i => ['一', '二', '三', '四'][i] || String(i + 1);
+        for (let i = 0; i < N; i++) {
+          const k = i + 1, n = cn(i);
+          add('out' + k + 'L', '外' + n + '左', 'Outer ' + k + ' L');
+          add('out' + k + 'R', '外' + n + '右', 'Outer ' + k + ' R');
+          add('in' + k + 'L', '内' + n + '左', 'Inner ' + k + ' L');
+          add('in' + k + 'R', '内' + n + '右', 'Inner ' + k + ' R');
+        }
+      }
+      return slots;
+    }
+    function stairLandRailOn(s, key) {                       // 某条平台扶手是否开启：按边键存 railLandSides，旧方案回落到 s.railLand
+      if (s.rail === false) return false;
+      const m = s.railLandSides;
+      if (m && typeof m === 'object') {
+        if (key in m) return m[key] !== false;
+        if (/^(out|in)\d[LR]$/.test(key)) {                  // 旧版按整边存的键拆分后继承原值
+          const old = key.replace(/[LR]$/, '');
+          if (old in m) return m[old] !== false;
+        }
+      }
+      return s.railLand !== false;
     }
     function stairBBox(lay) {                                // 楼梯实际占地范围（局部坐标）
       if (lay.spiral) { const R = lay.rOuter; return { x0: -R, x1: R, z0: -R, z1: R }; }
@@ -13666,10 +13739,18 @@
                 <text x="${e.x}" y="${e.y + dr * 1.3}" font-size="${Math.max(100, r * 1.5)}" text-anchor="middle" fill="${col}" pointer-events="none">${rd}</text>`
                 + `<circle cx="${e.x}" cy="${e.y}" r="${r * 1.25}" fill="none" stroke="transparent" stroke-width="${COARSE ? 320 : 200}" pointer-events="stroke"/>`;
             }
-            else if (e.type === 'dpCheck') g = `<g transform="rotate(${deg} ${e.x} ${e.y})">
-              <polygon points="${e.x - r * .2},${e.y - r * .72} ${e.x + r * .72},${e.y} ${e.x - r * .2},${e.y + r * .72}" fill="${ac}" fill-opacity=".45" stroke="${ac}" stroke-width="1.2"/>
-              <line x1="${e.x - r * .78}" y1="${e.y - r * .78}" x2="${e.x - r * .78}" y2="${e.y + r * .78}" stroke="${ac}" stroke-width="2" vector-effect="non-scaling-stroke"/>
-              ${al(r * .72, 0, r * 1.75, 0)}</g>`;
+            else if (e.type === 'dpCheck') {                      // 止回阀：对夹阀体 + 双法兰 + 阀瓣 / 流向箭头（开=顺流翻开，关=贴阀座）
+              const cOpen = e.open !== false;
+              g = `<g transform="rotate(${deg} ${e.x} ${e.y})">
+                <rect x="${e.x - r * .55}" y="${e.y - r * 1.25}" width="${r * 1.1}" height="${r * 2.5}" fill="${ac}" fill-opacity=".25" stroke="${ac}" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
+                <line x1="${e.x - r * .55}" y1="${e.y - r * 1.45}" x2="${e.x - r * .55}" y2="${e.y + r * 1.45}" stroke="${ac}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+                <line x1="${e.x + r * .55}" y1="${e.y - r * 1.45}" x2="${e.x + r * .55}" y2="${e.y + r * 1.45}" stroke="${ac}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+                ${cOpen ? `<line x1="${e.x - r * .45}" y1="${e.y - r * .78}" x2="${e.x + r * .5}" y2="${e.y + r * .45}" stroke="${ac}" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`
+                  : `<line x1="${e.x - r * .45}" y1="${e.y - r * .92}" x2="${e.x - r * .45}" y2="${e.y + r * .92}" stroke="#b23b3b" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`}
+                ${al(r * .55, 0, r * 1.75, 0, 1.8)}
+                <polygon points="${e.x + r * 1.75},${e.y} ${e.x + r * 1.22},${e.y - r * .3} ${e.x + r * 1.22},${e.y + r * .3}" fill="${ac}" stroke="${ac}" stroke-width=".8"/>
+                <circle cx="${e.x - r * .45}" cy="${e.y - r * .92}" r="${Math.max(10, r * .14)}" fill="${ac}"/></g>`;
+            }
             else if (e.type === 'dpButterfly') {                  // 蝶阀：对夹阀体 + 双法兰 + 阀板 / 手柄（开=顺管轴，关=垂直管轴）
               const bOpen = e.open !== false, hx = bOpen ? r * 2.1 : 0, hy = bOpen ? 0 : -r * 2.1;
               g = `<g transform="rotate(${deg} ${e.x} ${e.y})">
@@ -13680,17 +13761,35 @@
                 ${al(0, 0, hx, hy, 2.2)}${bOpen ? ln(hx, -r * .3, hx, r * .3, 2) : ln(-r * .3, hy, r * .3, hy, 2)}
                 <circle cx="${e.x}" cy="${e.y}" r="${Math.max(12, r * .2)}" fill="${ac}"/></g>`;
             }
-            else if (e.type === 'dpGate') g = `<g transform="rotate(${deg} ${e.x} ${e.y})">
-              <polygon points="${e.x - r * .8},${e.y - r * .7} ${e.x},${e.y} ${e.x - r * .8},${e.y + r * .7}" fill="${ac}" fill-opacity=".3" stroke="${ac}" stroke-width="1"/>
-              <polygon points="${e.x + r * .8},${e.y - r * .7} ${e.x},${e.y} ${e.x + r * .8},${e.y + r * .7}" fill="${ac}" fill-opacity=".3" stroke="${ac}" stroke-width="1"/>
-              ${al(0, -r * .1, 0, -r * 1.8, 2)}${acirc(r * .32, 'none', e.x, e.y - r * 1.9)}</g>`;
-            else if (e.type === 'dpPressure') g = `<g transform="rotate(${deg} ${e.x} ${e.y})">
-              ${al(-r * 1.8, 0, r * 1.8, 0, 1.6)}
-              <circle cx="${e.x - r * 1.15}" cy="${e.y}" r="${r * .42}" fill="#fff" stroke="${ac}" stroke-width="1.1"/>
-              <circle cx="${e.x + r * 1.15}" cy="${e.y}" r="${r * .42}" fill="#fff" stroke="${ac}" stroke-width="1.1"/>
-              <line x1="${e.x - r * 1.15}" y1="${e.y}" x2="${e.x - r * 1.15 - r * .25}" y2="${e.y - r * .2}" stroke="${ac}" stroke-width="1"/>
-              <line x1="${e.x + r * 1.15}" y1="${e.y}" x2="${e.x + r * 1.15 + r * .25}" y2="${e.y - r * .2}" stroke="${ac}" stroke-width="1"/>
-              <rect x="${e.x - r * .3}" y="${e.y - r * .5}" width="${r * .6}" height="${r}" fill="${ac}" fill-opacity=".4" stroke="${ac}" stroke-width="1"/></g>`;
+            else if (e.type === 'dpGate') {                        // 闸阀：对夹阀体 + 双法兰 + 闸板随开闭升降 + 手轮
+              const gOpen = e.open !== false;
+              g = `<g transform="rotate(${deg} ${e.x} ${e.y})">
+                <rect x="${e.x - r * .7}" y="${e.y - r * 1.25}" width="${r * 1.4}" height="${r * 2.5}" fill="${ac}" fill-opacity=".25" stroke="${ac}" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
+                <line x1="${e.x - r * .7}" y1="${e.y - r * 1.45}" x2="${e.x - r * .7}" y2="${e.y + r * 1.45}" stroke="${ac}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+                <line x1="${e.x + r * .7}" y1="${e.y - r * 1.45}" x2="${e.x + r * .7}" y2="${e.y + r * 1.45}" stroke="${ac}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+                ${gOpen ? ln(-r * .9, 0, r * .9, 0, 2.2) : `<line x1="${e.x}" y1="${e.y - r * .9}" x2="${e.x}" y2="${e.y + r * .9}" stroke="#b23b3b" stroke-width="2.2" vector-effect="non-scaling-stroke"/>`}
+                ${al(0, -r * .1, 0, -r * 1.8, 2)}${acirc(r * .32, 'none', e.x, e.y - r * 1.9)}</g>`;
+            }
+            else if (e.type === 'dpPressure') {                 // 减压阀组：前后截止阀 + 过滤器 + 前后压力表 + 弹簧膜片减压阀 + 安全阀
+              const dial = dx => `<line x1="${e.x + dx}" y1="${e.y}" x2="${e.x + dx}" y2="${e.y - r * .85}" stroke="${ac}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+                <circle cx="${e.x + dx}" cy="${e.y - r * 1.25}" r="${r * .46}" fill="#fff" stroke="${ac}" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
+                <line x1="${e.x + dx}" y1="${e.y - r * 1.25}" x2="${e.x + dx - r * .24}" y2="${e.y - r * 1.48}" stroke="${ac}" stroke-width="1"/>`;
+              const iso = dx => `<polygon points="${e.x + dx - r * .42},${e.y - r * .5} ${e.x + dx},${e.y} ${e.x + dx - r * .42},${e.y + r * .5}" fill="${ac}" fill-opacity=".3" stroke="${ac}" stroke-width="1"/>
+                <polygon points="${e.x + dx + r * .42},${e.y - r * .5} ${e.x + dx},${e.y} ${e.x + dx + r * .42},${e.y + r * .5}" fill="${ac}" fill-opacity=".3" stroke="${ac}" stroke-width="1"/>
+                <line x1="${e.x + dx}" y1="${e.y - r * .1}" x2="${e.x + dx}" y2="${e.y - r * 1.1}" stroke="${ac}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+                <line x1="${e.x + dx - r * .3}" y1="${e.y - r * 1.1}" x2="${e.x + dx + r * .3}" y2="${e.y - r * 1.1}" stroke="${ac}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`;
+              g = `<g transform="rotate(${deg} ${e.x} ${e.y})">
+                ${al(-r * 4.8, 0, r * 4.8, 0, 1.6)}
+                ${iso(-r * 4.1)}${iso(r * 4.1)}
+                <line x1="${e.x - r * 3.2}" y1="${e.y}" x2="${e.x - r * 3.65}" y2="${e.y + r * .95}" stroke="${ac}" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
+                <circle cx="${e.x - r * 3.7}" cy="${e.y + r * 1.05}" r="${r * .36}" fill="${ac}" fill-opacity=".35" stroke="${ac}" stroke-width="1"/>
+                ${dial(-r * 2.0)}${dial(r * 2.0)}
+                <rect x="${e.x - r * .75}" y="${e.y - r * .75}" width="${r * 1.5}" height="${r * 1.5}" fill="${ac}" fill-opacity=".28" stroke="${ac}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+                <rect x="${e.x - r * .55}" y="${e.y - r * 1.65}" width="${r * 1.1}" height="${r * .9}" fill="${ac}" fill-opacity=".22" stroke="${ac}" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
+                <circle cx="${e.x}" cy="${e.y - r * 1.9}" r="${r * .32}" fill="${ac}" stroke="${ac}" stroke-width="1"/>
+                <line x1="${e.x + r * 3.2}" y1="${e.y}" x2="${e.x + r * 3.2}" y2="${e.y - r * 1.1}" stroke="${ac}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+                <polygon points="${e.x + r * 3.2},${e.y - r * 1.35} ${e.x + r * 2.95},${e.y - r * 1.05} ${e.x + r * 3.45},${e.y - r * 1.05}" fill="${ac}" stroke="${ac}" stroke-width=".8"/></g>`;
+            }
             else if (e.type === 'dpFilter') g = `<g transform="rotate(${deg} ${e.x} ${e.y})">
               ${al(-r * 1.4, 0, r * 1.4, 0)}${al(0, 0, r * .9, -r * 1.35, 1.6)}
               <circle cx="${e.x + r * .95}" cy="${e.y - r * 1.45}" r="${r * .42}" fill="${ac}" fill-opacity=".35" stroke="${ac}" stroke-width="1"/>
@@ -13703,10 +13802,11 @@
               ${al(0, r * .2, 0, r * 1.5, 1.2)}
               <path d="M ${e.x - r * .4} ${e.y + r * 1.5} L ${e.x + r * .4} ${e.y + r * 1.5} L ${e.x} ${e.y + r * 2} Z" fill="${ac}" fill-opacity=".4" stroke="${ac}"/></g>`;
             else if (e.type === 'dpHammer') g = `<g transform="rotate(${deg} ${e.x} ${e.y})">
-              ${al(-r * 1.5, 0, r * 1.5, 0, 1.6)}
-              <rect x="${e.x - r * .5}" y="${e.y - r * 1.15}" width="${r}" height="${r * 2.3}" rx="${r * .25}" fill="${ac}" fill-opacity=".2" stroke="${ac}" stroke-width="1.1"/>
-              <path d="M ${e.x - r * .3} ${e.y - r * .8} l ${r * .6} ${r * .25} l ${-r * .6} ${r * .25} l ${r * .6} ${r * .25} l ${-r * .6} ${r * .25} l ${r * .6} ${r * .25}" fill="none" stroke="${ac}" stroke-width=".9"/>
-              <line x1="${e.x}" y1="${e.y + r * .9}" x2="${e.x}" y2="${e.y + r * 1.35}" stroke="${ac}" stroke-width="1.2"/></g>`;
+              ${al(-r * 1.8, 0, r * 1.8, 0, 1.6)}
+              ${acirc(r * 1.45, `${ac}28`)}
+              <circle cx="${e.x}" cy="${e.y}" r="${r * 1.05}" fill="none" stroke="${ac}" stroke-opacity=".7" stroke-width="1" vector-effect="non-scaling-stroke"/>
+              <line x1="${e.x - r * 1.02}" y1="${e.y - r * 1.02}" x2="${e.x + r * 1.02}" y2="${e.y + r * 1.02}" stroke="${ac}" stroke-opacity=".45" stroke-width=".8" vector-effect="non-scaling-stroke"/>
+              <circle cx="${e.x}" cy="${e.y}" r="${Math.max(10, r * .22)}" fill="${ac}"/></g>`;   // 俯视：立筒气囊腔为同心圆，中心点为顶部充气阀
             else if (e.type === 'dpRubber') g = `<g transform="rotate(${deg} ${e.x} ${e.y})">
               <rect x="${e.x - r * 1.75}" y="${e.y - r * .9}" width="${r * .3}" height="${r * 1.8}" fill="${ac}" fill-opacity=".5" stroke="${ac}"/>
               <rect x="${e.x + r * 1.45}" y="${e.y - r * .9}" width="${r * .3}" height="${r * 1.8}" fill="${ac}" fill-opacity=".5" stroke="${ac}"/>
@@ -18776,7 +18876,8 @@
       <label class="full">${tr('平台偏向（双平台）', 'Landing offset (double)')}<select id="sLandOff" ${s.land === false || s.landNum !== 'double' ? 'disabled' : ''}>${[[0, tr('居中', 'Centered')], [-1, tr('偏左半格', 'Half step left')], [1, tr('偏右半格', 'Half step right')]].map(([v, t]) => `<option value="${v}" ${(+s.landOff || 0) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
 
       <label class="chk full"><input type="checkbox" id="sRail" ${s.rail !== false ? 'checked' : ''}>${tr('梯段扶手（3D 显示，高 900）', 'Run handrail (3D, 900 high)')}</label>
-      <label class="chk full"><input type="checkbox" id="sRailLand" ${s.railLand !== false ? 'checked' : ''} ${s.rail === false || (lay.N === 1 && s.land === false) ? 'disabled' : ''}>${tr('平台扶手（休息平台四周）', 'Landing handrail')}</label>
+      <label class="full">${tr('平台扶手（各边独立）', 'Landing handrail (per side)')}</label>
+      <div class="full" id="sRailLandSides" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${stairLandRailSlots(s, lay).map(q => `<label class="chk"><input type="checkbox" data-srl="${q.key}" ${stairLandRailOn(s, q.key) ? 'checked' : ''} ${s.rail === false ? 'disabled' : ''}>${q.label}</label>`).join('')}</div>
       <label class="full">${tr('扶手位置', 'Handrail side')}<select id="sRailSide" ${s.rail === false ? 'disabled' : ''}>${[['both', tr('两侧', 'Both')], ['left', tr('左侧（沿上行看）', 'Left (looking up)')], ['right', tr('右侧（沿上行看）', 'Right (looking up)')]].map(([v, t]) => `<option value="${v}" ${(s.railSide || 'both') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       <label class="full">${tr('扶手材质', 'Handrail material')}<select id="sRailMat" ${s.rail === false ? 'disabled' : ''}>${[['wood', tr('木制', 'Wood')], ['steel', tr('不锈钢', 'Stainless steel')], ['glass', tr('玻璃栏板', 'Glass panel')]].map(([v, t]) => `<option value="${v}" ${(s.railMat || 'wood') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     </div>
@@ -18812,8 +18913,17 @@
       if (rs) rs.onchange = e => mutate(() => { const s = g(); if (s) s.railSide = e.target.value; });
       const rms = $('#sRailMat');                             // 扶手材质：木制 / 不锈钢 / 玻璃栏板
       if (rms) rms.onchange = e => mutate(() => { const s = g(); if (s) s.railMat = e.target.value; });
-      const rll = $('#sRailLand');                            // 平台扶手：默认有（railLand === false 才不画）
-      if (rll) rll.onchange = e => mutate(() => { const s = g(); if (s) s.railLand = e.target.checked; });
+      const rlc = $('#sRailLandSides');                       // 平台扶手：四周各位置独立开关（直跑 4 / 双跑 6）
+      if (rlc) rlc.querySelectorAll('input[data-srl]').forEach(el => {
+        el.onchange = () => mutate(() => {
+          const s = g(); if (!s) return;
+          const m = {};
+          stairLandRailSlots(s, stairLayout(s)).forEach(q => { m[q.key] = stairLandRailOn(s, q.key); });
+          m[el.dataset.srl] = el.checked;
+          s.railLandSides = m;
+          s.railLand = Object.values(m).some(Boolean);
+        });
+      });
       const ld = $('#sLand');                                 // 有平台：直跑关掉后不留到达端平台
       if (ld) ld.onchange = e => mutate(() => { const s = g(); if (s) s.land = e.target.checked; });
       const lnum = $('#sLandNum');                            // 平台数量：单平台（1 梯宽）/ 双平台（2 梯宽）
@@ -19717,10 +19827,207 @@
       toast(on ? tr('已恢复墙体', 'Wall restored') : tr(`已标记拆除 ${Math.round(len)} mm 墙体`, `Marked ${Math.round(len)} mm of wall for removal`));
     }
 
+    /* === 建筑工具指针跟随预览：选定绘制工具后，鼠标处显示半透明 2D 符号（与家具库拖拽 ghost 一致） === */
+    let toolPrev = null, toolPrevPt = null;
+    const toolGhostEl = document.createElement('div');
+    toolGhostEl.id = 'toolGhost';
+    toolGhostEl.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
+    document.body.appendChild(toolGhostEl);
+    const FALLBACK_LAMP_TOOLS = new Set(['lampCh', 'lampCeil', 'lampDown', 'lampSpot', 'lampFloor', 'lampWall', 'lampTube', 'lampBulb', 'lampSocket', 'lampNetwork', 'lampFloorSock', 'lampTrackSock', 'lampDeskSock', 'lampWallSw', 'lampSw', 'lampFloorSw', 'level', 'north']);
+    const FALLBACK_LINE_TOOLS = new Set(['wall', 'rail', 'beam', 'parapet', 'canopy', 'part', 'drain', 'dim', 'leader', 'section', 'axgrid']);
+    function toolPrevAllowed(dt) {
+      return !!dt && !PRESET_SKIP.has(dt) && dt !== 'paint'
+        && (!!EXTRA_NAME[dt] || !!drawDefaultSample(dt) || !!document.querySelector(`#designTools .btn[data-dt="${dt}"]`));
+    }
+    function hideToolGhost() {
+      const g = $('#toolGhost'); if (g) g.style.visibility = 'hidden';
+    }
+    function toolPrevFallback(dt) {
+      const s = drawDefaultSample(dt) || {};
+      const btn = document.querySelector(`#designTools .btn[data-dt="${dt}"]`);
+      const name = (btn ? btn.textContent : '').trim() || dt;
+      const col = '#7a6a4f', grp = drawToolGroup(dt);
+      const T = (x, y, txt, fs = 160) => `<text x="${x}" y="${y}" font-size="${fs}" text-anchor="middle" dominant-baseline="central" fill="${col}" stroke="#fbf9f4" stroke-width="${Math.round(fs * .22)}" paint-order="stroke" pointer-events="none">${txt}</text>`;
+      const box = (w, d, dash = '') => `<rect x="${-w / 2}" y="${-d / 2}" width="${w}" height="${d}" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="1.2"${dash} vector-effect="non-scaling-stroke"/>`;
+      let w = +s.w || 1000, d = +s.d || 1000, inner = '';
+      if (grp === '门' || grp === '窗') {
+        w = +s.w || 900; d = 220;
+        inner = box(w, d) + `<line x1="${-w / 2}" y1="0" x2="${w / 2}" y2="0" stroke="${col}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+      } else if (FALLBACK_LINE_TOOLS.has(dt)) {
+        w = 2000; d = Math.max(80, +s.w || 200);
+        inner = box(w, d) + `<line x1="${-w / 2}" y1="0" x2="${w / 2}" y2="0" stroke="${col}" stroke-opacity=".6" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+      } else if (FALLBACK_LAMP_TOOLS.has(dt)) {
+        const r = 220;   // 灯具符号只画灯体，不把照明半径当构件尺寸
+        inner = `<circle cx="0" cy="0" r="${r}" fill="${col}" fill-opacity=".14" stroke="${col}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+          <line x1="${-r * 1.3}" y1="0" x2="${r * 1.3}" y2="0" stroke="${col}" stroke-width="1" vector-effect="non-scaling-stroke"/>
+          <line x1="0" y1="${-r * 1.3}" x2="0" y2="${r * 1.3}" stroke="${col}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+        w = d = r * 2.6;
+      } else {
+        inner = box(w, d, ['room', 'farea', 'topslab', 'slab', 'ceil', 'stairwell', 'liftwell', 'slabhole', 'well', 'balcony'].includes(dt) ? ' stroke-dasharray="120 60"' : '');
+        if (dt === 'slabhole' || dt === 'well') inner += `<line x1="${-w / 2}" y1="${-d / 2}" x2="${w / 2}" y2="${d / 2}" stroke="${col}" stroke-width=".9" vector-effect="non-scaling-stroke"/><line x1="${w / 2}" y1="${-d / 2}" x2="${-w / 2}" y2="${d / 2}" stroke="${col}" stroke-width=".9" vector-effect="non-scaling-stroke"/>`;
+        if (dt.startsWith('stair') || dt === 'ramp' || dt === 'esc' || dt === 'steps')
+          for (let i = 1; i < 6; i++) inner += `<line x1="${-w / 2 + w * i / 6}" y1="${-d / 2}" x2="${-w / 2 + w * i / 6}" y2="${d / 2}" stroke="${col}" stroke-opacity=".55" stroke-width=".9" vector-effect="non-scaling-stroke"/>`;
+      }
+      return `<g>${inner}${T(0, d / 2 + 220, name)}</g>`;
+    }
+    function ensureToolPrev(dt) {
+      const g = $('#toolGhost'); if (!g) return false;
+      const key = dt + '|' + (document.documentElement.lang || '') + '|' + JSON.stringify(ui.drawPresets?.[dt] || {});
+      if (toolPrev && toolPrev.key === key) return true;
+      toolPrev = null;
+      let markup = '';
+      if (EXTRA_NAME[dt] && dt !== 'slabhole') {   // slabhole 在 gWells 层独立渲染，预览走通用虚线矩形 + 对角叉
+        try {
+          const o = { ...extraDefaults(dt), ...(toolPresetVals(dt) || {}), id: '__toolPrev__', type: dt, x: 0, y: 0 };
+          if (isExtraLin(dt)) {
+            const L = isRoadType(dt) ? Math.min(12000, Math.max(3000, (o.w || 600) * 1.5)) : 2000;
+            o.a = [-L / 2, 0]; o.b = [L / 2, 0];
+            if (isRoadType(dt) || dt === 'dpRoute') o.pts = [[-L / 2, 0], [L / 2, 0]];
+          }
+          if (!isExtraLin(dt) && !isExtraPt(dt)) { if (!(o.w > 0)) o.w = 1000; if (!(o.d > 0)) o.d = 1000; }
+          const saved = state.extras, dirty = planDirty;
+          state.extras = [o];
+          let html = '';
+          try { html = renderExtras2(isRoadType(dt)) + (isRoadType(dt) ? '' : renderExtras2(true)); }
+          finally { state.extras = saved; markDirty(dirty); }
+          const doc = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + html + '</svg>', 'image/svg+xml');
+          const node = doc.querySelector('[data-extra="__toolPrev__"]');
+          if (node) {
+            node.querySelectorAll('[fill="transparent"],[stroke="transparent"]').forEach(x => x.remove());   // 去掉透明命中带，避免包围盒被撑大、符号显得太小
+            node.querySelectorAll('circle[stroke-dasharray]').forEach(c => { if (+c.getAttribute('r') > 3000) c.remove(); });   // 排除照亮半径 / 视场范围圈，只预览构件本体
+            markup = node.outerHTML;
+          }
+        } catch (err) { console.warn('tool preview', dt, err); }
+      } else markup = toolPrevFallback(dt);
+      if (!markup) return false;
+      const svgEl = g.querySelector('svg');
+      svgEl.innerHTML = markup;
+      let bb;
+      try { bb = svgEl.getBBox(); } catch { return false; }
+      if (!bb || !(bb.width > 0) || !(bb.height > 0)) return false;
+      const pad = Math.max(60, Math.min(bb.width, bb.height) * .1);
+      toolPrev = { key, bx: bb.x - pad, by: bb.y - pad, bw: bb.width + pad * 2, bh: bb.height + pad * 2 };
+      return true;
+    }
+    function toolPrevActive() {
+      return ui.tool === 'draw' && !is3D() && !drag && !pinch && !rotBaseSet() && toolPrevAllowed(ui.drawTool);
+    }
+    const PREV3D_OPEN_DOORS = new Set(['door', 'dble', 'zimu', 'yak', 'hole', 'arch', 'sd', 'fold', 'slid', 'auto', 'revolve', 'elev', 'roller', 'entry', 'seal']);
+    const PREV3D_OPEN_WINS = new Set(['win', 'hwin', 'swin', 'fwin', 'dwin', 'bay', 'lbay', 'cornerwin', 'louver', 'cwin', 'strip', 'venthole', 'sqventhole', 'niche']);
+    /* 非 state.extras 的建筑工具：构造一份虚拟构件数据交给 buildArch，生成与真实放置一致的 3D 预览 */
+    function toolPrev3DVirt(dt) {
+      const s = { ...(drawDefaultSample(dt) || {}), ...(toolPresetVals(dt) || {}) };
+      const id = '__toolPrev__';
+      const R = o => ({ id, x: 0, y: 0, w: 1000, d: 1000, ...s, ...o });
+      const L = o => ({ id, a: [-1000, 0], b: [1000, 0], ...s, ...o });
+      const hostWall = () => ({ id: '__prevHost__', a: [-1800, 0], b: [1800, 0], t: +SET.defWallT || 240, k: SET.defWallType });
+      if (dt === 'wall' || dt === 'halfwall') return { walls: [L({ t: +s.t || +SET.defWallT || 240, k: dt === 'halfwall' ? 'low' : (s.k || SET.defWallType) })] };
+      if (dt === 'arcwall') return { arcWalls: [L({ t: +s.t || 240, bulge: 300, h: +s.h || currentFloorH() })] };
+      if (PREV3D_OPEN_DOORS.has(dt) || PREV3D_OPEN_WINS.has(dt)) {
+        return {
+          walls: [hostWall()],
+          openings: [{ id, wall: 'CW__prevHost__', kind: dt === 'lbay' ? 'bay' : dt === 'cornerwin' ? 'fwin' : dt, c: 0, w: +s.w || 900, sill: +s.sill || 0, dh: +s.dh || 2100, wh: +s.wh || 1200 }]
+        };
+      }
+      if (dt === 'room') return { rooms: { [id]: { mat: SET.defRoomMat } }, roomsExtra: [{ id, poly: [[-1000, -1000], [1000, -1000], [1000, 1000], [-1000, 1000]], mat: SET.defRoomMat }] };
+      if (['farea', 'topslab', 'ceil'].includes(dt)) return { slabs: [{ ...R({ w: 2000, d: 2000, thick: +s.thick || (dt === 'ceil' ? 150 : 100), z: +s.z || (dt === 'ceil' ? 2500 : 0) }), ...(dt === 'farea' ? { farea: true } : dt === 'topslab' ? { top: true } : { ceil: true }) }] };
+      if (dt === 'pillar') return { pillars: [R({ w: +s.w || 400, d: +s.d || 400, h: +s.h || 0 })] };
+      if (dt === 'lift') return { lifts: [R({ w: +s.w || 2000, d: +s.d || 2000, h: +s.h || 2400, dw: +s.dw || 900, dh: +s.dh || 2100, dpos: +s.dpos || 0, dir: +s.dir || 0 })] };
+      if (['stair', 'stair2', 'stair3', 'stair3s', 'ramp', 'steps', 'spiral', 'esc', 'ladder'].includes(dt)) {
+        const o = { ...s, id, x: 0, y: 0 };
+        if (['ramp', 'esc', 'ladder', 'spiral', 'steps'].includes(dt)) o.type = dt;
+        else o.runs = dt === 'stair' ? 1 : dt === 'stair2' ? 2 : 3;
+        if (dt === 'stair3s') o.stack = true;
+        return { stairs: [o] };
+      }
+      if (['rail', 'part', 'drain'].includes(dt)) return { rails: [L({ h: dt === 'part' ? 2400 : 1000, w: 80, style: dt === 'part' ? 'part' : dt === 'drain' ? 'drain' : 'bar' })] };
+      if (dt === 'beam') return { beams: [L({ w: 200, h: 300, y: 2400 })] };
+      if (['parapet', 'fence'].includes(dt)) return { parapets: [L({ t: dt === 'fence' ? 200 : 120, h: dt === 'fence' ? 1800 : 900, z: dt === 'parapet' ? 2800 : 0, ...(dt === 'fence' ? { fence: true } : {}) })] };
+      if (dt === 'canopy') return { canopies: [L({ depth: 800, thick: 100, z: 2400 })] };
+      if (['balcony', 'planter', 'well', 'flue', 'roof', 'pergola', 'deck', 'pool'].includes(dt)) {
+        const o = R({ w: 1500, d: 1200 });
+        if (dt === 'balcony') Object.assign(o, { thick: 120, z: 0, rh: 900, style: 'glass' });
+        if (dt === 'planter' || dt === 'well') Object.assign(o, { w: 1200, d: 1200, t: 100, h: dt === 'well' ? 2800 : 450, z: 0, ...(dt === 'well' ? { well: true } : {}) });
+        if (dt === 'flue') Object.assign(o, { w: +s.w || 300, d: +s.d || 300, h: +s.h || 2800, z: +s.z || 0 });
+        if (dt === 'roof') Object.assign(o, { w: 3000, d: 3000, type: 'gable', rise: 1200, overhang: 500, hz: 2800 });
+        if (dt === 'pergola') Object.assign(o, { w: 3000, d: 2000, h: 2600, post: 150 });
+        if (dt === 'deck') Object.assign(o, { w: 2000, d: 1500, thick: 150, z: 0 });
+        if (dt === 'pool') Object.assign(o, { w: 3000, d: 2000, depth: 1500, coping: 300 });
+        const key = { balcony: 'balconies', planter: 'planters', well: 'planters', flue: 'flues', roof: 'roofs', pergola: 'pergolas', deck: 'decks', pool: 'pools' }[dt];
+        return { [key]: [o] };
+      }
+      if (dt === 'gate') return { gates: [L({ h: 1800, ang: 30 })] };
+      if (dt === 'pbox' || dt === 'wbox') return { [dt === 'pbox' ? 'powerBoxes' : 'weakBoxes']: [R({ w: dt === 'pbox' ? 600 : 450, d: 150, h: dt === 'pbox' ? 320 : 260, z: 1500, dir: 0, front: 1, doorOpen: false })] };
+      if (LAMP_DRAW_DEF[dt]) {
+        const [type, r, z] = LAMP_DRAW_DEF[dt];
+        const o = R({ type, r, z: +s.z ?? z, on: true, gang: 1 });
+        return WALL_LAMP_TYPES.includes(type) ? { walls: [hostWall()], lamps: [{ ...o, wall: 'CW__prevHost__', c: 0, side: 1 }] } : { lamps: [o] };
+      }
+      return null;
+    }
+    const PREV3D_SKIP = new Set(['select', 'move', 'rotate', 'paint', 'doorWinTable', 'areaTable', 'legendTable', 'scaleBar',
+      'dim', 'level', 'text', 'north', 'sheetInfo', 'axisOrigin', 'axgrid', 'leader', 'section', 'stairwell', 'liftwell']);
+    let toolPrev3DKey = '';
+    function toolPrevActive3D() {
+      return is3D() && ui.tool === 'draw' && !m3dPreview && !drag && !pinch && !rotBaseSet() && !PREV3D_SKIP.has(ui.drawTool);
+    }
+    function ensureToolPrev3D(dt) {
+      const v3 = window.View3D;
+      if (!v3?.setToolPrev3D) return false;
+      const key = dt + '|' + (document.documentElement.lang || '') + '|' + JSON.stringify(ui.drawPresets?.[dt] || {});
+      if (toolPrev3DKey === key) return true;
+      let spec;
+      if (EXTRA_NAME[dt]) {
+        const o = { ...extraDefaults(dt), ...(toolPresetVals(dt) || {}), id: '__toolPrev__', type: dt, x: 0, y: 0 };
+        if (isExtraLin(dt)) {
+          const L = isRoadType(dt) ? Math.min(12000, Math.max(3000, (o.w || 600) * 1.5)) : 2000;
+          o.a = [-L / 2, 0]; o.b = [L / 2, 0];
+          if (isRoadType(dt) || dt === 'dpRoute') o.pts = [[-L / 2, 0], [L / 2, 0]];
+        }
+        if (!isExtraLin(dt) && !isExtraPt(dt)) { if (!(o.w > 0)) o.w = 1000; if (!(o.d > 0)) o.d = 1000; }
+        spec = o;
+      } else { const v = toolPrev3DVirt(dt); spec = v ? { __virt: v } : null; }
+      if (!spec) { toolPrev3DKey = ''; return false; }
+      toolPrev3DKey = v3.setToolPrev3D(spec) ? key : '';
+      return !!toolPrev3DKey;
+    }
+    window.updateToolPrev3D = e => {
+      const v3 = window.View3D;
+      if (!toolPrevActive3D() || !ensureToolPrev3D(ui.drawTool)) { v3?.hideToolPrev3D?.(); return; }
+      const g = v3.groundAt(e.clientX, e.clientY);
+      if (g) v3.moveToolPrev3D(g); else v3.hideToolPrev3D();
+    };
+    function refreshToolGhost() {
+      if (is3D()) {
+        if (toolPrevActive3D()) ensureToolPrev3D(ui.drawTool);
+        else window.View3D?.hideToolPrev3D?.();
+        hideToolGhost();
+        return;
+      }
+      window.View3D?.hideToolPrev3D?.();
+      if (!toolPrevActive() || !ensureToolPrev(ui.drawTool)) { hideToolGhost(); return; }
+      if (toolPrevPt) updateToolGhost({ clientX: toolPrevPt[0], clientY: toolPrevPt[1] });
+    }
+    function updateToolGhost(e) {
+      toolPrevPt = [e.clientX, e.clientY];
+      if (!toolPrevActive() || !ensureToolPrev(ui.drawTool)) { hideToolGhost(); return; }
+      const g = $('#toolGhost'), { bx, by, bw, bh } = toolPrev;
+      g.querySelector('svg').setAttribute('viewBox', `${bx.toFixed(1)} ${by.toFixed(1)} ${bw.toFixed(1)} ${bh.toFixed(1)}`);
+      let s = view.s, longest = Math.max(bw, bh);
+      if (longest * s > 240) s = 240 / longest;
+      if (longest * s < 36) s = 36 / longest;
+      g.style.width = Math.round(bw * s) + 'px';
+      g.style.height = Math.round(bh * s) + 'px';
+      g.style.left = e.clientX + 'px';
+      g.style.top = e.clientY + 'px';
+      g.style.visibility = 'visible';
+    }
+
     function syncSubToolUI() {
       svg.dataset.subtool = ui.drawTool;
       $('#dirPad').hidden = ui.tool !== 'draw' || ui.drawTool === 'rotate';
       document.querySelectorAll('#designTools .btn[data-dt]').forEach(x => x.classList.toggle('on', x.dataset.dt === ui.drawTool));
+      refreshToolGhost();
     }
     function setTool(t) {
       if (t !== 'draw') { rotCancel(true); ui.rotPick = false; }  // 离开设计：取消未完成的旋转并还原几何
@@ -20667,6 +20974,7 @@
     }
     // 门窗所在墙的几何（中线端点 / 厚度 / 长度 / 单位方向）
     function openingWallGeom(ref) {
+      if (!ref) return null;
       let A, B, T;
       if (ref.startsWith('CW')) {
         const w = state.walls.find(x => 'CW' + x.id === ref);
@@ -22127,6 +22435,8 @@
       svg.setPointerCapture(e.pointerId);
     }
     svg.addEventListener('pointerdown', onSvgPointerDown);
+    svg.addEventListener('pointerleave', hideToolGhost);
+    svg.addEventListener('pointercancel', hideToolGhost);
     /* 城建游戏式连接：把点列 cur 并入与它端点相接、且类型 / 宽度一致的道路（首 / 尾端点吸附重合即合并成一条折线，
        支持链式接多条）。类型或宽度不同时不合并——各自保留宽度，由路口补丁融合成路口。
        sameStyle 可选：额外过滤可并入的道路。返回目标路 id 或 null。 */
@@ -22254,6 +22564,7 @@
     };
 
     svg.addEventListener('pointermove', e => {
+      updateToolGhost(e);
       if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pinch) {
         if (touches.size < 2) return;
@@ -23360,7 +23671,7 @@
     function toolPresetPanel() {
       if (tpPanel) return tpPanel;
       tpPanel = document.createElement('div'); tpPanel.id = 'tpPanel';
-      tpPanel.innerHTML = `<div id="tpHead"><div><h3 id="tpTitle"></h3><div id="tpSub"></div></div><button id="tpX" title="${tr('关闭', 'Close')}" aria-label="${tr('关闭', 'Close')}">×</button></div><div id="tpBody"><div class="set-grid" id="tpFields"></div></div><div id="tpFoot"><span id="tpHint"></span><button class="btn" id="tpReset"></button></div>`;
+      tpPanel.innerHTML = `<div id="tpHead"><div><h3 id="tpTitle"></h3><div id="tpSub"></div></div><button id="tpX" title="${tr('关闭', 'Close')}" aria-label="${tr('关闭', 'Close')}">×</button></div><div id="tpBody"><div id="tpPrev"><svg id="tpPrevSvg" preserveAspectRatio="xMidYMid meet"></svg></div><div class="set-grid" id="tpFields"></div></div><div id="tpFoot"><span id="tpHint"></span><button class="btn" id="tpReset"></button></div>`;
       document.body.appendChild(tpPanel);
       const q = s => tpPanel.querySelector(s);
       q('#tpX').onclick = () => tpPanel.classList.remove('open');
@@ -23480,6 +23791,21 @@
       bindWallColor('#tp_pWallMat', '__brushWall', { styleObj: B.wall, colorObj: B.wall });
       bindWallColor('#tp_pPillarMat', '__brushPillar', { styleObj: B.pillar, colorObj: B.pillar });
     }
+    function renderToolPresetPrev(dt) {
+      const box = tpPanel?.querySelector('#tpPrev');
+      if (!box) return;
+      box.hidden = true;
+      if (!ensureToolPrev(dt)) return;
+      const svg = box.querySelector('svg');
+      svg.innerHTML = $('#toolGhost svg').innerHTML.replace(/<text\b[^>]*>[\s\S]*?<\/text>/g, '');   // 预览只画构件本体，不显示编号 / 名称等标注文字
+      box.hidden = false;
+      let bb; try { bb = svg.getBBox(); } catch { bb = null; }
+      if (!bb || !(bb.width > 0) || !(bb.height > 0)) { box.hidden = true; return; }   // 纯文字表格类工具不显示空白预览
+      // 注：调用前需保证 #tpPanel 已 .open（display:flex），否则 getBBox 恒为 0
+      const pad = Math.max(20, Math.min(bb.width, bb.height) * .08);
+      const size = Math.max(bb.width, bb.height) + pad * 2, cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2;
+      svg.setAttribute('viewBox', `${(cx - size / 2).toFixed(1)} ${(cy - size / 2).toFixed(1)} ${size.toFixed(1)} ${size.toFixed(1)}`);
+    }
     function showToolPreset(dt) {
       const panel = toolPresetPanel(), q = s => panel.querySelector(s), fields = drawPresetFields(dt), vals = toolPresetVals(dt);
       const btn = document.querySelector('#designTools [data-dt="' + dt + '"]');
@@ -23493,6 +23819,7 @@
       q('#tpHint').textContent = tr('再次点击工具可重开', 'Click the tool again to reopen');
       q('#tpReset').textContent = tr('恢复默认', 'Reset');
       if (dt === 'paint') {
+        q('#tpPrev').hidden = true;
         renderPaintPreset(panel);
         q('#tpReset').onclick = () => {
           const d = { target: 'floor', floor: 'tile800', wall: { mat: '', tile: 't80', stone: 'marble', brick: 'red', color: '#f2efe8' }, pillar: { mat: '', tile: 't80', stone: 'marble', color: '#f2efe8' } };
@@ -23508,17 +23835,19 @@
         : `<input type="number" id="tp_${f.k}" value="${vals[f.k]}" min="${f.min}" max="${f.max}" step="${f.step}">`}</label>`).join('');
       fields.forEach(f => {
         const el = q('#tp_' + f.k);
-        el.oninput = () => { const v = f.opts ? el.value : parseFloat(el.value); if (f.opts || Number.isFinite(v)) { vals[f.k] = v; if (dt === 'lampCeil' && f.k === 'z') vals.__customZ = true; } };
+        el.oninput = () => { const v = f.opts ? el.value : parseFloat(el.value); if (f.opts || Number.isFinite(v)) { vals[f.k] = v; if (dt === 'lampCeil' && f.k === 'z') vals.__customZ = true; renderToolPresetPrev(dt); } };
         el.onchange = () => {                                           // 失焦 / 回车时钳制到合法范围，输入过程中不打断
-          if (f.opts) { vals[f.k] = el.value; return; }
+          if (f.opts) { vals[f.k] = el.value; renderToolPresetPrev(dt); return; }
           const v = parseFloat(el.value);
           if (!Number.isFinite(v)) { el.value = vals[f.k]; return; }
           vals[f.k] = clampPreset(v, f.min, f.max, f.step); el.value = vals[f.k];
           if (dt === 'lampCeil' && f.k === 'z') vals.__customZ = true;
+          renderToolPresetPrev(dt);
         };
       });
-      q('#tpReset').onclick = () => fields.forEach(f => { const d = SET.drawDef?.[dt]?.[f.k] ?? f.def; vals[f.k] = d; if (dt === 'lampCeil' && f.k === 'z') vals.__customZ = false; const el = q('#tp_' + f.k); if (el) el.value = d; });
+      q('#tpReset').onclick = () => { fields.forEach(f => { const d = SET.drawDef?.[dt]?.[f.k] ?? f.def; vals[f.k] = d; if (dt === 'lampCeil' && f.k === 'z') vals.__customZ = false; const el = q('#tp_' + f.k); if (el) el.value = d; }); renderToolPresetPrev(dt); };
       panel.classList.add('open');
+      renderToolPresetPrev(dt);
       applyTpPos();                                                     // 每次打开按记忆位置还原（窗口已显示，才能拿到真实尺寸钳制）
     }
     function hideToolPreset() { if (tpPanel) tpPanel.classList.remove('open'); }
@@ -26674,6 +27003,7 @@
       };
       window.clearDoorHover = clearDoorHover;
       window.clearDoorHi = () => { doorHi.removeFromParent(); doorHi.visible = false; doorHover = null; };   // 无条件清高亮框（漫游瞄准框不走 doorHover）、保留提示气泡（交互高亮开关用，设计态 / 漫游态残留都清）
+      cv.addEventListener('pointerleave', () => hideToolPrev3D());
       cv.addEventListener('pointermove', e => {
         if (fdrag || objdrag || axdrag || sillDrag) return;     // 拖动中保留工具光标，不被悬停逻辑清掉
         const baseCur = cursorForTool();
@@ -26689,6 +27019,7 @@
         if (baseCur === 'crosshair') {                          // 其它绘制工具：十字
           clearDoorHover(); cv.style.cursor = 'crosshair';
           if (ui.tool === 'draw' && ui.drawTool === 'paint') setPaintFaceTarget(h);
+          window.updateToolPrev3D?.(e);                          // 3D 建筑工具指针跟随半透明预览
           return;
         }
         if (h?.carLamp && h.mesh) {                                      // 车灯按钮（车内方向盘左下 / 车头灯）：高亮命中盒 + 开 / 关提示
@@ -38857,20 +39188,49 @@
               } else if (DP_WALL_FIT_TYPES.includes(T3)) {      // 新增管件 / 设备：按系统配色建模，保留中空管腔与可拾取整组
                 const acM = uMat(mat(dpColor(e), { metalness: .45, roughness: .45 }), e.id), steel = mat('#9aa1a6', { metalness: .5, roughness: .45 }), darkM = mat('#4c545a', { roughness: .75 });   // 克隆打标记：选色拖动实时换色
                 const yl = zbF + h * .45, L = r * 2.8, fx = px - dirx * L, fz = pz - dirz * L, ex = px + dirx * L, ez = pz + dirz * L;
-                const face = (geo, m, x, y, z, ry = -wr, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.rotation.z = rz; o.castShadow = true; archUp.add(o); return o; };
-                if (T3 === 'dpCheck') {
+                const bg = new THREE.Group(); bg.position.set(px, yl, pz); bg.rotation.y = -wr; archUp.add(bg);   // 局部 +X = 管轴 / 流向，+Y = 竖直，+Z = 水平侧
+                const part = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0, parent = bg) => {
+                  const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz);
+                  o.castShadow = true; parent.add(o); return o;
+                };
+                const axial = (ro, ri, len, m, x, seg = 20) => { // 与管同轴空心短管 / 法兰：外壁 + 两端环面，管腔贯通
+                  part(new THREE.CylinderGeometry(ro, ro, len, seg, 1, true), m, x, 0, 0, 0, 0, Math.PI / 2);
+                  part(new THREE.RingGeometry(ri, ro, seg), m, x + len / 2, 0, 0, 0, Math.PI / 2);
+                  part(new THREE.RingGeometry(ri, ro, seg), m, x - len / 2, 0, 0, 0, -Math.PI / 2);
+                };
+                if (T3 === 'dpCheck') {                           // 旋启式止回阀：与管同轴空心阀体 + 双法兰 + 阀座 + 铰链阀瓣 + 顶盖 + 流向箭头
                   dpTube([fx, yl, fz], [ex, yl, ez]);
-                  const bd = new THREE.Mesh(new THREE.SphereGeometry(r * 1.45, 20, 14), steel); bd.position.set(px, yl, pz); archUp.add(bd);
-                  face(new THREE.CylinderGeometry(r * .82, r * .82, .018, 16), acM, px + dirx * r * .5, yl, pz + dirz * r * .5);
-                  box(.03, r * 1.4, .03, px, yl + r * 1.6, pz, acM);
+                  const open = e.open !== false;
+                  const ww = Math.max(.05, r * 1.5), fOut = r * 1.5;
+                  part(new THREE.CylinderGeometry(fOut, fOut, ww, 22, 1, true), acM, 0, 0, 0, 0, 0, Math.PI / 2);       // 阀体：外壁空心，管腔贯通
+                  part(new THREE.CylinderGeometry(r + wtF, r + wtF, ww, 20, 1, true), bMat, 0, 0, 0, 0, 0, Math.PI / 2); // 阀体内腔
+                  [-1, 1].forEach(sd => {
+                    const x = sd * ww / 2;
+                    part(new THREE.RingGeometry(r + wtF, fOut, 22), acM, x, 0, 0, 0, sd > 0 ? Math.PI / 2 : -Math.PI / 2); // 两端法兰端面
+                    part(new THREE.TorusGeometry(fOut * .88, r * .06, 8, 22), steel, x + sd * .006, 0, 0, 0, Math.PI / 2);  // 法兰凸缘
+                    for (let i = 0; i < 6; i++) {                                           // 对夹螺栓
+                      const a = i * Math.PI / 3 + Math.PI / 6;
+                      part(new THREE.CylinderGeometry(r * .07, r * .07, ww + r * .28, 6), steel, 0, Math.cos(a) * fOut * .82, Math.sin(a) * fOut * .82, 0, 0, Math.PI / 2);
+                    }
+                  });
+                  const seatX = -ww * .3;
+                  part(new THREE.RingGeometry(r * .72, r + wtF, 20), steel, seatX, 0, 0, 0, -Math.PI / 2);              // 上游阀座密封环
+                  part(new THREE.CylinderGeometry(r * .1, r * .1, r * 1.1, 10), steel, seatX, r * .98, 0, Math.PI / 2);  // 阀瓣铰链横轴（沿局部 Z）
+                  const dg = new THREE.Group(); dg.position.set(seatX, r * .98, 0); dg.rotation.z = open ? .85 : 0; bg.add(dg);   // 阀瓣绕铰链顺流翻开 / 落座
+                  part(new THREE.BoxGeometry(r * .12, r * .92, r * .16), steel, 0, -r * .46, 0, 0, 0, 0, dg);          // 铰链摇臂
+                  part(new THREE.CylinderGeometry(r * .88, r * .88, .012, 20), darkM, 0, -r * .95, 0, 0, 0, Math.PI / 2, dg);  // 圆形阀瓣
+                  part(new THREE.CylinderGeometry(r * .64, r * .64, .018, 20), acM, 0, -r * .95, 0, 0, 0, Math.PI / 2, dg);    // 阀瓣加强盘
+                  part(new THREE.CylinderGeometry(r * .62, r * .62, r * .25, 18), acM, 0, r * 1.62, 0);                // 顶部检修盖 / 阀盖
+                  part(new THREE.TorusGeometry(r * .6, r * .045, 8, 20), steel, 0, r * 1.75, 0, Math.PI / 2);          // 阀盖压圈
+                  for (let i = 0; i < 4; i++) {                                             // 阀盖螺栓
+                    const a = i * Math.PI / 2 + Math.PI / 4;
+                    part(new THREE.CylinderGeometry(r * .055, r * .055, r * .08, 6), steel, Math.cos(a) * r * .48, r * 1.78, Math.sin(a) * r * .48);
+                  }
+                  part(new THREE.BoxGeometry(r * .55, .014, .014), acM, -r * .22, r * 2.05, 0);                         // 流向指示杆
+                  part(new THREE.ConeGeometry(r * .16, r * .4, 3), acM, r * .2, r * 2.05, 0, 0, 0, -Math.PI / 2);       // 流向箭头（指向 +X 出水侧）
                 } else if (T3 === 'dpButterfly') {                 // 蝶阀：对夹式空心阀体 + 双法兰螺栓 + 阀板 + 阀杆手柄，随开闭转向
                   dpTube([fx, yl, fz], [ex, yl, ez]);
                   const open = e.open !== false;
-                  const bg = new THREE.Group(); bg.position.set(px, yl, pz); bg.rotation.y = -wr; archUp.add(bg);   // 局部 +X = 管轴（墙外法线），+Y = 竖直
-                  const part = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0, parent = bg) => {
-                    const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz);
-                    o.castShadow = true; parent.add(o); return o;
-                  };
                   const ww = Math.max(.045, r * .55), fOut = r * 1.55;
                   part(new THREE.CylinderGeometry(fOut, fOut, ww, 22, 1, true), acM, 0, 0, 0, 0, 0, Math.PI / 2);       // 对夹阀体：外壁空心，与管道同轴
                   part(new THREE.CylinderGeometry(r + wtF, r + wtF, ww, 20, 1, true), bMat, 0, 0, 0, 0, 0, Math.PI / 2); // 阀体内腔：管腔贯通
@@ -38891,88 +39251,138 @@
                   part(new THREE.BoxGeometry(r * 2.5, .018, r * .22), acM, r * 1.2, 0, 0, 0, 0, 0, hg);     // 手柄杆：随阀板同向
                   part(new THREE.CylinderGeometry(r * .13, r * .13, r * .6, 10), darkM, r * 2.28, 0, 0, 0, 0, Math.PI / 2, hg);  // 防滑握把
                   part(new THREE.SphereGeometry(r * .14, 10, 8), steel, 0, 0, 0, 0, 0, 0, hg);               // 手柄轴帽
-                } else if (T3 === 'dpGate') {
+                } else if (T3 === 'dpGate') {                      // 闸阀：空心阀体 + 双法兰 + 闸板随开闭升降 + 明杆手轮
                   dpTube([fx, yl, fz], [ex, yl, ez]);
-                  const bg = new THREE.Group(); bg.position.set(px, yl, pz); bg.rotation.y = -wr; archUp.add(bg);
-                  const bodyM = new THREE.Mesh(new THREE.BoxGeometry(r * 2.9, r * 1.6, r * 1.5), steel); bodyM.castShadow = true; bg.add(bodyM);
-                  box(r * .9, h * .34, r * .9, px, yl + r * 1.1, pz, steel);
-                  box(.03, h * .42, .03, px, yl + h * .32, pz, acM);
-                  const wh = new THREE.Mesh(new THREE.TorusGeometry(r * 1.05, .018, 8, 24), acM); wh.rotation.x = Math.PI / 2; wh.position.set(px, yl + h * .52, pz); archUp.add(wh);
-                  for (let i = 0; i < 3; i++) box(r * 2.1, .012, .02, px, yl + h * .52, pz, acM, i * 60);
-                } else if (T3 === 'dpPressure') {
+                  const open = e.open !== false, ww = Math.max(.05, r * 1.6), fOut = r * 1.5;
+                  axial(fOut, r + wtF, ww, steel, 0, 22);
+                  [-1, 1].forEach(sd => {
+                    part(new THREE.TorusGeometry(fOut * .9, r * .06, 8, 22), acM, sd * ww / 2, 0, 0, 0, Math.PI / 2);
+                    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6;
+                      part(new THREE.CylinderGeometry(r * .065, r * .065, ww + r * .25, 6), steel, 0, Math.cos(a) * fOut * .82, Math.sin(a) * fOut * .82, 0, 0, Math.PI / 2); }
+                  });
+                  part(new THREE.BoxGeometry(r * .9, r * .45, r * 1.3), acM, 0, r * 1.5, 0);       // 阀盖
+                  part(new THREE.BoxGeometry(r * 1.1, .03, r * 1.45), steel, 0, r * 1.75, 0);      // 阀盖压盖
+                  part(new THREE.BoxGeometry(r * .16, r * 1.85, r * 1.82), darkM, 0, open ? r * 1.15 : -r * .15, 0);  // 闸板：开时提离管腔
+                  part(new THREE.CylinderGeometry(r * .1, r * .1, r * 1.6, 10), steel, 0, r * 2.35, 0);              // 明杆阀杆
+                  const wy = r * 3.1;
+                  part(new THREE.TorusGeometry(r * 1.05, .018, 8, 24), acM, 0, wy, 0, Math.PI / 2);   // 手轮（水平）
+                  for (let i = 0; i < 3; i++) part(new THREE.BoxGeometry(r * 2.1, .012, .02), acM, 0, wy, 0, 0, i * Math.PI / 3);
+                  part(new THREE.CylinderGeometry(r * .16, r * .16, .03, 12), acM, 0, wy, 0);
+                } else if (T3 === 'dpPressure') {                   // 减压阀组：前截止阀 + Y 型过滤器 + 前后压力表 + 弹簧膜片减压阀 + 安全阀 + 后截止阀
+                  const gx0 = px - dirx * r * 5.0, gz0 = pz - dirz * r * 5.0, gx1 = px + dirx * r * 5.0, gz1 = pz + dirz * r * 5.0;
+                  dpTube([gx0, yl, gz0], [gx1, yl, gz1]);
+                  fitCol([[gx0, yl, gz0], [gx1, yl, gz1], [px, yl + h, pz]], yl + h);
+                  const ww = Math.max(.05, r * 1.7), fOut = r * 1.45;
+                  axial(fOut, r + wtF, ww, acM, 0, 22);                                                  // 减压阀空心主阀体
+                  [-1, 1].forEach(sd => part(new THREE.TorusGeometry(fOut * .88, r * .06, 8, 22), steel, sd * ww / 2, 0, 0, 0, Math.PI / 2));
+                  part(new THREE.CylinderGeometry(r * .95, r * .75, r * .5, 20), acM, 0, r * 1.45, 0); // 膜片下腔
+                  part(new THREE.CylinderGeometry(r * .98, r * .98, r * .08, 20), steel, 0, r * 1.72, 0); // 膜片压盖法兰
+                  part(new THREE.CylinderGeometry(r * .55, r * .8, r * 1.0, 18), acM, 0, r * 2.22, 0); // 弹簧调节罩
+                  part(new THREE.CylinderGeometry(r * .28, r * .28, r * .22, 12), steel, 0, r * 2.82, 0); // 调节螺杆座
+                  part(new THREE.TorusGeometry(r * .45, r * .07, 8, 16), steel, 0, r * 2.95, 0, Math.PI / 2); // 顶部调节手轮
+                  [-1, 1].forEach(sd => {                                                                // 前后压力表：表杆竖直立起，表盘与表圈同轴朝 +Z
+                    const gx = sd * r * 2.0;
+                    part(new THREE.CylinderGeometry(r * .09, r * .09, r * 1.25, 8), steel, gx, r * .68, 0);
+                    part(new THREE.CylinderGeometry(r * .55, r * .55, .035, 20), mat('#f4f1e8', { roughness: .4 }), gx, r * 1.3, r * .03, Math.PI / 2);
+                    part(new THREE.TorusGeometry(r * .55, .022, 8, 20), acM, gx, r * 1.3, r * .05);
+                    part(new THREE.BoxGeometry(r * .42, .012, .012), darkM, gx - r * .1, r * 1.3, r * .052);  // 指针
+                  });
+                  const sx = -r * 3.2;                                                                  // 前置 Y 型过滤器
+                  axial(r * 1.2, r + wtF, r * .9, steel, sx, 18);
+                  part(new THREE.CylinderGeometry(r * .68, r * .5, r * 1.2, 14, 1, true), steel, sx - r * .45, -r * .75, 0, 0, 0, .6);   // 斜下滤筒
+                  part(new THREE.CylinderGeometry(r * .65, r * .65, r * .1, 14), acM, sx - r * .8, -r * 1.3, 0);                            // 滤筒盖
+                  const ax = r * 3.2;                                                                   // 后置安全阀 + 泄压出口
+                  part(new THREE.CylinderGeometry(r * .25, r * .25, r * .8, 10), steel, ax, r * .65, 0);
+                  part(new THREE.CylinderGeometry(r * .35, r * .35, r * .12, 12), acM, ax, r * 1.1, 0);
+                  part(new THREE.CylinderGeometry(r * .12, r * .12, r * .7, 8), darkM, ax + r * .3, r * .75, 0, 0, 0, -Math.PI / 4);
+                  [-1, 1].forEach(sd => {                                                               // 前后截止阀（小手轮）
+                    const vx = sd * r * 4.3;
+                    axial(r * 1.15, r + wtF, r * .5, steel, vx, 16);
+                    part(new THREE.CylinderGeometry(r * .08, r * .08, r * .6, 8), steel, vx, r * 1.0, 0);
+                    part(new THREE.TorusGeometry(r * .42, .02, 6, 16), acM, vx, r * 1.32, 0, Math.PI / 2);
+                  });
+                } else if (T3 === 'dpFilter') {                     // Y 型过滤器：同轴空心阀体 + 倾斜滤筒 + 水平滤盖
+                  dpTube([fx, yl, fz], [ex, yl, ez]);
+                  axial(r * 1.35, r + wtF, Math.max(.05, r * 1.3), acM, 0, 20);
+                  const bx = r * 1.4, by = r * 2.2;
+                  part(new THREE.CylinderGeometry(r * .9, r * .65, r * 1.5, 16, 1, true), acM, bx, by, 0, 0, 0, -.35);   // 滤筒
+                  part(new THREE.TorusGeometry(r * .82, .025, 8, 18), steel, bx + r * .25, by + r * .75, 0, Math.PI / 2); // 水平顶盖法兰
+                  part(new THREE.CylinderGeometry(r * .82, r * .82, .03, 16), steel, bx + r * .25, by + r * .78, 0);       // 滤筒盖
+                } else if (T3 === 'dpBackflow') {                   // 倒流防止器：两级同轴空心阀腔 + 端法兰 + 底部泄水漏斗
                   dpTube([fx, yl, fz], [ex, yl, ez]);
                   [-1, 1].forEach(sd => {
-                    const gx = px + dirx * sd * r * 2.1, gz = pz + dirz * sd * r * 2.1;
-                    face(new THREE.CylinderGeometry(r * .6, r * .6, .035, 20), mat('#f4f1e8', { roughness: .4 }), gx, yl + r * .6, gz, -wr + Math.PI / 2, Math.PI / 2);
-                    face(new THREE.TorusGeometry(r * .6, .02, 8, 20), acM, gx, yl + r * .6, gz, -wr + Math.PI / 2, Math.PI / 2);
-                    box(.018, r * .4, .018, gx, yl + r * .2, gz, steel);
+                    const x = sd * r * 1.8;
+                    axial(r * 1.25, r + wtF, r * 1.2, acM, x, 18);                                                        // 空心阀腔：不堵管腔
+                    part(new THREE.TorusGeometry(r * 1.15, r * .07, 8, 20), steel, x + sd * r * .62, 0, 0, 0, Math.PI / 2);
                   });
-                  const vb = new THREE.Mesh(new THREE.SphereGeometry(r * 1.3, 16, 12), acM); vb.position.set(px, yl, pz); archUp.add(vb);
-                  face(new THREE.CylinderGeometry(r * .75, r * .75, r * 1.3, 12, 1, true), darkM, px + dirx * r * 3.6, yl, pz + dirz * r * 3.6);
-                } else if (T3 === 'dpFilter') {
+                  part(new THREE.CylinderGeometry(r * .45, r * .22, r * .8, 12, 1, true), darkM, 0, -r * .85, 0);         // 泄水漏斗
+                  part(new THREE.CylinderGeometry(r * .1, r * .1, r * .5, 10), steel, 0, -r * .35, 0);
+                } else if (T3 === 'dpHammer') {                    // 水锤消除器：管上三通底座 + 立筒气囊腔 + 上下法兰 + 外部加强筋 + 穹顶充气阀
                   dpTube([fx, yl, fz], [ex, yl, ez]);
-                  const bx = px + dirx * r * 1.4, bz = pz + dirz * r * 1.4;
-                  pTube([px, yl, pz], [bx, yl + r * 2.2, bz], r * .82, { p: steel, b: bMat, r: rMat });
-                  const sc = new THREE.Mesh(new THREE.CylinderGeometry(r * .9, r * .65, r * 1.5, 16, 1, true), acM);
-                  sc.position.set(bx, yl + r * 2.2, bz); sc.rotation.z = .35; archUp.add(sc);
-                  face(new THREE.TorusGeometry(r * .82, .025, 8, 16), acM, bx, yl + r * 3, bz, -wr);
-                } else if (T3 === 'dpBackflow') {
-                  dpTube([fx, yl, fz], [ex, yl, ez]);
-                  [-1, 1].forEach(sd => {
-                    const gx = px + dirx * sd * r * 1.8, gz = pz + dirz * sd * r * 1.8;
-                    const bd = new THREE.Mesh(new THREE.SphereGeometry(r * 1.2, 16, 12), acM); bd.position.set(gx, yl, gz); archUp.add(bd);
-                    face(new THREE.CylinderGeometry(r * .65, r * .65, .02, 14), steel, gx + dirx * r * .6, yl, gz + dirz * r * .6);
-                  });
-                  const dr = new THREE.Mesh(new THREE.CylinderGeometry(r * .45, r * .22, r * .8, 12, 1, true), darkM); dr.position.set(px, yl - r * .85, pz); archUp.add(dr);
-                } else if (T3 === 'dpHammer') {
-                  dpTube([fx, yl, fz], [ex, yl, ez]);
-                  const ch = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.2, r * 1.2, h * .72, 18, 1, true), acM); ch.position.set(px, yl + h * .38, pz); archUp.add(ch);
-                  const cp = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.2, r * 1.2, .03, 18), steel); cp.position.set(px, yl + h * .74, pz); archUp.add(cp);
-                  for (let i = 0; i < 5; i++) { const t = new THREE.Mesh(new THREE.TorusGeometry(r * .62, .012, 6, 12), steel); t.rotation.x = Math.PI / 2; t.position.set(px, yl + h * (.12 + i * .12), pz); archUp.add(t); }
-                } else if (T3 === 'dpRubber') {
+                  axial(r * 1.15, r + wtF, r * .45, steel, 0, 18);                                                    // 三通底座（与管同轴）
+                  part(new THREE.CylinderGeometry(r * .72, r * .72, r * .65, 16, 1, true), steel, 0, r * .68, 0);  // 竖向连接颈
+                  const cH = Math.max(.12, h * .6), cY = r * 1.0 + cH / 2, cTop = cY + cH / 2;
+                  part(new THREE.CylinderGeometry(r * 1.35, r * 1.35, cH, 22, 1, true), acM, 0, cY, 0);            // 气囊 / 活塞腔筒身
+                  part(new THREE.TorusGeometry(r * 1.35, r * .07, 8, 22), steel, 0, cY - cH / 2, 0, Math.PI / 2);  // 下法兰压圈
+                  part(new THREE.TorusGeometry(r * 1.35, r * .07, 8, 22), steel, 0, cTop, 0, Math.PI / 2);         // 上法兰压圈
+                  part(new THREE.SphereGeometry(r * 1.35, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), acM, 0, cTop, 0); // 穹顶封头
+                  for (let i = 0; i < 5; i++) {                                                                     // 外部环向加强筋（可见）
+                    part(new THREE.TorusGeometry(r * 1.33, r * .06, 6, 20), steel, 0, cY - cH * .34 + i * cH * .17, 0, Math.PI / 2);
+                  }
+                  part(new THREE.CylinderGeometry(r * .16, r * .16, r * .42, 10), steel, 0, cTop + r * 1.35 + r * .2, 0);  // 顶部充气阀
+                  part(new THREE.CylinderGeometry(r * .22, r * .22, r * .1, 10), acM, 0, cTop + r * 1.35 + r * .42, 0);   // 充气阀帽
+                } else if (T3 === 'dpRubber') {                     // 橡胶软接头：波纹套筒与两端法兰均沿管轴
                   dpTube([fx, yl, fz], [ex, yl, ez]);
                   const prof = [new THREE.Vector2(r * 1.03, -h * .34)];
                   for (let i = 0; i <= 10; i++) prof.push(new THREE.Vector2(r * (i % 2 ? 1.35 : 1.1), -h * .34 + h * .68 * i / 10));
                   prof.push(new THREE.Vector2(r * 1.03, h * .34));
-                  const grp = new THREE.Group(); grp.position.set(px, yl, pz); grp.rotation.y = -wr + Math.PI / 2; archUp.add(grp);
-                  const sleeve = new THREE.Mesh(new THREE.LatheGeometry(prof, 24), mat('#262626', { roughness: .88, side: THREE.DoubleSide })); grp.add(sleeve);
-                  [-1, 1].forEach(sd => { const fl = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.55, r * 1.55, r * .16, 20, 1, true), acM); fl.rotation.z = Math.PI / 2; fl.position.x = sd * h * .34; grp.add(fl); });
-                } else if (T3 === 'dpFlow') {
+                  part(new THREE.LatheGeometry(prof, 24), mat('#262626', { roughness: .88, side: THREE.DoubleSide }), 0, 0, 0, 0, 0, Math.PI / 2);
+                  [-1, 1].forEach(sd => axial(r * 1.55, r * 1.0, r * .16, acM, sd * h * .34, 20));
+                } else if (T3 === 'dpFlow') {                       // 流量计：同轴空心表体 + 表头 + 随管轴转向的流向箭头
                   dpTube([fx, yl, fz], [ex, yl, ez]);
-                  face(new THREE.CylinderGeometry(r * 1.25, r * 1.25, .04, 20), acM, px, yl + r * 1.35, pz);
-                  box(.025, r * 1.5, .025, px, yl + r * .7, pz, steel);
-                  const ar = new THREE.Mesh(new THREE.ConeGeometry(r * .42, r * .9, 12), acM);
-                  ar.rotation.z = -Math.PI / 2; ar.position.set(px + dirx * r * .7, yl + r * 2.1, pz + dirz * r * .7); archUp.add(ar);
+                  axial(r * 1.35, r + wtF, Math.max(.05, r * 1.2), acM, 0, 20);
+                  part(new THREE.BoxGeometry(r * .06, r * 1.5, r * .06), steel, 0, r * 1.3, 0);
+                  part(new THREE.CylinderGeometry(r * 1.25, r * 1.25, .04, 20), acM, 0, r * 2.05, 0);
+                  part(new THREE.BoxGeometry(r * .55, .014, .014), steel, -r * .22, r * 2.35, 0);
+                  part(new THREE.ConeGeometry(r * .16, r * .4, 3), acM, r * .2, r * 2.35, 0, 0, 0, -Math.PI / 2);   // 箭头指向局部 +X（流向）
                 } else if (T3 === 'dpSanTee' || T3 === 'dpObliqueTee') {
                   pTube([px, zbF, pz], [px, zbF + h, pz], r, { p: steel, b: bMat, r: rMat });
                   const rise = T3 === 'dpSanTee' ? r * 1.2 : r * 2.4;
                   pTube([px, zbF + h * .55, pz], [px + dirx * r * 3, zbF + h * .55 + rise, pz + dirz * r * 3], r * .9, { p: steel, b: bMat, r: rMat });
                   pJoint([px, zbF + h * .55, pz], r);
-                } else if (T3 === 'dpCap') {
+                } else if (T3 === 'dpCap') {                        // 管帽：与管同轴封头 + 压环
                   dpTube([fx * .5 + px * .5, yl, fz * .5 + pz * .5], [ex, yl, ez]);
-                  face(new THREE.CylinderGeometry(r * 1.25, r * 1.25, r * .16, 18), acM, ex + dirx * r * .08, yl, ez + dirz * r * .08);
-                } else if (T3 === 'dpFlange') {
+                  const x = L + r * .08;
+                  part(new THREE.CylinderGeometry(r * 1.25, r * 1.25, r * .16, 18), acM, x, 0, 0, 0, 0, Math.PI / 2);
+                  part(new THREE.TorusGeometry(r * 1.18, r * .05, 8, 18), steel, x - r * .08, 0, 0, 0, Math.PI / 2);
+                } else if (T3 === 'dpFlange') {                     // 法兰：双法兰盘与管同轴、中心留通孔 + 螺栓
                   dpTube([fx, yl, fz], [ex, yl, ez]);
                   [-1, 1].forEach(sd => {
-                    face(new THREE.CylinderGeometry(r * 1.7, r * 1.7, r * .16, 24), acM, px + dirx * sd * r * .8, yl, pz + dirz * sd * r * .8);
-                    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; const bx = px + dirx * sd * r * .8 - Math.sin(a) * r * 1.35 * dirz, bz = pz + dirz * sd * r * .8 + Math.sin(a) * r * 1.35 * dirx; box(.014, .014, .014, bx, yl + Math.cos(a) * r * 1.35, bz, darkM); }
+                    const x = sd * r * .8;
+                    axial(r * 1.7, r + wtF, r * .16, acM, x, 24);
+                    part(new THREE.TorusGeometry(r * 1.55, r * .05, 8, 24), steel, x + sd * r * .085, 0, 0, 0, Math.PI / 2);
+                    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3;
+                      part(new THREE.CylinderGeometry(r * .08, r * .08, r * .24, 6), darkM, x, Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35, 0, 0, Math.PI / 2); }
                   });
-                } else if (T3 === 'dpUnion') {
+                } else if (T3 === 'dpUnion') {                      // 活接：双六角螺母与管同轴 + 中间活接套筒
                   dpTube([fx, yl, fz], [ex, yl, ez]);
-                  [-1, 1].forEach(sd => face(new THREE.CylinderGeometry(r * 1.45, r * 1.45, r * .5, 6), acM, px + dirx * sd * r * .55, yl, pz + dirz * sd * r * .55));
-                  face(new THREE.TorusGeometry(r * 1.1, .02, 8, 18), steel, px, yl, pz);
-                } else {
+                  [-1, 1].forEach(sd => part(new THREE.CylinderGeometry(r * 1.45, r * 1.45, r * .5, 6, 1, true), acM, sd * r * .55, 0, 0, 0, 0, Math.PI / 2));
+                  axial(r * 1.15, r + wtF, r * .35, steel, 0, 20);
+                  part(new THREE.TorusGeometry(r * 1.1, .02, 8, 18), steel, 0, 0, 0, 0, Math.PI / 2);
+                } else {                                            // 消防水泵接合器：同轴空心阀体 + 双侧内扣接口 + 顶部安全阀
                   dpTube([fx, yl, fz], [ex, yl, ez]);
+                  axial(r * 1.35, r + wtF, r * 1.2, acM, 0, 20);
                   [-1, 1].forEach(sd => {
-                    const ox = px + dirx * sd * r * 1.9, oz = pz + dirz * sd * r * 1.9;
-                    face(new THREE.CylinderGeometry(r * .72, r * .72, r * .7, 16), acM, ox, yl, oz);
-                    face(new THREE.CylinderGeometry(r * .86, r * .86, .03, 16), steel, ox + dirx * sd * r * .38, yl, oz + dirz * sd * r * .38);
+                    const x = sd * r * 2.1;
+                    axial(r * .78, r * .6, r * .7, acM, x, 16);
+                    part(new THREE.TorusGeometry(r * .78, r * .06, 8, 18), steel, x + sd * r * .36, 0, 0, 0, Math.PI / 2);
                   });
-                  const vb = new THREE.Mesh(new THREE.SphereGeometry(r * 1.2, 16, 12), acM); vb.position.set(px, yl, pz); archUp.add(vb);
-                  box(.02, r * 1.4, .02, px, yl + r * 1.5, pz, acM);
+                  part(new THREE.CylinderGeometry(r * .22, r * .22, r * 1.6, 10), steel, 0, r * 1.75, 0);
+                  part(new THREE.SphereGeometry(r * .26, 10, 8), acM, 0, r * 2.55, 0);
+                  part(new THREE.CylinderGeometry(r * .12, r * .12, r * .9, 8), acM, -r * 1.3, r * 1.2, 0);
                 }
-                const dpField = T3 === 'dpMeter' ? 'reading' : T3 === 'dpCleanout' ? 'capOpen' : 'open';
-                archUp.children.slice(fitStart).forEach(o => o.traverse(c => { if (c.isMesh) c.userData.dpAction = { id: e.id, field: dpField, type: T3 }; }));
+                const dpField = T3 === 'dpMeter' ? 'reading' : T3 === 'dpCleanout' ? 'capOpen' : (['dpValve', 'dpCheck', 'dpButterfly', 'dpGate'].includes(T3) ? 'open' : null);
+                if (dpField) archUp.children.slice(fitStart).forEach(o => o.traverse(c => { if (c.isMesh) c.userData.dpAction = { id: e.id, field: dpField, type: T3 }; }));
                 fitCol([[fx, yl, fz], [ex, yl, ez], [px, yl + h, pz]], yl + h);
               } else {                                          // 蓄水弯（S 弯水封）：竖落 → 底横 → 竖升（水封段）→ 出水横管（朝墙外）
                 const ylow = Math.max(r * 1.6, h - r * 3.4), ymid = Math.min(h - .02, ylow + r * 1.8), o1 = r * 1.2, o2 = r * 3;
@@ -39875,26 +40285,36 @@
               line(x0, zz, x1, zz, y0, y1); usedZ.push(zz); runEnds.push([x0, y0, zz], [x1, y1, zz]);
             });
           });
-          if (s.railLand !== false) lay.lands.forEach(L => {   // 平台：四周一圈围栏（平台扶手可单独关），梯段接入的那段断开留口
+          lay.lands.forEach((L, li) => {                      // 平台：左 / 右长边 + 外 / 内按左右两跑细分（每平台外左、外右、内左、内右）
             const x0 = L.x0 / 1000, x1 = L.x1 / 1000, z0 = L.z0 / 1000, z1 = L.z1 / 1000, y = L.y / 1000;
+            const idx = lay.lands.length > 1 ? li + 1 : '';
+            const zMid = (z0 + z1) / 2, lr = z => z < zMid ? 'L' : 'R';
+            const leftOn = stairLandRailOn(s, 'left'), rightOn = stairLandRailOn(s, 'right');
+            const inOn = z => stairLandRailOn(s, idx ? 'in' + idx + lr(z) : 'in');
+            const outOn = z => stairLandRailOn(s, idx ? 'out' + idx + lr(z) : 'out');
             const used = z => usedZ.some(v => Math.abs(v - z) < .03);     // 只在梯段扶手接过来的那条边加长边
-            if (side === 'both' || used(z0 + .045)) line(x0 + .045, z0 + .045, x1 - .045, z0 + .045, y, y);
-            if (side === 'both' || used(z1 - .045)) line(x0 + .045, z1 - .045, x1 - .045, z1 - .045, y, y);
+            if (leftOn && (side === 'both' || used(z0 + .045))) line(x0 + .045, z0 + .045, x1 - .045, z0 + .045, y, y);
+            if (rightOn && (side === 'both' || used(z1 - .045))) line(x0 + .045, z1 - .045, x1 - .045, z1 - .045, y, y);
             runEnds.forEach(([rx, ry, rz]) => {                 // 梯段扶手 → 平台扶手：补齐平台边 45mm 内缩造成的断头，外露侧连成一道
               if (Math.abs(ry - y) > .02) return;
               const edge = Math.abs(rx - x0) < Math.abs(rx - x1) ? x0 : x1;
               if (Math.abs(rx - edge) > .25) return;
-              const sideZ = Math.abs(rz - (z0 + .045)) < Math.abs(rz - (z1 - .045)) ? z0 + .045 : z1 - .045;
-              if (Math.abs(rz - sideZ) < .3 && (side === 'both' || used(sideZ))) {
+              const atZ0 = Math.abs(rz - (z0 + .045)) < Math.abs(rz - (z1 - .045));
+              const sideZ = atZ0 ? z0 + .045 : z1 - .045;
+              if (Math.abs(rz - sideZ) < .3 && (side === 'both' || used(sideZ)) && (atZ0 ? leftOn : rightOn)) {
                 const px = Math.max(x0 + .045, Math.min(x1 - .045, edge + (edge === x0 ? .045 : -.045)));
                 seg([rx, ry + RH, rz], [px, y + RH, sideZ]);
-              } else if (side === 'both') {                     // 双跑梯井内侧：跨过两跑间隙，在平台接入边接上短扶手
+              } else if (side === 'both' && inOn(rz)) {        // 梯井内侧短扶手：按所在跑归「内左 / 内右 / 内一左..内二右」
                 const zA = z0 + W, zB = z1 - W;
                 const zLink = zB > zA ? Math.max(zA, Math.min(zB, rz)) : (z0 + z1) / 2;
                 seg([rx, ry + RH, rz], [edge, y + RH, zLink]);
               }
             });
+            const runAt = x => lay.runs.some(r => Math.abs(r.x0 / 1000 - x) < .01 || Math.abs(r.x1 / 1000 - x) < .01);
+            const inX = runAt(x0) && !runAt(x1) ? x0 : runAt(x1) && !runAt(x0) ? x1 : (L.after === 0 ? x0 : x1);
             [[x0 + .045, x0], [x1 - .045, x1]].forEach(([xe, xa]) => {
+              const isIn = Math.abs(xa - inX) < .01;
+              if (isIn && !inOn(z0 + .1) && !inOn(z1 - .1)) return;      // 接梯段端归「内侧」，另一端归「外侧」
               let free = [[z0 + .045, z1 - .045]];                          // 端边：扣掉梯段占的宽（起步 / 收尾的跑都算）
               lay.runs.forEach(r => {
                 if (Math.abs(r.x0 / 1000 - xa) > .01 && Math.abs(r.x1 / 1000 - xa) > .01) return;
@@ -39906,7 +40326,13 @@
                   return out.filter(([u, v]) => v - u > .12);
                 });
               });
-              free.forEach(([p, q]) => line(xe, p, xe, q, y, y));
+              free.forEach(([p, q]) => {
+                if (!isIn && idx) {                                        // 多跑外端边：按左右两跑拆成「外左 / 外右」两段
+                  [[p, Math.min(zMid, q), 'L'], [Math.max(zMid, p), q, 'R']].forEach(([a, b, sideLR]) => {
+                    if (b - a > .01 && stairLandRailOn(s, 'out' + idx + sideLR)) line(xe, a, xe, b, y, y);
+                  });
+                } else line(xe, p, xe, q, y, y);
+              });
             });
           });
         }
@@ -40093,6 +40519,86 @@
       if (!g) return;
       g.children.slice().forEach(o => { o.geometry?.dispose?.(); scene.remove(o); });
       scene.remove(g);
+    }
+    /* === 3D 建筑工具指针跟随预览：复用幽灵层快照模式，只重建一个虚拟构件并半透明化 === */
+    let toolPrev3D = null;
+    function hideToolPrev3D() { if (toolPrev3D) toolPrev3D.visible = false; }
+    function clearToolPrev3D() {
+      if (!toolPrev3D) return;
+      scene.remove(toolPrev3D); clearGroup(toolPrev3D); toolPrev3D = null;
+    }
+    function setToolPrev3D(obj) {
+      clearToolPrev3D();
+      if (!obj || !scene) return false;
+      const saved = {}; GHOST_FLOOR_KEYS.forEach(k => saved[k] = state[k]);
+      const savedLifts = state.lifts, savedNorth = state.north, savedSheet = state.sheetInfo;   // 电梯 / 指南针 / 图纸信息表为整栋共享，不与虚拟构件一起预览
+      const savedArchFloor = archFloor, savedArchUp = archUp, savedLampG = lampG;
+      const savedColliders = colliders, savedBarriers = barriers, savedSills = sills, savedSpins = revolveSpins, savedHit = revolveHit, savedEsc = escSteps, savedFanSpins = fanSpins;
+      const savedSurvRigs = survRigs, savedSurvScreens = survScreens, savedSurvMeshes = survScreenMeshes, savedSurvTexs = survTexs;
+      const savedH = H, savedCut = opt.cut, savedBFH = window.__buildFloorH, savedMode = opt.mode;
+      const savedDoors = doors.length, savedGates = gateArms.length, savedGlow = lampGlowMats.length, savedParkAnims = parkAnims.length, savedNaAnims = naAnims.length;
+      const savedStackOps = stackOps.slice(), savedRotaryOps = rotaryOps.length, savedSideDoors = rotarySideDoors.length, savedWtRuns = wtRuns.length, savedStackRuns = new Map(stackRuns);
+      const savedMaps = [parkLamps, stackCells, stackVisuals, rotaryVisuals, rotaryWpCache, sanVisuals, wtVisuals, washVisuals].map(m => new Map(m));
+      const savedBaseWalls = WALLS.slice(), savedBaseWins = WINS.slice(), savedBaseDoors = DOORS.slice(), savedBaseSlides = SLIDES.slice();
+      const prevFloor = new THREE.Group(), prevArch = new THREE.Group(), prevLamp = new THREE.Group();
+      try {
+        WALLS.length = 0; WINS.length = 0; DOORS.length = 0; SLIDES.length = 0;   // 排除原始户型墙 / 门窗洞，只留当前虚拟构件
+        GHOST_FLOOR_KEYS.forEach(k => { state[k] = Array.isArray(saved[k]) ? [] : (k === 'bover' || k === 'rooms' ? {} : saved[k]); });
+        state.lifts = []; state.north = null; state.sheetInfo = null;
+        if (obj.__virt) Object.entries(obj.__virt).forEach(([k, v]) => { state[k] = v; });
+        else state.extras = [obj];
+        archFloor = prevFloor; archUp = prevArch; lampG = prevLamp;
+        colliders = []; barriers = []; sills = []; revolveSpins = []; revolveHit = []; escSteps = []; fanSpins = [];
+        survRigs = []; survScreens = []; survScreenMeshes = []; survTexs = [];
+        doors.length = 0; gateArms.length = 0; lampGlowMats.length = 0; parkAnims.length = 0; naAnims.length = 0; stackOps.length = 0; rotaryOps.length = 0; rotarySideDoors.length = 0; wtRuns.length = 0;
+        [parkLamps, stackCells, stackVisuals, rotaryVisuals, rotaryWpCache, sanVisuals, wtVisuals, washVisuals].forEach(m => m.clear());
+        const fl = (state.floors || []).find(f => f.id === state.activeFloor);
+        H = Math.max(.6, (fl?.h || 2800) / 1000); opt.cut = H; window.__buildFloorH = fl?.h || 2800; opt.mode = 'orbit';
+        buildArch();
+        const g = new THREE.Group();
+        [prevFloor, prevArch, prevLamp].forEach(x => { while (x.children.length) g.add(x.children[0]); });
+        const pMats = new Map();
+        const ghostMat = m => {
+          if (!m || typeof m.clone !== 'function') return m;
+          let c = pMats.get(m);
+          if (!c) {
+            c = m.clone(); c.userData._disposable = true; c.transparent = true; c.opacity = Math.min(c.opacity ?? 1, .48);
+            c.depthWrite = false; c.depthTest = false; c.side = THREE.DoubleSide;
+            if (c.emissiveIntensity != null) c.emissiveIntensity *= .35;
+            pMats.set(m, c);
+          }
+          return c;
+        };
+        g.traverse(o => {
+          o.userData.pick3d = null; o.userData.walkOnly = false;   // 预览不参与任何拾取 / 漫游交互
+          if (o.isMesh || o.isLine || o.isPoints) {
+            o.material = Array.isArray(o.material) ? o.material.map(ghostMat) : ghostMat(o.material);
+            o.castShadow = o.receiveShadow = false; o.renderOrder = 4;
+          } else if (o.isSprite) o.visible = false;
+        });
+        if (!g.children.length) { clearGroup(g); return false; }
+        g.visible = false; scene.add(g); toolPrev3D = g;
+        return true;
+      } finally {
+        GHOST_FLOOR_KEYS.forEach(k => { state[k] = saved[k]; });
+        state.lifts = savedLifts; state.north = savedNorth; state.sheetInfo = savedSheet;
+        archFloor = savedArchFloor; archUp = savedArchUp; lampG = savedLampG;
+        colliders = savedColliders; barriers = savedBarriers; sills = savedSills; revolveSpins = savedSpins; revolveHit = savedHit; escSteps = savedEsc; fanSpins = savedFanSpins;
+        survRigs = savedSurvRigs; survScreens = savedSurvScreens; survScreenMeshes = savedSurvMeshes; survTexs = savedSurvTexs;
+        H = savedH; opt.cut = savedCut; window.__buildFloorH = savedBFH; opt.mode = savedMode;
+        doors.length = savedDoors; gateArms.length = savedGates; lampGlowMats.length = savedGlow; parkAnims.length = savedParkAnims; naAnims.length = savedNaAnims; stackOps.length = 0; stackOps.push(...savedStackOps); rotaryOps.length = savedRotaryOps; rotarySideDoors.length = savedSideDoors; wtRuns.length = savedWtRuns;
+        stackRuns.clear(); savedStackRuns.forEach((v, k) => stackRuns.set(k, v));
+        [parkLamps, stackCells, stackVisuals, rotaryVisuals, rotaryWpCache, sanVisuals, wtVisuals, washVisuals].forEach((m, i) => { m.clear(); savedMaps[i].forEach((v, k) => m.set(k, v)); });
+        WALLS.length = 0; WALLS.push(...savedBaseWalls);
+        WINS.length = 0; WINS.push(...savedBaseWins);
+        DOORS.length = 0; DOORS.push(...savedBaseDoors);
+        SLIDES.length = 0; SLIDES.push(...savedBaseSlides);
+      }
+    }
+    function moveToolPrev3D(g) {
+      if (!toolPrev3D) return;
+      toolPrev3D.position.set((g.x || 0) / 1000, 0, (g.y || 0) / 1000);
+      toolPrev3D.visible = true;
     }
     function buildFloorPlates() {
       if (!scene) return;
@@ -43601,6 +44107,7 @@
     };
     window.View3D = {
       enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, setFloorVis, thumbnailBlob, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, captureFloors, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk', applyColors, applyPrefs: () => inited && applyPrefs(),
+      setToolPrev3D, moveToolPrev3D, hideToolPrev3D, clearToolPrev3D,
       /* 打开 / 导入 / 新建 / 关闭方案时调用：若当前正在 3D，立即按新图纸包围盒居中（并结束未完成的进场动画）；2D 下无需处理，切入 3D 会按当前 2D 视口位置派生机位 */
       centerOnEnter: () => { centerOnEnter = true; },
       /* 3D → 2D：按当前 3D 机位的目标点与距离换算 2D 视口中心和比例，让 2D 延用 3D 所在位置 */
@@ -43629,7 +44136,7 @@
         const d = camera.position.distanceTo(orbit.target);
         return 2 * d * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, renderer.domElement.clientHeight) * 100;
       },
-      __dbg: { get naAnims() { return naAnims; }, get doorHi() { return doorHiRef; }, get carEnterAnim() { return carEnterAnim; }, get carExitAnim() { return carExitAnim; }, switchCarSeat, get scene() { return archUp; }, get furnG() { return furnG; }, get lampG() { return lampG; }, get escSteps() { return escSteps; }, stairH, stairLayout, worldDatasets, escCarry, blocked, ladderAt, toggleLamp, get floorWorlds() { return floorWorlds; }, get camera() { return camera; }, get orbit() { return orbit; }, get dbgLadder() { return { fallY, ladderOn: ladderOn && ladderOn.id, keysW: !!keys.KeyW, touchWalk, mode: opt.mode }; }, liftStart, setMode, enterCar: (id, hit) => enterCar(id, hit), get driveCar() { return driveCar; }, get state() { return state; }, get fallY() { return fallY; }, setFoot(v) { fallY = v; fallV = 0; jumpY = 0; jumpV = 0; camera.position.y = eyeH + v; } }
+      __dbg: { get sceneRoot() { return scene; }, get archFloor() { return archFloor; }, get lampG() { return lampG; }, get furnG() { return furnG; }, get toolPrev3D() { return toolPrev3D; }, get naAnims() { return naAnims; }, get doorHi() { return doorHiRef; }, get carEnterAnim() { return carEnterAnim; }, get carExitAnim() { return carExitAnim; }, switchCarSeat, get scene() { return archUp; }, get furnG() { return furnG; }, get lampG() { return lampG; }, get escSteps() { return escSteps; }, stairH, stairLayout, worldDatasets, escCarry, blocked, ladderAt, toggleLamp, get floorWorlds() { return floorWorlds; }, get camera() { return camera; }, get orbit() { return orbit; }, get dbgLadder() { return { fallY, ladderOn: ladderOn && ladderOn.id, keysW: !!keys.KeyW, touchWalk, mode: opt.mode }; }, liftStart, setMode, enterCar: (id, hit) => enterCar(id, hit), get driveCar() { return driveCar; }, get state() { return state; }, get fallY() { return fallY; }, setFoot(v) { fallY = v; fallV = 0; jumpY = 0; jumpV = 0; camera.position.y = eyeH + v; } }
     };
   </script>
 </body>
