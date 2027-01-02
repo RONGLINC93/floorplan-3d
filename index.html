@@ -2801,28 +2801,48 @@
       padding: 6px 12px 8px
     }
 
-    /* 绘制属性窗口首行：正方形实时预览 */
+    /* 绘制属性窗口首行：宽度自适应窗口、高度与宽度一致的正方形实时预览 */
     #tpPrev {
-      width: 120px;
-      height: 120px;
-      margin: 2px auto 8px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--paper);
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      margin: 2px 0 8px;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden
     }
 
+    #tpPrevTip {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 2px;
+      text-align: center;
+      font-size: 10px;
+      line-height: 1.3;
+      color: var(--muted);
+      pointer-events: none;
+      text-shadow: 0 1px 2px var(--panel)
+    }
+
+    #tpPrevTip[hidden] {
+      display: none
+    }
+
     #tpPrev[hidden] {
       display: none
     }
 
-    #tpPrev svg {
+    #tpPrev svg, #tpPrev canvas {
       width: 100%;
       height: 100%;
-      display: block
+      display: block;
+      shape-rendering: geometricPrecision
+    }
+
+    #tpPrev svg[hidden], #tpPrev canvas[hidden] {
+      display: none
     }
 
     #tpFoot {
@@ -5019,7 +5039,7 @@
                 data-lucide="mouse-pointer-click"></i>交互高亮</button>
           </div>
         </div>
-        <div id="dirPad" class="only2d" hidden>
+        <div id="dirPad" hidden>
           <button class="btn on" id="wallOrtho" title="直角：绘制线段与拖动对象都只走水平或垂直（适合大多数户型）；按住 Shift 同效"><i
               data-lucide="corner-down-right"></i>直角</button>
           <button class="btn" id="wallFree" title="自由：绘制与拖动可任意方向；按住 Shift 临时锁水平 / 垂直"><i
@@ -6592,6 +6612,8 @@
 
     let _n = 1;
     const uid = () => 'f' + Date.now().toString(36) + (_n++);
+    const arcRawId = id => String(id ?? '').replace(/^AW/, '');          // 弧形墙选中 id 统一带 AW 前缀（与 3D pick3d / 分面材质一致），查数组时去掉
+    const arcSelId = id => { const s = String(id ?? ''); return s.startsWith('AW') ? s : 'AW' + s; };
     const F = (type, name, cx, cy, w, d, rot = 0, color) => ({ id: uid(), type, name, cx, cy, w, d, rot, color: color || typeColor(type) });
 
     function defaultFurniture() {
@@ -7510,7 +7532,7 @@
     /* 整体拖动类 drag.kind 白名单（svg pointermove 的轴锁判定用） */
     const MOVE_DRAG_KINDS = new Set(['move', 'multiMove', 'noteMove', 'dimMove', 'railMove', 'beamMove', 'levelMove', 'liftMove', 'northMove', 'axisOriginMove', 'slabMove', 'stairMove', 'pillarMove', 'sheetInfoMove']);
     /* 2D 落点处「创建新构件」的绘制工具白名单（onSvgPointerDown 用）：提为 Set 常量，避免每次点击重建 130+ 项数组字面量；新增点式 / 绘制工具记得同步补进来 */
-    const DRAW_PLACE_TOOLS = new Set(['wall', 'door', 'win', 'louver', 'cwin', 'bay', 'lbay', 'cornerwin', 'roller', 'elev', 'fwin', 'slid', 'sd', 'fold', 'yak', 'arch', 'niche', 'dble', 'zimu', 'hwin', 'dwin', 'hole', 'swin', 'room', 'entry', 'pillar', 'stair', 'stair2', 'stair3', 'stair3s', 'spiral', 'ramp', 'steps', 'esc', 'ladder', 'rail', 'part', 'drain', 'beam', 'level', 'slab', 'ceil', 'farea', 'topslab', 'stairwell', 'liftwell', 'slabhole', 'parapet', 'halfwall', 'canopy', 'balcony', 'ac', 'planter', 'well', 'flue', 'north', 'sheetInfo', 'axisOrigin', 'lift', 'text', 'dim', 'paint', 'axgrid', 'arcwall', 'roof', 'pergola', 'deck', 'pool', 'gate', 'park', 'pavilion', 'apron', 'retain', 'skylight', 'gutter', 'spout', 'drainpipe', 'dpTee', 'dpE45', 'dpE90', 'dpTrap', 'dpRoute', 'dpCross', 'dpReducer', 'dpCoupling', 'dpCleanout', 'dpExpansion', 'dpValve', 'dpMeter', 'rainInlet', 'waterRiser', 'hydrantIn', 'sprinkler', 'manifold', 'venthole', 'sqventhole', 'tiecol', 'lintel', 'seam', 'shaft', 'eave', 'sill', 'tree', 'path', 'lawn', 'well2', 'dormer', 'chimney', 'hatch', 'solar', 'equip', 'leader', 'section', 'auto', 'revolve', 'strip', 'seal', 'thresh', 'flash', 'band', 'signbd', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'serverrack', 'carport', 'lampCh', 'lampCeil', 'lampDown', 'lampSpot', 'lampFloor', 'lampWall', 'lampTube', 'lampBulb', 'lampSocket', 'lampNetwork', 'lampFloorSock', 'lampTrackSock', 'lampDeskSock', 'lampWallSw', 'lampSw', 'lampFloorSw', 'pbox', 'wbox', 'fuelCanopy', 'fuelTank', 'dpCheck', 'dpButterfly', 'dpGate', 'dpPressure', 'dpFilter', 'dpBackflow', 'dpHammer', 'dpRubber', 'dpFlow', 'dpSanTee', 'dpObliqueTee', 'dpCap', 'dpFlange', 'dpUnion', 'firePumpAdapter', 'floorDrain', 'ventCap', 'dpTerminal', ...NA_KEYS]);
+    const DRAW_PLACE_TOOLS = new Set(['wall', 'door', 'win', 'louver', 'cwin', 'bay', 'lbay', 'cornerwin', 'roller', 'elev', 'fwin', 'slid', 'sd', 'fold', 'yak', 'arch', 'niche', 'dble', 'zimu', 'hwin', 'dwin', 'hole', 'swin', 'room', 'entry', 'pillar', 'stair', 'stair2', 'stair3', 'stair3s', 'spiral', 'ramp', 'steps', 'esc', 'ladder', 'rail', 'part', 'drain', 'beam', 'level', 'slab', 'ceil', 'farea', 'topslab', 'stairwell', 'liftwell', 'slabhole', 'parapet', 'halfwall', 'fence', 'canopy', 'balcony', 'ac', 'planter', 'well', 'flue', 'north', 'sheetInfo', 'axisOrigin', 'lift', 'text', 'dim', 'paint', 'axgrid', 'arcwall', 'roof', 'pergola', 'deck', 'pool', 'gate', 'park', 'pavilion', 'apron', 'retain', 'skylight', 'gutter', 'spout', 'drainpipe', 'dpTee', 'dpE45', 'dpE90', 'dpTrap', 'dpRoute', 'dpCross', 'dpReducer', 'dpCoupling', 'dpCleanout', 'dpExpansion', 'dpValve', 'dpMeter', 'rainInlet', 'waterRiser', 'hydrantIn', 'sprinkler', 'manifold', 'venthole', 'sqventhole', 'tiecol', 'lintel', 'seam', 'shaft', 'eave', 'sill', 'tree', 'path', 'lawn', 'well2', 'dormer', 'chimney', 'hatch', 'solar', 'equip', 'leader', 'section', 'auto', 'revolve', 'strip', 'seal', 'thresh', 'flash', 'band', 'signbd', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'serverrack', 'carport', 'lampCh', 'lampCeil', 'lampDown', 'lampSpot', 'lampFloor', 'lampWall', 'lampTube', 'lampBulb', 'lampSocket', 'lampNetwork', 'lampFloorSock', 'lampTrackSock', 'lampDeskSock', 'lampWallSw', 'lampSw', 'lampFloorSw', 'pbox', 'wbox', 'fuelCanopy', 'fuelTank', 'dpCheck', 'dpButterfly', 'dpGate', 'dpPressure', 'dpFilter', 'dpBackflow', 'dpHammer', 'dpRubber', 'dpFlow', 'dpSanTee', 'dpObliqueTee', 'dpCap', 'dpFlange', 'dpUnion', 'firePumpAdapter', 'floorDrain', 'ventCap', 'dpTerminal', ...NA_KEYS]);
     const BOX_NAME = { pbox: ['强电箱', 'Power box'], wbox: ['弱电箱', 'Weak-current box'] };
     /* 图纸信息表（整栋共享、跨所有楼层显示）：字段键 / 中文 / 英文，供 2D 图签与属性面板共用 */
     const SHEET_FIELDS = [
@@ -8382,7 +8404,7 @@
       else if (ui.sel?.kind === 'planter' && !(state.planters || []).find(x => x.id === ui.sel.id)) ui.sel = null;
       else if (ui.sel?.kind === 'flue' && !(state.flues || []).find(x => x.id === ui.sel.id)) ui.sel = null;
       else if (ui.sel?.kind === 'axgrid' && !(state.axes || []).find(x => x.id === ui.sel.id)) ui.sel = null;
-      else if (ui.sel?.kind === 'arcwall' && !(state.arcWalls || []).find(x => x.id === ui.sel.id)) ui.sel = null;
+      else if (ui.sel?.kind === 'arcwall' && !(state.arcWalls || []).find(x => x.id === arcRawId(ui.sel.id))) ui.sel = null;
       else if (['roof', 'pergola', 'deck', 'pool'].includes(ui.sel?.kind) && !outArr(ui.sel.kind).find(x => x.id === ui.sel.id)) ui.sel = null;
       else if (ui.sel?.kind === 'gate' && !(state.gates || []).find(x => x.id === ui.sel.id)) ui.sel = null;
       else if (ui.sel?.kind === 'north' && !state.north) ui.sel = null;
@@ -8789,7 +8811,7 @@
       return maskDef + (state.arcWalls || []).map(w => {
         const id = 'AW' + w.id;
         if (state.deletedWalls.includes(id)) return '';
-        const on = ui.sel?.kind === 'arcwall' && ui.sel.id === w.id;
+        const on = ui.sel?.kind === 'arcwall' && String(ui.sel.id) === id;
         const t = Math.max(60, +w.t || 240), d = arcPathD(arcSamples(w.a, w.b, +w.bulge || 0));
         const dem = state.demolished.includes(id);
         const fill = dem ? 'rgba(198,91,58,.12)' : '#a7a195';
@@ -14799,11 +14821,11 @@
             stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${Math.round(w)} × ${Math.round(d)}</text>`;
         }
       } else if (ui.sel?.kind === 'arcwall') {                          // 弧形墙：弧线选中高亮 + 两端手柄
-        const w = (state.arcWalls || []).find(x => x.id === ui.sel.id);
+        const w = (state.arcWalls || []).find(x => x.id === arcRawId(ui.sel.id));
         if (w) {
           const A = `stroke="${selColor}" vector-effect="non-scaling-stroke"`;
           const pts = arcSamples(w.a, w.b, +w.bulge || 0, 24);
-          s += `<path d="${arcPathD(pts)}" fill="none" ${A} stroke-width="${Math.max(1, (w.t || 240) / view.s * .5)}" stroke-dasharray="6 4" pointer-events="none"/>`;
+          s += `<path d="${arcPathD(pts)}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none"/>`;
           s += `<circle data-handle="arcwallEnd" data-end="0" cx="${w.a[0]}" cy="${w.a[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整起点', 'Drag start point')}</title></circle>
             <circle data-handle="arcwallEnd" data-end="1" cx="${w.b[0]}" cy="${w.b[1]}" r="${8 * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整终点', 'Drag end point')}</title></circle>`;
           s += `<text x="${(w.a[0] + w.b[0]) / 2}" y="${(w.a[1] + w.b[1]) / 2 - 14 * k}" font-size="${12 * k}" text-anchor="middle" fill="${selColor}" font-weight="600" pointer-events="none"
@@ -14900,7 +14922,8 @@
                 <line x1="${it.x}" y1="${it.y}" x2="${it.x + Math.cos(a) * arm}" y2="${it.y + Math.sin(a) * arm}" ${A} stroke-width="1" pointer-events="none"/>`;
             }
             if (isDpSizeType(it.type)) {                           // 给排水点构件：径向手柄直接拖管径 / 口径，中心固定
-              const sr = Math.max(40, (+it.w || 100) / 2), hx = it.x + sr * 1.6, hy = it.y, hr = 8 * hs * k;
+              const sr = Math.max(40, (+it.w || 100) / 2), hr = 8 * hs * k;   // 手柄放在构件本体之外，透明命中圈不盖住中心，避免点阀门变成改管径
+              const hx = it.x + Math.max(sr * 1.6, hr + 8 * k + sr + 10 * k), hy = it.y;
               s += `<line x1="${it.x}" y1="${it.y}" x2="${hx}" y2="${hy}" ${A} stroke-width="1" stroke-dasharray="3 3" pointer-events="none"/>
                 <circle data-handle="extraRadial" cx="${hx}" cy="${hy}" r="${hr + 8 * k}" fill="transparent"/>
                 <circle data-handle="extraRadial" cx="${hx}" cy="${hy}" r="${hr}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖动调整管径 / 口径', 'Drag to change diameter')}</title></circle>
@@ -14940,7 +14963,9 @@
       }
       if (rotBaseSet()) s += rotGizmoSVG();
       s += moveAxisGizmoSVG();
-      $('#gSel').innerHTML = s;
+      const gSel = $('#gSel');
+      gSel.innerHTML = s;
+      if (!(ui.tool === 'draw' && ui.drawTool === 'select')) gSel.querySelectorAll('[data-handle]').forEach(el => el.remove());   // 缩放 / 管径 / 端点等手柄只在「选择」工具出现：移动工具只留两轴箭头，旋转工具只留旋转圈
     }
 
     function moveAxisGizmoSVG() {                                  // 移动工具 2D 两轴箭头：X 水平红 / Y 竖直绿（与 3D 三轴同一配色），拖箭头沿单轴移动
@@ -14948,14 +14973,13 @@
       const sels = ui.multi.length ? ui.multi.slice() : (ui.sel ? [ui.sel] : []);
       if (!sels.length || sels.some(q => q.kind === 'bopen')) return '';   // 原始门窗只能沿墙滑动，不提供自由两轴平移
       if (!startMultiDrag(sels).length) return '';                         // 原始墙等不可整体平移的对象不显示箭头，避免点了没反应
-      // 贴墙构件（门窗 / 雨棚 / 壁灯 / 电箱 / 给排水贴墙件）只能沿墙滑动：只显示沿墙那一轴；多选中方向不一致则不显示
+      // 贴墙构件（门窗 / 雨棚 / 壁灯 / 电箱）只能沿墙滑动：只显示沿墙那一轴；多选中方向不一致则不显示；给排水贴墙件给完整两轴，松手再贴墙
       const attachAxis = q => {
         const st = floored(q.floor);
         let o = null, stuck = false;
         if (q.kind === 'open' || q.kind === 'canopy') { o = (st[q.kind === 'open' ? 'openings' : 'canopies'] || []).find(x => x.id === q.id); stuck = true; }
         else if (q.kind === 'lamp') { o = (st.lamps || []).find(x => x.id === q.id); stuck = !!o?.wall; }
         else if (BOX_ARR[q.kind]) { o = (st[BOX_ARR[q.kind]] || []).find(x => x.id === q.id); stuck = !!o?.wall; }
-        else if (q.kind === 'extra') { o = (st.extras || []).find(x => x.id === q.id); stuck = !!o && DP_WALL_TYPES.includes(o.type); }
         if (!stuck) return null;
         if (!o || !o.wall) return false;
         const g = openingWallGeom(o.wall);
@@ -15974,7 +15998,7 @@
       if (ui.sel?.kind === 'flue') { const f = (state.flues || []).find(x => x.id === ui.sel.id); if (f) { p.innerHTML = fluePanel(f); bindFluePanel(f.id); return; } }
       if (ui.sel?.kind === 'lamp') { const l = (state.lamps || []).find(x => x.id === ui.sel.id); if (l) { p.innerHTML = lampPanel(l); bindLampPanel(l.id); return; } }
       if (ui.sel?.kind === 'axgrid') { const g = (state.axes || []).find(x => x.id === ui.sel.id); if (g) { p.innerHTML = axgridPanel(g); bindAxgridPanel(g.id); return; } }
-      if (ui.sel?.kind === 'arcwall') { const w = (state.arcWalls || []).find(x => x.id === ui.sel.id); if (w) { p.innerHTML = arcwallPanel(w); bindArcwallPanel(w.id); return; } }
+      if (ui.sel?.kind === 'arcwall') { const w = (state.arcWalls || []).find(x => x.id === arcRawId(ui.sel.id)); if (w) { p.innerHTML = arcwallPanel(w); bindArcwallPanel(w.id); return; } }
       if (['roof', 'pergola', 'deck', 'pool'].includes(ui.sel?.kind)) {
         const it = outArr(ui.sel.kind).find(x => x.id === ui.sel.id);
         if (it) { p.innerHTML = outdoorPanel(ui.sel.kind, it); bindOutdoorPanel(ui.sel.kind, it.id); return; }
@@ -16689,10 +16713,17 @@
       const edist = 30 + (wmm || (extraDefaults('drainpipe') || {}).w || 110) / 2;   // 管中心到墙面距离（mm）：管面留 30mm 净距（优先用管件自身直径）
       return { x: Math.round((P[0] + nx * edist) / 10) * 10, y: Math.round((P[1] + ny * edist) / 10) * 10, h: wall.ref ? wallHMM(wall.ref) : currentFloorH(), nrot: Math.round(nrot), edist };
     }
-    // 排水管 / 管件保持贴墙：拖动 / 整组平移后重新吸附到最近墙（位置与卡扣朝向随墙更新）
+    // 给排水管件是否在贴墙范围：管面距墙面净距 ≤ 300mm（超出即可自由摆放）
+    function dpWallNear(mx, my, w) {
+      const wall = nearestWall([mx, my]);
+      return wall && wall.d <= wall.T / 2 + 30 + (w || 110) / 2 + 300 ? wall : null;
+    }
+    // 排水管 / 管件贴墙：靠近墙时吸附贴墙（卡扣朝墙），拖离墙面超过 300mm 即自由摆放，不再强吸到远处的墙
     function stickDrainpipe(e) {
       if (!DP_WALL_TYPES.includes(e.type)) return;
-      const s = snapDrainpipe(e.x, e.y, +e.w || 0);
+      const w = +e.w || 110;
+      if (!dpWallNear(e.x, e.y, w)) return;
+      const s = snapDrainpipe(e.x, e.y, w);
       if (s) { e.x = s.x; e.y = s.y; e.nrot = s.nrot; e.edist = s.edist; }
     }
     // 阳台贴墙：靠近墙时把矩形贴到墙面，并取消靠墙边的栏板
@@ -17012,7 +17043,7 @@
       return `<section><h3>${tr('弧形墙', 'Curved wall')}</h3>
     <div class="form">
       ${nameField(w, tr('弧形墙', 'Curved wall') + ' ' + objNo(state.arcWalls, w))}
-      <label>${tr('高度', 'Height')} (mm)<input type="number" id="awB" value="${Math.round(w.bulge ?? 600)}" min="-5000" max="5000" step="50"></label>
+      <label>${tr('弧高', 'Bulge')} (mm)<input type="number" id="awB" value="${Math.round(w.bulge ?? 600)}" min="-5000" max="5000" step="50"></label>
       <label>${tr('厚度', 'Thickness')} (mm)<input type="number" id="awT" value="${Math.round(w.t ?? 240)}" min="60" max="600" step="10"></label>
       <label>${tr('高度', 'Height')} (mm)<input type="number" id="awH" value="${+w.h > 0 ? Math.round(+w.h) : ''}" min="600" max="12000" step="50" placeholder="${tr(`跟随楼层 ${currentFloorH()}`, `Follow floor ${currentFloorH()}`)}"></label>
       ${faceMatBlock('AW' + w.id, 'box', { face: 'awFace', mat: 'awMat' }, true, ['墙体材质', 'Wall material'])}
@@ -17028,6 +17059,7 @@
     <div class="actions"><button class="btn danger" id="aDel">${tr('删除', 'Delete')}</button><button class="btn" id="back">${tr('← 返回', '← Back')}</button></div></section>`;
     }
     function bindArcwallPanel(id) {
+      id = arcRawId(id);
       const num = (k, min, max, step, fn) => {
         const el = $('#' + k); if (!el) return;
         el.onchange = e => {
@@ -17052,7 +17084,7 @@
       num('awBy', -1e6, 1e6, 10, (w, v) => w.b[1] = v);
       const fl = $('#awFlip'); if (fl) fl.onclick = () => mutate(() => { const w = (state.arcWalls || []).find(x => x.id === id); if (w) w.bulge = -(w.bulge ?? 600); });
       bindFaceMat('AW' + id, { face: 'awFace', mat: 'awMat' }, true);
-      $('#aDel').onclick = () => { ui.sel = { kind: 'arcwall', id }; deleteSel(); };
+      $('#aDel').onclick = () => { ui.sel = { kind: 'arcwall', id: arcSelId(id) }; deleteSel(); };
       $('#back').onclick = () => { ui.sel = null; renderSel(); renderPanel(); };
     }
     const OUT_FIELDS = {
@@ -19178,7 +19210,7 @@
         return [Math.min(o.a[0], o.b[0]) - p, Math.min(o.a[1], o.b[1]) - p, Math.max(o.a[0], o.b[0]) + p, Math.max(o.a[1], o.b[1]) + p];
       }
       if (it.kind === 'arcwall') {
-        const w = (st.arcWalls || []).find(x => x.id === it.id); if (!w) return null;
+        const w = (st.arcWalls || []).find(x => x.id === arcRawId(it.id)); if (!w) return null;
         const p = Math.abs(+w.bulge || 0) + Math.max(200, +w.t || 240);
         return [Math.min(w.a[0], w.b[0]) - p, Math.min(w.a[1], w.b[1]) - p, Math.max(w.a[0], w.b[0]) + p, Math.max(w.a[1], w.b[1]) + p];
       }
@@ -19243,7 +19275,8 @@
       add('balcony', state.balconies); add('planter', state.planters); add('flue', state.flues); add('lift', state.lifts);
       add('pbox', state.powerBoxes); add('wbox', state.weakBoxes);
       add('lamp', state.lamps);
-      add('gate', state.gates); add('arcwall', state.arcWalls); add('axgrid', state.axes);
+      add('gate', state.gates); add('axgrid', state.axes);
+      (state.arcWalls || []).forEach(w => { const it = { kind: 'arcwall', id: arcSelId(w.id) }; if (hit(it)) out.push(it); });
       add('open', state.openings);                                   // 自画门窗（含 转角飘窗）
       [['w', WINS.length], ['d', DOORS.length], ['s', SLIDES.length]].forEach(([t, n]) => {
         for (let i = 0; i < n; i++) { const id = t + i; if (bopenRemoved(id) || bopenOnDeadWall(id)) continue; const it = { kind: 'bopen', id }; if (hit(it)) out.push(it); }
@@ -19270,7 +19303,7 @@
       const d = el.dataset;
       for (const [k, kind] of MULTI_ATTR) {
         if (!d[k]) continue;
-        const id = kind === 'sheetInfo' ? 'sheetInfo' : d[k];
+        const id = kind === 'sheetInfo' ? 'sheetInfo' : kind === 'arcwall' ? arcSelId(d[k]) : d[k];
         return ui.multi.some(s => s.kind === kind && s.id === id) ? { kind, id } : null;
       }
       return null;
@@ -19320,7 +19353,7 @@
           const legs = o.kind === 'lbay' && o.legs ? o.legs.map(l => { const lg = openingWallGeom(l.wall); return lg ? { c: l.c, u: lg.u, L: lg.L, keep: wallSet.has(l.wall) } : null; }) : null;
           return { ...s, c: o.c, u: g.u, L: g.L, legs, keep: wallSet.has(o.wall) };
         }
-        if (LIN[s.kind]) { const o = (state[LIN[s.kind]] || []).find(x => x.id === s.id); return o && { ...s, a0: [...o.a], b0: [...o.b] }; }
+        if (LIN[s.kind]) { const o = (state[LIN[s.kind]] || []).find(x => x.id === (s.kind === 'arcwall' ? arcRawId(s.id) : s.id)); return o && { ...s, a0: [...o.a], b0: [...o.b] }; }
         if (s.kind === 'extra') {                                   // 扩展构件：线性记录两端，其他记录中心
           const o = (state.extras || []).find(x => x.id === s.id); if (!o) return null;
           return isExtraLin(o.type) ? { ...s, a0: [...o.a], b0: [...o.b], pts0: o.pts ? o.pts.map(p => [...p]) : null } : { ...s, x: o.x, y: o.y };
@@ -19368,7 +19401,7 @@
         }
         else if (it.a0 && it.b0) {                            // 线状构件：尺寸 / 栏杆 / 梁 / 矮墙 / 雨棚 / 院门 / 弧形墙
           const key = { dim: 'dims', rail: 'rails', beam: 'beams', parapet: 'parapets', canopy: 'canopies', gate: 'gates', arcwall: 'arcWalls' }[it.kind];
-          const o = (state[key] || []).find(x => x.id === it.id);
+          const o = (state[key] || []).find(x => x.id === (it.kind === 'arcwall' ? arcRawId(it.id) : it.id));
           if (o) { o.a = [it.a0[0] + dx, it.a0[1] + dy]; o.b = [it.b0[0] + dx, it.b0[1] + dy]; }
         }
         else if (it.kind && it.x !== undefined && it.y !== undefined) {   // 点 / 矩形构件：文字、标高、楼板、阳台、花坛、烟道、电梯、轴网、室外构件
@@ -19411,7 +19444,8 @@
       addAll('level', state.levels); addAll('slab', state.slabs); addAll('parapet', state.parapets); addAll('canopy', state.canopies);
       addAll('balcony', state.balconies); addAll('planter', state.planters); addAll('flue', state.flues); addAll('lift', state.lifts);
       addAll('lamp', state.lamps);
-      addAll('gate', state.gates); addAll('arcwall', state.arcWalls); addAll('axgrid', state.axes);
+      addAll('gate', state.gates); addAll('axgrid', state.axes);
+      (state.arcWalls || []).forEach(w => all.push({ kind: 'arcwall', id: arcSelId(w.id) }));
       addAll('open', state.openings);
       WALLS.forEach((_, i) => { const id = 'w' + i; if (!state.deletedWalls.includes(id) && !state.demolished.includes(id)) all.push({ kind: 'wall', id }); });
       [['w', WINS.length], ['d', DOORS.length], ['s', SLIDES.length]].forEach(([t, n]) => { for (let i = 0; i < n; i++) { const id = t + i; if (!bopenRemoved(id) && !bopenOnDeadWall(id)) all.push({ kind: 'bopen', id }); } });
@@ -19452,7 +19486,7 @@
           bids.forEach(id => { if (!state.removedB.includes(id)) state.removedB.push(id); });           // 原始门窗同上
           state.roomsExtra = state.roomsExtra.filter(r => !rids.has(r.id));    // 房间地面：自画房间连几何一起删
           rids.forEach(id => { delete state.rooms[id]; delete state.bover['R' + id]; });
-          Object.keys(KINDS).forEach(k => { const ids = kidSets[k]; if (ids.size) state[KINDS[k]] = (state[KINDS[k]] || []).filter(x => !ids.has(x.id)); });
+          Object.keys(KINDS).forEach(k => { const ids = kidSets[k]; if (ids.size) state[KINDS[k]] = (state[KINDS[k]] || []).filter(x => !ids.has(k === 'arcwall' ? arcSelId(x.id) : x.id)); });
           outSets.forEach(([k, ids]) => { if (ids.size) state[k + 's'] = (state[k + 's'] || []).filter(x => !ids.has(x.id)); });
         });
         toast(tr(`已删除 ${n} 个对象 · Ctrl+Z 可撤销`, `${n} objects deleted · Ctrl+Z to undo`));
@@ -19501,7 +19535,7 @@
       }
       else if (ui.sel?.kind === 'flue') { const id = ui.sel.id; ui.sel = null; mutate(() => state.flues = (state.flues || []).filter(n => n.id !== id)); toast(tr('已删除烟道 · Ctrl+Z 可撤销', 'Flue deleted · Ctrl+Z to undo')); }
       else if (ui.sel?.kind === 'axgrid') { const id = ui.sel.id; ui.sel = null; mutate(() => state.axes = (state.axes || []).filter(n => n.id !== id)); toast(tr('已删除轴网 · Ctrl+Z 可撤销', 'Axis grid deleted · Ctrl+Z to undo')); }
-      else if (ui.sel?.kind === 'arcwall') { const id = ui.sel.id; ui.sel = null; mutate(() => state.arcWalls = (state.arcWalls || []).filter(n => n.id !== id)); toast(tr('已删除弧形墙 · Ctrl+Z 可撤销', 'Curved wall deleted · Ctrl+Z to undo')); }
+      else if (ui.sel?.kind === 'arcwall') { const id = arcRawId(ui.sel.id); ui.sel = null; mutate(() => state.arcWalls = (state.arcWalls || []).filter(n => n.id !== id)); toast(tr('已删除弧形墙 · Ctrl+Z 可撤销', 'Curved wall deleted · Ctrl+Z to undo')); }
       else if (['roof', 'pergola', 'deck', 'pool'].includes(ui.sel?.kind)) {
         const kind = ui.sel.kind, id = ui.sel.id; ui.sel = null;
         mutate(() => { const k = { roof: 'roofs', pergola: 'pergolas', deck: 'decks', pool: 'pools' }[kind]; state[k] = state[k].filter(n => n.id !== id); });
@@ -19762,7 +19796,7 @@
           else if (s.kind === 'open') return;                      // 多选时门窗属于墙体，不随整组复制（避免墙上开洞冲突）
           else if (['dim', 'rail', 'beam', 'parapet', 'canopy', 'gate', 'arcwall'].includes(s.kind)) {   // 线状构件
             const key = { dim: 'dims', rail: 'rails', beam: 'beams', parapet: 'parapets', canopy: 'canopies', gate: 'gates', arcwall: 'arcWalls' }[s.kind];
-            const o = (state[key] || []).find(x => x.id === s.id); if (!o) return;
+            const o = (state[key] || []).find(x => x.id === (s.kind === 'arcwall' ? arcRawId(s.id) : s.id)); if (!o) return;
             const n = { ...o, id: uid(), a: [o.a[0] + 200, o.a[1] + 200], b: [o.b[0] + 200, o.b[1] + 200] };
             state[key].push(n); added.push({ kind: s.kind, id: n.id });
           }
@@ -19920,17 +19954,19 @@
       const id = '__toolPrev__';
       const R = o => ({ id, x: 0, y: 0, w: 1000, d: 1000, ...s, ...o });
       const L = o => ({ id, a: [-1000, 0], b: [1000, 0], ...s, ...o });
-      const hostWall = () => ({ id: '__prevHost__', a: [-1800, 0], b: [1800, 0], t: +SET.defWallT || 240, k: SET.defWallType });
+      const hostHalf = Math.max(1800, (+s.w || 900) / 2 + 600);      // 宿主墙半长：保证门窗洞居中且始终落在墙内
+      const hostWall = () => ({ id: '__prevHost__', a: [-hostHalf, 0], b: [hostHalf, 0], t: +SET.defWallT || 240, k: SET.defWallType, __prevHostOnly: true });
       if (dt === 'wall' || dt === 'halfwall') return { walls: [L({ t: +s.t || +SET.defWallT || 240, k: dt === 'halfwall' ? 'low' : (s.k || SET.defWallType) })] };
       if (dt === 'arcwall') return { arcWalls: [L({ t: +s.t || 240, bulge: 300, h: +s.h || currentFloorH() })] };
       if (PREV3D_OPEN_DOORS.has(dt) || PREV3D_OPEN_WINS.has(dt)) {
         return {
+          __noWall: true,
           walls: [hostWall()],
-          openings: [{ id, wall: 'CW__prevHost__', kind: dt === 'lbay' ? 'bay' : dt === 'cornerwin' ? 'fwin' : dt, c: 0, w: +s.w || 900, sill: +s.sill || 0, dh: +s.dh || 2100, wh: +s.wh || 1200 }]
+          openings: [{ id, wall: 'CW__prevHost__', kind: dt === 'lbay' ? 'bay' : dt === 'cornerwin' ? 'fwin' : dt, c: hostHalf - (+s.w || 900) / 2, w: +s.w || 900, sill: +s.sill || 0, dh: +s.dh || 2100, wh: +s.wh || 1200 }]
         };
       }
       if (dt === 'room') return { rooms: { [id]: { mat: SET.defRoomMat } }, roomsExtra: [{ id, poly: [[-1000, -1000], [1000, -1000], [1000, 1000], [-1000, 1000]], mat: SET.defRoomMat }] };
-      if (['farea', 'topslab', 'ceil'].includes(dt)) return { slabs: [{ ...R({ w: 2000, d: 2000, thick: +s.thick || (dt === 'ceil' ? 150 : 100), z: +s.z || (dt === 'ceil' ? 2500 : 0) }), ...(dt === 'farea' ? { farea: true } : dt === 'topslab' ? { top: true } : { ceil: true }) }] };
+      if (['farea', 'topslab', 'ceil', 'slab'].includes(dt)) return { slabs: [{ ...R({ w: 2000, d: 2000, thick: +s.thick || (dt === 'ceil' ? 150 : 100), z: +s.z || (dt === 'ceil' ? 2500 : 0) }), ...(dt === 'farea' ? { farea: true } : dt === 'topslab' ? { top: true } : dt === 'ceil' ? { ceil: true } : {}) }] };
       if (dt === 'pillar') return { pillars: [R({ w: +s.w || 400, d: +s.d || 400, h: +s.h || 0 })] };
       if (dt === 'lift') return { lifts: [R({ w: +s.w || 2000, d: +s.d || 2000, h: +s.h || 2400, dw: +s.dw || 900, dh: +s.dh || 2100, dpos: +s.dpos || 0, dir: +s.dir || 0 })] };
       if (['stair', 'stair2', 'stair3', 'stair3s', 'ramp', 'steps', 'spiral', 'esc', 'ladder'].includes(dt)) {
@@ -19971,12 +20007,8 @@
     function toolPrevActive3D() {
       return is3D() && ui.tool === 'draw' && !m3dPreview && !drag && !pinch && !rotBaseSet() && !PREV3D_SKIP.has(ui.drawTool);
     }
-    function ensureToolPrev3D(dt) {
-      const v3 = window.View3D;
-      if (!v3?.setToolPrev3D) return false;
-      const key = dt + '|' + (document.documentElement.lang || '') + '|' + JSON.stringify(ui.drawPresets?.[dt] || {});
-      if (toolPrev3DKey === key) return true;
-      let spec;
+    function toolPrev3DSpec(dt) {
+      if (PREV3D_SKIP.has(dt)) return null;
       if (EXTRA_NAME[dt]) {
         const o = { ...extraDefaults(dt), ...(toolPresetVals(dt) || {}), id: '__toolPrev__', type: dt, x: 0, y: 0 };
         if (isExtraLin(dt)) {
@@ -19985,8 +20017,17 @@
           if (isRoadType(dt) || dt === 'dpRoute') o.pts = [[-L / 2, 0], [L / 2, 0]];
         }
         if (!isExtraLin(dt) && !isExtraPt(dt)) { if (!(o.w > 0)) o.w = 1000; if (!(o.d > 0)) o.d = 1000; }
-        spec = o;
-      } else { const v = toolPrev3DVirt(dt); spec = v ? { __virt: v } : null; }
+        return o;
+      }
+      const v = toolPrev3DVirt(dt);
+      return v ? { __virt: v } : null;
+    }
+    function ensureToolPrev3D(dt) {
+      const v3 = window.View3D;
+      if (!v3?.setToolPrev3D) return false;
+      const key = dt + '|' + (document.documentElement.lang || '') + '|' + JSON.stringify(ui.drawPresets?.[dt] || {});
+      if (toolPrev3DKey === key) return true;
+      const spec = toolPrev3DSpec(dt);
       if (!spec) { toolPrev3DKey = ''; return false; }
       toolPrev3DKey = v3.setToolPrev3D(spec) ? key : '';
       return !!toolPrev3DKey;
@@ -20026,6 +20067,7 @@
     function syncSubToolUI() {
       svg.dataset.subtool = ui.drawTool;
       $('#dirPad').hidden = ui.tool !== 'draw' || ui.drawTool === 'rotate';
+      window.View3D?.hideDrawToolPrev3D?.();
       document.querySelectorAll('#designTools .btn[data-dt]').forEach(x => x.classList.toggle('on', x.dataset.dt === ui.drawTool));
       refreshToolGhost();
     }
@@ -20521,6 +20563,28 @@
       const hx = start.x + rx * t, hy = start.y + ry * t;
       if (Math.hypot(hx - p.x, hy - p.y) > 64 / view.s) return null;   // 交点离光标太远时不强吸，避免终点跳变
       return { x: hx, y: hy };
+    }
+    /* 2D / 3D 共用的打点跟手预览：统一更新各工具的终点草稿（轴锁 / 墙吸附 / 道路吸附） */
+    function updateDraftPreview(p, shift) {
+      const q = snapPoint(p, false);
+      if (ui.tool === 'draw' && ui.dimA) ui.dimCur = axisLock(ui.dimA, q, shift);
+      if (ui.railA) ui.railCur = axisLock(ui.railA, q, shift);
+      if (ui.beamA) ui.beamCur = axisLock(ui.beamA, q, shift);
+      if (ui.parapetA) ui.parapetCur = axisLock(ui.parapetA, q, shift);
+      if (ui.canopyA) ui.canopyCur = axisLock(ui.canopyA, q, shift);
+      if (ui.gateA) ui.gateCur = axisLock(ui.gateA, q, shift);
+      if (ui.exA) {                                                   // 道路优先吸自身起点 / 已有道路端点，其余轴锁跟手
+        const roading = ui.tool === 'draw' && isRoadType(ui.drawTool);
+        const sv = roading ? roadVertexSnap(q) : null, ss = roading ? roadStartSnap(q) : null, sc = roading ? roadChainSnap(q, ui.exPts) : null;
+        const snap = sc || ss || sv;
+        ui.exSnap = snap;
+        ui.exCur = snap ? { x: snap[0], y: snap[1] } : axisLock(ui.exA, q, shift);
+      }
+      if (ui.ldA) ui.ldCur = axisLock(ui.ldA, q, shift);
+      if (ui.arcA) ui.arcCur = snapDraw(p, shift);
+      if (ui.slabA) ui.slabCur = q;                                     // 楼板 / 阳台 / 花坛按对角矩形，不做方向约束
+      if (ui.rectA) ui.rectCur = q;
+      if (ui.tool === 'draw' && wStart) wCur = snapDraw(p, shift);
     }
     function snapDraw(p, shift) {
       const q = axisLock(wStart, snapPoint(p, false), shift);
@@ -21866,9 +21930,12 @@
         if (['spout', 'drainpipe', 'tiecol', 'chimney', 'tree', 'flag', 'barrier', 'streetlamp', 'solarlamp', 'deskfan', 'serverrack', ...NA_POINT_KEYS].includes(ui.drawTool) || DP_WALL_TYPES.includes(ui.drawTool) || DP_POINT_TYPES.includes(ui.drawTool) || isTraffic(ui.drawTool) || isSecurity(ui.drawTool) || isFacility(ui.drawTool)) {  // 点式扩展构件：点击放置
           const kind = ui.drawTool, id = uid();
           let q = snapPoint(p, e.shiftKey), wallH = null;
-          if (DP_WALL_TYPES.includes(kind)) {                        // 给排水贴墙构件：强制吸附墙体、距墙面 30mm；立管默认与所在墙同高
-            const s = snapDrainpipe(q.x, q.y, +((extraDefaults(kind) || {}).w || 110));
-            if (s) { q = { x: s.x, y: s.y, nrot: s.nrot, edist: s.edist }; if (kind === 'drainpipe' || kind === 'waterRiser') wallH = s.h; }
+          if (DP_WALL_TYPES.includes(kind)) {                        // 给排水管件：靠近墙吸附（距墙面 30mm）、远离墙自由摆放；立管吸附时默认与所在墙同高
+            const w = +((extraDefaults(kind) || {}).w || 110);
+            if (dpWallNear(q.x, q.y, w)) {
+              const s = snapDrainpipe(q.x, q.y, w);
+              if (s) { q = { x: s.x, y: s.y, nrot: s.nrot, edist: s.edist }; if (kind === 'drainpipe' || kind === 'waterRiser') wallH = s.h; }
+            }
           }
           if (NA_DEF[kind]) naSnapOnPlace(kind, q);   // 新增建筑工具：壁装 / 吸顶 / 贴墙等专属落点吸附
           const dpLink = DP_LINK_TARGETS[kind] ? dpAutoLink(kind, q.x, q.y) : null;   // 雨水斗 / 地漏 / 通气帽 / 末端试水：自动关联最近的同系统管路（6m 内）
@@ -22091,7 +22158,7 @@
           else if (ex && ex.type === 'tiecol') { key = 'TC' + ex.id; kind = 'pillar'; brush = B.pillar; label = tr('构造柱', 'Tie column'); }
           else if (wid) { key = wid; kind = 'wall'; brush = B.wall; label = tr('墙体', 'Wall'); }
           else if (near && near.d <= 100) { key = near.ref; kind = 'wall'; brush = B.wall; label = tr('墙体', 'Wall'); }
-          else if (awid && (state.arcWalls || []).find(x => x.id === awid)) { key = 'AW' + awid; kind = 'wall'; brush = B.wall; label = tr('弧形墙', 'Arc wall'); }
+          else if (awid && (state.arcWalls || []).find(x => x.id === awid)) { key = arcSelId(awid); kind = 'wall'; brush = B.wall; label = tr('弧形墙', 'Arc wall'); }
           else if (parid && (state.parapets || []).find(x => x.id === parid)) { key = 'P' + parid; kind = 'wall'; brush = B.wall; label = tr('女儿墙', 'Parapet'); }
           if (kind) return window.applyPaintBrush({ key, kind, label });
           return window.applyPaintBrush({ roomId: rid });
@@ -22130,7 +22197,7 @@
               id, a: [Math.round(a.x), Math.round(a.y)], b: [Math.round(q.x), Math.round(q.y)],
               bulge: 600, t: 240, h: currentFloorH()
             }));
-            select({ kind: 'arcwall', id });
+            select({ kind: 'arcwall', id: arcSelId(id) });
             toast(tr('已加弧形墙 · 弧高 / 反向 / 厚 / 高在右侧改', 'Curved wall added · edit rise / flip / thickness / height in the panel'));
             renderDraw();
           }
@@ -22220,7 +22287,7 @@
           x0: o0.x, y0: o0.y, w0: o0.w, d0: o0.d, before: snap(), moved: false
         };
       } else if (h && ui.sel?.kind === 'arcwall' && h.dataset.handle === 'arcwallEnd') {
-        drag = { kind: 'arcwallEnd', id: ui.sel.id, end: +h.dataset.end, sx: e.clientX, sy: e.clientY, before: snap(), moved: false };
+        drag = { kind: 'arcwallEnd', id: arcSelId(ui.sel.id), end: +h.dataset.end, sx: e.clientX, sy: e.clientY, before: snap(), moved: false };
       } else if (h && ui.sel?.kind === 'gate' && h.dataset.handle === 'gateEnd') {
         drag = { kind: 'gateEnd', id: ui.sel.id, end: +h.dataset.end, sx: e.clientX, sy: e.clientY, before: snap(), moved: false };
       } else if (h && ui.sel?.kind === 'leader' && h.dataset.handle === 'ldEnd') {
@@ -22331,7 +22398,7 @@
         selectCtrl({ kind, id }, e);
         if (it) drag = { kind: kind + 'Move', id, sx: e.clientX, sy: e.clientY, px: p.x, py: p.y, x0: it.x, y0: it.y, before: snap(), moved: false };
       } else if (edit && t.closest('[data-arcwall]')) {
-        const id = t.closest('[data-arcwall]').dataset.arcwall, a0 = (state.arcWalls || []).find(x => x.id === id);
+        const id = arcSelId(t.closest('[data-arcwall]').dataset.arcwall), a0 = (state.arcWalls || []).find(x => x.id === arcRawId(id));
         selectCtrl({ kind: 'arcwall', id }, e);
         if (a0) drag = { kind: 'arcwallMove', id, sx: e.clientX, sy: e.clientY, px: p.x, py: p.y, a: a0.a.slice(), b: a0.b.slice(), before: snap(), moved: false };
       } else if (edit && t.closest('[data-axgrid]')) {
@@ -22549,6 +22616,7 @@
           DRAW_START_KEYS.forEach(k => { ui[k] = null; ui[k.replace(/A$/, 'Cur')] = null; });
           renderDraw(); renderNotes();
         } else setSubTool('select');                                 // 第二下：回到选择
+        window.View3D?.hideDrawToolPrev3D?.();
       }
     };
     window.drawAt3D = (p, shift) => {                              // 3D 地面落点 → 复用 2D 建筑工具的落点创建（两次点击定起终点）
@@ -22559,8 +22627,51 @@
       const cap = svg.setPointerCapture, rel = svg.releasePointerCapture;
       const before = { w: wStart, s: DRAW_START_KEYS.map(k => ui[k]) };
       svg.setPointerCapture = () => { }; svg.releasePointerCapture = () => { };   // 合成事件没有真实指针，捕获是空操作
-      try { onSvgPointerDown(fake); } finally { svg.setPointerCapture = cap; svg.releasePointerCapture = rel; }
+      try { onSvgPointerDown(fake); } finally { svg.setPointerCapture = cap; svg.releasePointerCapture = rel; drag = null; }   // 合成点击不会触发 svg pointerup，必须清掉 draw drag，否则跟随鼠标的半透明预览会被 !drag 守卫永久挡住
       if ((!before.w && wStart) || DRAW_START_KEYS.some((k, i) => !before.s[i] && ui[k])) toast(tr('已定起点 · 在 3D 地面上再点一下完成', 'Start set — click the 3D ground again to finish'));
+      window.View3D?.hideDrawToolPrev3D?.();
+      refreshToolGhost();
+    };
+    /* 3D 打点类工具实时预览：把 2D 草稿起终点灌进虚拟构件，复用 buildToolPrev3DGroup 生成同款半透明真实几何 */
+    let drawPrevKey = '';
+    function draftPrev3DSpec() {
+      const dt = ui.drawTool;
+      const A = wStart || ui.arcA || ui.railA || ui.beamA || ui.parapetA || ui.canopyA || ui.gateA || ui.slabA || ui.rectA || ui.exA;
+      const B = wCur || ui.arcCur || ui.railCur || ui.beamCur || ui.parapetCur || ui.canopyCur || ui.gateCur || ui.slabCur || ui.rectCur || ui.exCur;
+      if (!A || !B) return null;
+      const spec = toolPrev3DSpec(dt);
+      if (!spec) return null;
+      const rect = !!(ui.slabA || ui.rectA || (wStart && dt === 'room'));
+      const apply = o => {
+        if (!o || typeof o !== 'object') return o;
+        if (o.poly) o.poly = [[Math.min(A.x, B.x), Math.min(A.y, B.y)], [Math.max(A.x, B.x), Math.min(A.y, B.y)], [Math.max(A.x, B.x), Math.max(A.y, B.y)], [Math.min(A.x, B.x), Math.max(A.y, B.y)]];
+        else if (rect) { o.x = (A.x + B.x) / 2; o.y = (A.y + B.y) / 2; o.w = Math.max(100, Math.abs(B.x - A.x)); o.d = Math.max(100, Math.abs(B.y - A.y)); }
+        else { o.a = [A.x, A.y]; o.b = [B.x, B.y]; if (o.pts) o.pts = ui.exPts ? [...ui.exPts, [B.x, B.y]] : [[A.x, A.y], [B.x, B.y]]; }
+        return o;
+      };
+      if (spec.__virt) {
+        Object.values(spec.__virt).forEach(v => { if (Array.isArray(v)) v.forEach(apply); else if (v && typeof v === 'object') Object.values(v).forEach(apply); });
+        return spec;
+      }
+      return apply(spec);
+    }
+    window.updateDrawPrev3D = e => {
+      const v3 = window.View3D;
+      const drawing = is3D() && ui.tool === 'draw' && !m3dPreview && !rotBaseSet();
+      const hasStart = drawing && (wStart || ui.arcA || ui.railA || ui.beamA || ui.parapetA || ui.canopyA || ui.gateA || ui.slabA || ui.rectA || ui.exA || ui.ldA);
+      if (!hasStart) { drawPrevKey = ''; v3?.hideDrawToolPrev3D?.(); return false; }
+      v3?.hideToolPrev3D?.();                                        // 打点中：让位给起终点实时几何，不叠指针跟随预览
+      const g = v3?.groundAt?.(e.clientX, e.clientY);
+      if (!g) { drawPrevKey = ''; v3?.hideDrawToolPrev3D?.(); return true; }
+      updateDraftPreview(g, e.shiftKey);
+      renderNotes(); renderDraw();
+      const spec = draftPrev3DSpec();
+      if (!spec) { drawPrevKey = ''; v3?.hideDrawToolPrev3D?.(); return true; }
+      const A = wStart || ui.arcA || ui.railA || ui.beamA || ui.parapetA || ui.canopyA || ui.gateA || ui.slabA || ui.rectA || ui.exA;
+      const B = wCur || ui.arcCur || ui.railCur || ui.beamCur || ui.parapetCur || ui.canopyCur || ui.gateCur || ui.slabCur || ui.rectCur || ui.exCur;
+      const key = [ui.drawTool, Math.round(A.x / 10), Math.round(A.y / 10), Math.round(B.x / 10), Math.round(B.y / 10), JSON.stringify(ui.drawPresets?.[ui.drawTool] || {})].join('|');
+      if (key !== drawPrevKey) { drawPrevKey = key; v3?.setDrawToolPrev3D?.(spec); }
+      return true;
     };
 
     svg.addEventListener('pointermove', e => {
@@ -22607,27 +22718,10 @@
         const room = e.target.closest && e.target.closest('[data-room]');
         $('#hover').innerHTML = room ? `<b>${esc(state.rooms[room.dataset.room].name)}</b> ${fmt(area(allRooms().find(r => r.id === room.dataset.room).poly))} m²` : '';
         if (ui.tool === 'measure' && ui.mA) { ui.mCur = axisLock(ui.mA, snapPoint(p, false), e.shiftKey); renderMeasure(); }
-        if (ui.tool === 'draw' && ui.dimA) { ui.dimCur = axisLock(ui.dimA, snapPoint(p, false), e.shiftKey); renderNotes(); }
-        if (ui.tool === 'draw' && (ui.railA || ui.beamA || ui.parapetA || ui.canopyA || ui.slabA || ui.rectA || ui.gateA || ui.exA || ui.ldA)) {   // 打点中：跟手预览
-          const q = snapPoint(p, false);
-          if (ui.railA) ui.railCur = axisLock(ui.railA, q, e.shiftKey);
-          if (ui.beamA) ui.beamCur = axisLock(ui.beamA, q, e.shiftKey);
-          if (ui.parapetA) ui.parapetCur = axisLock(ui.parapetA, q, e.shiftKey);
-          if (ui.canopyA) ui.canopyCur = axisLock(ui.canopyA, q, e.shiftKey);
-          if (ui.gateA) ui.gateCur = axisLock(ui.gateA, q, e.shiftKey);
-          if (ui.exA) {                                                   // 打点中：道路优先吸自身起点 / 已有道路端点，其余轴锁跟手
-            const roading = ui.tool === 'draw' && isRoadType(ui.drawTool);
-            const sv = roading ? roadVertexSnap(q) : null, ss = roading ? roadStartSnap(q) : null, sc = roading ? roadChainSnap(q, ui.exPts) : null;
-            const snap = sc || ss || sv;
-            ui.exSnap = snap;
-            ui.exCur = snap ? { x: snap[0], y: snap[1] } : axisLock(ui.exA, q, e.shiftKey);
-          }
-          if (ui.ldA) ui.ldCur = axisLock(ui.ldA, q, e.shiftKey);
-          if (ui.slabA) ui.slabCur = q;                                     // 楼板 / 阳台 / 花坛按对角矩形，不做方向约束
-          if (ui.rectA) ui.rectCur = q;
-          renderNotes();
+        if (ui.tool === 'draw' && (ui.dimA || ui.railA || ui.beamA || ui.parapetA || ui.canopyA || ui.slabA || ui.rectA || ui.gateA || ui.exA || ui.ldA)) {
+          updateDraftPreview(p, e.shiftKey); renderNotes();
         }
-        if (ui.tool === 'draw' && wStart) { wCur = snapDraw(p, e.shiftKey); renderDraw(); }
+        if (ui.tool === 'draw' && wStart) { updateDraftPreview(p, e.shiftKey); renderDraw(); }
         return;
       }
       const far = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) >= TAP;
@@ -22891,7 +22985,7 @@
           const q = (state.axes || []).find(x => x.id === drag.id); if (!q) return;
           q.x = drag.x0 + dx; q.y = drag.y0 + dy;
         } else if (drag.kind === 'arcwallMove') {
-          const q = (state.arcWalls || []).find(x => x.id === drag.id); if (!q) return;
+          const q = (state.arcWalls || []).find(x => x.id === arcRawId(drag.id)); if (!q) return;
           q.a = [drag.a[0] + dx, drag.a[1] + dy]; q.b = [drag.b[0] + dx, drag.b[1] + dy];
         } else if (drag.kind === 'gateMove') {
           const q = (state.gates || []).find(x => x.id === drag.id); if (!q) return;
@@ -23108,7 +23202,7 @@
             }
           }
         } else if (drag.kind === 'arcwallEnd') {                       // 弧形墙：端点拖动
-          const w = (state.arcWalls || []).find(x => x.id === drag.id); if (!w) return;
+          const w = (state.arcWalls || []).find(x => x.id === arcRawId(drag.id)); if (!w) return;
           const other = drag.end ? w.a : w.b;
           const lk = axisLock({ x: other[0], y: other[1] }, snapPoint(p, false), e.shiftKey);
           const newPt = [Math.round(lk.x / 10) * 10, Math.round(lk.y / 10) * 10];
@@ -23546,6 +23640,9 @@
       $('#tip').textContent = (m === '3d' && m3dPreview) ? TIP3DPREV() : TIPS()[m];
       syncEditGrp();                                               // 2D / 3D 切换后编辑按钮组跟随设计态
       switching = false; document.body.classList.remove('busy');
+      if (m !== '3d') window.View3D?.hideDrawToolPrev3D?.();          // 离开 3D 清掉画墙实时预览
+      if (m === '3d') window.View3D?.resetToolPreview3DView?.();      // 进入 3D 时预览视角回到默认等距角
+      refreshToolPresetPrev();                                       // 2D / 3D 切换后属性窗口预览跟随切换
       CLIENT_PREFS.mode = m; persistClientPrefs();                 // 上次停在 2D / 3D 记在服务端本设备偏好里
     }
     document.querySelectorAll('.menu-pop .btn').forEach(b => b.addEventListener('click', () => b.closest('details').open = false));
@@ -23671,10 +23768,38 @@
     function toolPresetPanel() {
       if (tpPanel) return tpPanel;
       tpPanel = document.createElement('div'); tpPanel.id = 'tpPanel';
-      tpPanel.innerHTML = `<div id="tpHead"><div><h3 id="tpTitle"></h3><div id="tpSub"></div></div><button id="tpX" title="${tr('关闭', 'Close')}" aria-label="${tr('关闭', 'Close')}">×</button></div><div id="tpBody"><div id="tpPrev"><svg id="tpPrevSvg" preserveAspectRatio="xMidYMid meet"></svg></div><div class="set-grid" id="tpFields"></div></div><div id="tpFoot"><span id="tpHint"></span><button class="btn" id="tpReset"></button></div>`;
+      tpPanel.innerHTML = `<div id="tpHead"><div><h3 id="tpTitle"></h3><div id="tpSub"></div></div><button id="tpX" title="${tr('关闭', 'Close')}" aria-label="${tr('关闭', 'Close')}">×</button></div><div id="tpBody"><div id="tpPrev"><svg id="tpPrevSvg" preserveAspectRatio="xMidYMid meet"></svg><canvas id="tpPrev3D" hidden></canvas><div id="tpPrevTip" hidden></div></div><div class="set-grid" id="tpFields"></div></div><div id="tpFoot"><span id="tpHint"></span><button class="btn" id="tpReset"></button></div>`;
       document.body.appendChild(tpPanel);
       const q = s => tpPanel.querySelector(s);
       q('#tpX').onclick = () => tpPanel.classList.remove('open');
+      // 3D 属性预览：鼠标拖拽旋转查看、滚轮缩放、双击复位（事件止传，不触发主视图 / 面板拖动）
+      const cv3 = q('#tpPrev3D');
+      cv3.style.cursor = 'grab';
+      let tpV3Drag = null;
+      cv3.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        e.preventDefault(); e.stopPropagation();
+        cv3.setPointerCapture?.(e.pointerId);
+        tpV3Drag = { x: e.clientX, y: e.clientY }; cv3.style.cursor = 'grabbing';
+      });
+      cv3.addEventListener('pointermove', e => {
+        if (!tpV3Drag) return;
+        e.preventDefault(); e.stopPropagation();
+        window.View3D?.orbitToolPreview3D?.(e.clientX - tpV3Drag.x, e.clientY - tpV3Drag.y);
+        tpV3Drag = { x: e.clientX, y: e.clientY };
+      });
+      const tpV3End = () => { tpV3Drag = null; cv3.style.cursor = 'grab'; };
+      cv3.addEventListener('pointerup', tpV3End);
+      cv3.addEventListener('pointercancel', tpV3End);
+      cv3.addEventListener('wheel', e => {
+        e.preventDefault(); e.stopPropagation();
+        window.View3D?.zoomToolPreview3D?.(e.deltaY);
+      }, { passive: false });
+      cv3.addEventListener('dblclick', e => {
+        e.stopPropagation();
+        window.View3D?.resetToolPreview3DView?.();
+        window.View3D?.redrawToolPreview3D?.();
+      });
       tpPanel.addEventListener('keydown', e => {                        // Esc 只收起浮层，不打断当前工具
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tpPanel.classList.remove('open'); document.activeElement?.blur?.(); }
       });
@@ -23794,11 +23919,26 @@
     function renderToolPresetPrev(dt) {
       const box = tpPanel?.querySelector('#tpPrev');
       if (!box) return;
-      box.hidden = true;
-      if (!ensureToolPrev(dt)) return;
-      const svg = box.querySelector('svg');
-      svg.innerHTML = $('#toolGhost svg').innerHTML.replace(/<text\b[^>]*>[\s\S]*?<\/text>/g, '');   // 预览只画构件本体，不显示编号 / 名称等标注文字
-      box.hidden = false;
+      const svg = box.querySelector('svg'), cv = box.querySelector('canvas'), tip = box.querySelector('#tpPrevTip');
+      box.hidden = false;                                             // 先显示容器，才能取到自适应后的真实宽高
+      if (is3D()) {                                                   // 3D 模式：属性窗口显示对应 3D 构件预览
+        const spec = toolPrev3DSpec(dt);
+        const w = Math.max(60, box.clientWidth || 120), h = Math.max(60, box.clientHeight || 120);
+        if (!spec || !window.View3D?.drawToolPreview3D?.(spec, cv, w, h, dt)) { box.hidden = true; return; }
+        svg.hidden = true; cv.hidden = false;
+        tip.textContent = tr('拖动旋转 · 滚轮缩放 · 双击复位', 'Drag to rotate · Scroll to zoom · Double-click to reset');
+        tip.hidden = false;
+        return;
+      }
+      tip.hidden = true;
+      cv.hidden = true;
+      if (!ensureToolPrev(dt)) { box.hidden = true; return; }
+      svg.hidden = false;
+      // 预览只画构件本体，不显示编号 / 名称等标注文字；非缩放描边按 1.6× 加粗，避免放大后细线发虚
+      svg.innerHTML = $('#toolGhost svg').innerHTML
+        .replace(/<text\b[^>]*>[\s\S]*?<\/text>/g, '')
+        .replace(/<([a-z]+)\b([^>]*vector-effect="non-scaling-stroke"[^>]*)>/gi, (m, tag, attrs) =>
+          m.replace(/stroke-width="([\d.]+)"/, (_, v) => `stroke-width="${(parseFloat(v) * 1.6).toFixed(2)}"`));
       let bb; try { bb = svg.getBBox(); } catch { bb = null; }
       if (!bb || !(bb.width > 0) || !(bb.height > 0)) { box.hidden = true; return; }   // 纯文字表格类工具不显示空白预览
       // 注：调用前需保证 #tpPanel 已 .open（display:flex），否则 getBBox 恒为 0
@@ -23806,6 +23946,10 @@
       const size = Math.max(bb.width, bb.height) + pad * 2, cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2;
       svg.setAttribute('viewBox', `${(cx - size / 2).toFixed(1)} ${(cy - size / 2).toFixed(1)} ${size.toFixed(1)} ${size.toFixed(1)}`);
     }
+    function refreshToolPresetPrev() {
+      if (tpPanel?.classList.contains('open') && ui.drawPreset?.dt) renderToolPresetPrev(ui.drawPreset.dt);
+    }
+    addEventListener('resize', refreshToolPresetPrev);                  // 窗口宽度变化时同步重算预览画布尺寸
     function showToolPreset(dt) {
       const panel = toolPresetPanel(), q = s => panel.querySelector(s), fields = drawPresetFields(dt), vals = toolPresetVals(dt);
       const btn = document.querySelector('#designTools [data-dt="' + dt + '"]');
@@ -23871,7 +24015,7 @@
         else {
           let key = null, brush = null;
           if (s?.kind === 'wall') { key = s.id; brush = B.wall; }
-          else if (s?.kind === 'arcwall') { key = 'AW' + s.id; brush = B.wall; }
+          else if (s?.kind === 'arcwall') { key = arcSelId(s.id); brush = B.wall; }
           else if (s?.kind === 'parapet') { key = 'P' + s.id; brush = B.wall; }
           else if (s?.kind === 'pillar') { key = 'C' + s.id; brush = B.pillar; }
           else if (s?.kind === 'extra' && (state.extras || []).find(x => x.id === s.id)?.type === 'tiecol') { key = 'TC' + s.id; brush = B.pillar; }
@@ -24079,7 +24223,7 @@
         .map(({ i, w }) => ({ kind: 'wall', id: 'w' + i, name: tr(...(wallTypes[wallTypeOf(i)] || ['墙体', 'Wall'])), sub: Math.round(builtinSeg(i).L) + ' mm', sec: secOf('wall') }))
         .concat(state.walls.filter(w => !state.deletedWalls.includes('CW' + w.id) && !state.demolished.includes('CW' + w.id))
           .map(w => ({ kind: 'wall', id: 'CW' + w.id, name: tr('自画墙', 'Custom wall'), sub: segLen(w), sec: secOf('wall') })))
-        .concat((state.arcWalls || []).map(w => ({ kind: 'arcwall', id: w.id, name: tr('弧形墙', 'Arc wall'), sub: segLen(w), sec: secOf('arcwall') })));
+        .concat((state.arcWalls || []).map(w => ({ kind: 'arcwall', id: arcSelId(w.id), name: tr('弧形墙', 'Arc wall'), sub: segLen(w), sec: secOf('arcwall') })));
       const opens = [];
       DOORS.forEach((d, i) => {
         const id = 'd' + i; if (bopenRemoved(id) || bopenOnDeadWall(id)) return;
@@ -26569,14 +26713,6 @@
           const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], L = w.L || Math.hypot(dx, dy);
           return { custom: true, slide: 'canopy', o, axis: [dx / L, dy / L], c0: 0, min: -1e9, max: 1e9 };
         }
-        if (kind === 'extra') {                                      // 排水管族：沿墙滑动 x/y（松手 stickDrainpipe 贴墙）
-          if (floor) return null;
-          const o = (state.extras || []).find(x => x.id === id);
-          if (!o || !DP_WALL_TYPES.includes(o.type)) return null;
-          const w = nearestWall([o.x, o.y]); if (!w) return null;
-          const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], L = w.L || Math.hypot(dx, dy);
-          return { custom: true, slide: 'dp', o, axis: [dx / L, dy / L], c0: 0, min: -1e9, max: 1e9 };
-        }
         return null;
       };
       const move3dObj = (o, dx, dy) => {                            // 点构件改 x/y，线构件（墙 / 梁 / 栏杆等）平移两端点
@@ -26747,7 +26883,7 @@
           const step = e.shiftKey ? 50 : 10, info = objdrag.openInfo;
           if (info) {                                                // 门窗：沿墙投影，改中心位置 / 原始门窗偏移
             const t = Math.round(((g.x - objdrag.gx) * info.axis[0] + (g.y - objdrag.gy) * info.axis[1]) / step) * step;
-            if (info.slide === 'canopy' || info.slide === 'dp') {    // 雨棚 / 排水管：沿墙方向的位移，写回时各自重算贴墙
+            if (info.slide === 'canopy') {    // 雨棚：沿墙方向的位移，写回时重算贴墙
               objdrag.dx = t * info.axis[0]; objdrag.dy = t * info.axis[1];
             } else if (info.custom) {
               const nc = Math.max(info.min, Math.min(info.max, Math.round((info.c0 + t) / step) * step));
@@ -26796,7 +26932,7 @@
               if (sel.kind === 'furn') { const f = getF(sel.id, sel.floor); if (f) { f.cx += d.dx; f.cy += d.dy; } return; }
               const o = find3dObj(sel.kind, sel.id, sel.floor); if (!o) return;
               if (d.dz) o.z = Math.round((o.z ?? 0) + d.dz);
-              else move3dObj(o, d.dx, d.dy);
+              else { move3dObj(o, d.dx, d.dy); if (!sel.floor) stickDrainpipe(o); }   // 自由管件沿三轴拖到墙边时重新贴墙，远离墙保持自由
             }));
           } else d.targets.forEach(t => { t.o.position.set(t.x, t.y, t.z); });   // 未拖动 / 取消：还原模型位置
           return;
@@ -26849,7 +26985,6 @@
                 if (w && w.d <= w.T / 2 + 600) { const sd = wallSideOf(m, w); o.a = snapPointToWall(o.a, w, sd); o.b = snapPointToWall(o.b, w, sd); o.side = sd; }
               }); ok = true;
             }
-            else if (info?.slide === 'dp' && d.dx != null) { mutate(() => { const o = (state.extras || []).find(x => x.id === d.id); if (o) { move3dObj(o, d.dx, d.dy); stickDrainpipe(o); } }); ok = true; }
             else if (info?.custom && d.newC != null) { mutate(() => { info.o.c = d.newC; clampOpening(info.o); }); ok = true; }
             else if (info && d.newD) { mutate(() => { state.bover[d.id] = { ...bov(d.id), d: d.newD }; clampBopen(d.id); }); ok = true; }
             else {
@@ -27003,7 +27138,7 @@
       };
       window.clearDoorHover = clearDoorHover;
       window.clearDoorHi = () => { doorHi.removeFromParent(); doorHi.visible = false; doorHover = null; };   // 无条件清高亮框（漫游瞄准框不走 doorHover）、保留提示气泡（交互高亮开关用，设计态 / 漫游态残留都清）
-      cv.addEventListener('pointerleave', () => hideToolPrev3D());
+      cv.addEventListener('pointerleave', () => { hideToolPrev3D(); hideDrawToolPrev3D(); });
       cv.addEventListener('pointermove', e => {
         if (fdrag || objdrag || axdrag || sillDrag) return;     // 拖动中保留工具光标，不被悬停逻辑清掉
         const baseCur = cursorForTool();
@@ -27019,7 +27154,7 @@
         if (baseCur === 'crosshair') {                          // 其它绘制工具：十字
           clearDoorHover(); cv.style.cursor = 'crosshair';
           if (ui.tool === 'draw' && ui.drawTool === 'paint') setPaintFaceTarget(h);
-          window.updateToolPrev3D?.(e);                          // 3D 建筑工具指针跟随半透明预览
+          if (!window.updateDrawPrev3D?.(e)) window.updateToolPrev3D?.(e);   // 打点中显示起终点实时几何，其余用指针跟随预览
           return;
         }
         if (h?.carLamp && h.mesh) {                                      // 车灯按钮（车内方向盘左下 / 车头灯）：高亮命中盒 + 开 / 关提示
@@ -28981,11 +29116,12 @@
       return [curWallBodyMat('endA'), curWallBodyMat('endB'), topSet ? curWallBodyMat('top') : (capTop ? wallTopCapMat(yt) : curWallBodyMat('front')),
       curWallBodyMat('bottom'), curWallBodyMat('front'), curWallBodyMat('back')];
     };
+    let prevNoWall = false;                                             // 门窗虚拟预览：只建门扇 / 门套 / 窗框，不建宿主墙与洞口上下墙段
     const tagPick = (o, kind, id) => { if (o && id != null) o.userData.pick3d = { kind, id }; return o; };   // 3D 点击选中标记
     const markNew = (start, kind, id) => { for (let i = start; i < archUp.children.length; i++) { const o = archUp.children[i]; if (!o.userData.pick3d) tagPick(o, kind, id); } };   // 已标记的（如墙垛）保持原归属
     const wallTopCapMat = y => wallTopSlabFlush && y >= H - .02 ? mat('#e6e0d4', { roughness: .92 }) : capMat;
     function wallBox([x0, y0, x1, y1], yb, yt, m) {
-      if (yt - yb <= .001) return;
+      if (prevNoWall || yt - yb <= .001) return;
       const bw = M(x1 - x0), bh = yt - yb, bd = M(y1 - y0);
       const o = faceNames(new THREE.Mesh(tileBoxUV(new THREE.BoxGeometry(bw, bh, bd), bw, bh, bd), m || wallFaceMats(true, yt)), FACE_BOX);
       o.position.set(wx((x0 + x1) / 2), (yb + yt) / 2, wz((y0 + y1) / 2)); o.castShadow = o.receiveShadow = true; tagPick(o, pickWallKind, pickWallId); archUp.add(o);
@@ -29014,6 +29150,7 @@
     };
     const pushSillCollider = (P0, P1, T, dB) => { if (dB > .35) pushWallCollider(P0, P1, T, dB); };   // 门槛 / 龛底矮墙：高过半步才挡路，矮门槛可直接跨过
     function wallSeg3D(P0, P1, T, yb, yt, capTop = true) {   // capTop：墙顶是否用剖面深色（矮墙顶部朝上、会被看到时传 false，避免看起来像一块黑面）
+      if (prevNoWall) return;
       const L = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]);
       if (L < 1 || yt - yb <= .001) return;
       const bw = M(L), bh = yt - yb, bd = M(T);
@@ -33789,6 +33926,10 @@
         const k0 = cwType(w);
         const dflt = (k0 === 'g' || k0 === 'lg') ? (k0 === 'lg' ? Math.min(1.2, top) : wallTopY) : k0 === 'low' ? Math.min(1, top) : wallTopY;
         const ht = wallTop(id, dflt);                        // 墙高：自定义值优先，否则按类型默认（矮墙 1m、玻璃矮隔断 1.2m、其余通顶）
+        if (w.__prevHostOnly) {                              // 门窗预览宿主墙：只挂门窗洞，不建墙体
+          openingsOf(id).forEach(o => { const s0 = archUp.children.length; buildOpening3D(w.a, w.b, o, ht, cwT(w)); markNew(s0, 'open', o.id); });
+          return;
+        }
         segs.forEach(([c0, c1]) => {
           const c0x = c0 > 0 ? c0 : -e0, c1x = c1 < L ? c1 : L + e1;
           const [P0, P1] = segPts(w.a, w.b, c0x, c1x), k = cwType(w);
@@ -40527,9 +40668,8 @@
       if (!toolPrev3D) return;
       scene.remove(toolPrev3D); clearGroup(toolPrev3D); toolPrev3D = null;
     }
-    function setToolPrev3D(obj) {
-      clearToolPrev3D();
-      if (!obj || !scene) return false;
+    function buildToolPrev3DGroup(obj, ghost = true) {
+      if (!obj || !scene) return null;
       const saved = {}; GHOST_FLOOR_KEYS.forEach(k => saved[k] = state[k]);
       const savedLifts = state.lifts, savedNorth = state.north, savedSheet = state.sheetInfo;   // 电梯 / 指南针 / 图纸信息表为整栋共享，不与虚拟构件一起预览
       const savedArchFloor = archFloor, savedArchUp = archUp, savedLampG = lampG;
@@ -40547,6 +40687,7 @@
         state.lifts = []; state.north = null; state.sheetInfo = null;
         if (obj.__virt) Object.entries(obj.__virt).forEach(([k, v]) => { state[k] = v; });
         else state.extras = [obj];
+        prevNoWall = !!(obj.__virt && obj.__virt.__noWall);
         archFloor = prevFloor; archUp = prevArch; lampG = prevLamp;
         colliders = []; barriers = []; sills = []; revolveSpins = []; revolveHit = []; escSteps = []; fanSpins = [];
         survRigs = []; survScreens = []; survScreenMeshes = []; survTexs = [];
@@ -40562,9 +40703,10 @@
           if (!m || typeof m.clone !== 'function') return m;
           let c = pMats.get(m);
           if (!c) {
-            c = m.clone(); c.userData._disposable = true; c.transparent = true; c.opacity = Math.min(c.opacity ?? 1, .48);
-            c.depthWrite = false; c.depthTest = false; c.side = THREE.DoubleSide;
-            if (c.emissiveIntensity != null) c.emissiveIntensity *= .35;
+            c = m.clone(); c.userData._disposable = true; c.transparent = ghost; c.opacity = ghost ? Math.min(c.opacity ?? 1, .48) : (c.opacity ?? 1);
+            c.depthWrite = !ghost; c.depthTest = !ghost;
+            if (ghost) c.side = THREE.DoubleSide;
+            if (ghost && c.emissiveIntensity != null) c.emissiveIntensity *= .35;
             pMats.set(m, c);
           }
           return c;
@@ -40573,13 +40715,13 @@
           o.userData.pick3d = null; o.userData.walkOnly = false;   // 预览不参与任何拾取 / 漫游交互
           if (o.isMesh || o.isLine || o.isPoints) {
             o.material = Array.isArray(o.material) ? o.material.map(ghostMat) : ghostMat(o.material);
-            o.castShadow = o.receiveShadow = false; o.renderOrder = 4;
+            o.castShadow = o.receiveShadow = false; o.renderOrder = ghost ? 4 : 0;
           } else if (o.isSprite) o.visible = false;
         });
-        if (!g.children.length) { clearGroup(g); return false; }
-        g.visible = false; scene.add(g); toolPrev3D = g;
-        return true;
+        if (!g.children.length) { clearGroup(g); return null; }
+        return g;
       } finally {
+        prevNoWall = false;
         GHOST_FLOOR_KEYS.forEach(k => { state[k] = saved[k]; });
         state.lifts = savedLifts; state.north = savedNorth; state.sheetInfo = savedSheet;
         archFloor = savedArchFloor; archUp = savedArchUp; lampG = savedLampG;
@@ -40595,10 +40737,92 @@
         SLIDES.length = 0; SLIDES.push(...savedBaseSlides);
       }
     }
+    function setToolPrev3D(obj) {
+      clearToolPrev3D();
+      const g = buildToolPrev3DGroup(obj, true);
+      if (!g) return false;
+      g.visible = false; scene.add(g); toolPrev3D = g;
+      return true;
+    }
+    let tpV3Renderer = null, tpV3Scene = null, tpV3Cam = null, tpV3Group = null;
+    let tpV3Spec = null, tpV3Ctr = null, tpV3Dist = 1, tpV3W = 120, tpV3H = 120;
+    const TP_V3_YAW = .73, TP_V3_PITCH = .49;                         // 默认等距视角
+    let tpV3DefaultYaw = TP_V3_YAW, tpV3ToolKey = '';
+    let tpV3Yaw = TP_V3_YAW, tpV3Pitch = TP_V3_PITCH, tpV3Zoom = 1;
+    function positionToolPreview3DCam() {                             // 按当前旋转角 / 缩放渲染一帧（拖拽时只更新相机，不重建模型）
+      if (!tpV3Renderer || !tpV3Cam || !tpV3Ctr) return;
+      const d = tpV3Dist * tpV3Zoom, cp = Math.cos(tpV3Pitch);
+      tpV3Cam.position.set(
+        tpV3Ctr.x + d * cp * Math.sin(tpV3Yaw),
+        tpV3Ctr.y + d * Math.sin(tpV3Pitch),
+        tpV3Ctr.z + d * cp * Math.cos(tpV3Yaw)
+      );
+      tpV3Cam.lookAt(tpV3Ctr); tpV3Cam.near = Math.max(.01, d / 100); tpV3Cam.far = d * 10;
+      tpV3Cam.updateProjectionMatrix();
+      tpV3Renderer.render(tpV3Scene, tpV3Cam);
+    }
+    function redrawToolPreview3D() { positionToolPreview3DCam(); }
+    function resetToolPreview3DView() { tpV3Yaw = tpV3DefaultYaw; tpV3Pitch = TP_V3_PITCH; tpV3Zoom = 1; }
+    function orbitToolPreview3D(dx, dy) {
+      tpV3Yaw -= dx * .012;
+      tpV3Pitch = Math.max(-1.35, Math.min(1.35, tpV3Pitch + dy * .012));
+      positionToolPreview3DCam();
+    }
+    function zoomToolPreview3D(deltaY) {
+      if (!tpV3Spec) return;
+      tpV3Zoom = Math.max(.45, Math.min(3, tpV3Zoom * (deltaY > 0 ? 1.1 : .9)));
+      positionToolPreview3DCam();
+    }
+    function drawToolPreview3D(spec, canvas, w = 120, h = 120, dt = '') {
+      const key = dt || (spec && !spec.__virt ? spec.type : '');
+      if (key !== tpV3ToolKey) {                                    // 切换工具时默认机位对准交通标志牌面正面（按旋转角），避免只看到灰色背板
+        tpV3ToolKey = key;
+        const ang = (spec && !spec.__virt && isTraffic(spec.type)) ? ((+spec.rot || 0) % 360) * Math.PI / 180 : 0;
+        tpV3DefaultYaw = Math.PI / 2 - ang + TP_V3_YAW;
+        tpV3Yaw = tpV3DefaultYaw; tpV3Pitch = TP_V3_PITCH; tpV3Zoom = 1;
+      }
+      const g = buildToolPrev3DGroup(spec, false);
+      if (!g || !canvas) { if (g) clearGroup(g); return false; }
+      w = Math.max(60, w || 120); h = Math.max(60, h || 120);
+      if (!tpV3Renderer) {
+        tpV3Renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+        tpV3Scene = new THREE.Scene();
+        tpV3Scene.add(new THREE.HemisphereLight(0xffffff, 0xc8c0b4, 2.2));
+        const d1 = new THREE.DirectionalLight(0xffffff, 1.7); d1.position.set(4, 8, 5); tpV3Scene.add(d1);
+        const d2 = new THREE.DirectionalLight(0xdce6f0, .7); d2.position.set(-5, 3, -4); tpV3Scene.add(d2);
+        tpV3Cam = new THREE.PerspectiveCamera(35, w / h, .02, 200);
+      }
+      if (tpV3Group) { tpV3Scene.remove(tpV3Group); clearGroup(tpV3Group); }
+      tpV3Group = g; tpV3Scene.add(g);
+      const box = new THREE.Box3().setFromObject(g), ctr = box.getCenter(new THREE.Vector3());
+      const sph = box.getBoundingSphere(new THREE.Sphere());
+      const vFov = 35 * Math.PI / 180, hFov = 2 * Math.atan(Math.tan(vFov / 2) * (w / h));
+      const rad = Math.max(.25, sph.radius);
+      tpV3Spec = spec; tpV3Ctr = ctr; tpV3Dist = rad / Math.sin(Math.min(vFov, hFov) / 2) * 1.05; tpV3W = w; tpV3H = h;
+      tpV3Cam.aspect = w / h;
+      tpV3Renderer.setPixelRatio(Math.max(2, Math.min(devicePixelRatio || 1, 3)));   // 小画布至少 2× 超采样，避免高分屏 / 放大后发虚
+      tpV3Renderer.setSize(w, h, false);
+      positionToolPreview3DCam();
+      return true;
+    }
     function moveToolPrev3D(g) {
       if (!toolPrev3D) return;
       toolPrev3D.position.set((g.x || 0) / 1000, 0, (g.y || 0) / 1000);
       toolPrev3D.visible = true;
+    }
+    /* 3D 打点类工具实时预览：用虚拟构件走 buildToolPrev3DGroup(ghost) 生成与真实放置一致的半透明几何 */
+    let drawToolPrev3D = null;
+    function hideDrawToolPrev3D() {
+      if (!drawToolPrev3D) return;
+      scene.remove(drawToolPrev3D); clearGroup(drawToolPrev3D); drawToolPrev3D = null;
+    }
+    const hideDrawWallPrev3D = hideDrawToolPrev3D;
+    function setDrawToolPrev3D(spec) {
+      if (!active || !spec) return hideDrawToolPrev3D();
+      const g = buildToolPrev3DGroup(spec, true);
+      if (!g) return hideDrawToolPrev3D();
+      if (drawToolPrev3D) { scene.remove(drawToolPrev3D); clearGroup(drawToolPrev3D); }
+      drawToolPrev3D = g; g.visible = true; scene.add(g);
     }
     function buildFloorPlates() {
       if (!scene) return;
@@ -41161,7 +41385,7 @@
       if (sel.kind === 'lamp' && o.wall) return false;                            // 壁装灯具吸附墙体
       if ((sel.kind === 'pbox' || sel.kind === 'wbox') && o.wall) return false;   // 电箱吸附墙体
       if (sel.kind === 'canopy') return false;                                    // 雨棚沿墙滑动，用橙箭头
-      if (sel.kind === 'extra' && DP_WALL_TYPES.includes(o.type)) return false;   // 排水管族沿墙滑动，用橙箭头
+      // 给排水管件统一走三轴箭头（含绿色 Y 轴），与 2D 一致；是否贴墙由移动后的距离决定
       return true;
     };
     const axYOK = sels => sels.length > 0 && sels.every(sel => sel.kind !== 'furn' && (() => {
@@ -41217,7 +41441,10 @@
       if (!show) { axGizmo.visible = false; axSetHover(null); axTipHide(); return; }
       const singleSel = axSels().length === 1 ? axSels()[0] : null;
       const center = singleSel ? gizmoCenter(singleSel, floored(singleSel.floor)) : null;
-      if (center) axGizmo.position.copy(center);
+      if (center) {
+        axGizmo.position.copy(center);
+        if (axdrag) axGizmo.position.set(center.x + axdrag.dx / 1000, center.y + axdrag.dz / 1000, center.z + axdrag.dy / 1000);   // 拖动中模型已实时挪动、方案尚未写回，箭头同步叠加拖动位移
+      }
       else {
         const box = new THREE.Box3();
         (axdrag ? axdrag.targets.map(t => t.o) : selMeshes).forEach(o => box.expandByObject(o));
@@ -41247,7 +41474,7 @@
       if (sel.kind === 'canopy') return (st.canopies || []).find(x => x.id === sel.id) || null;
       if (sel.kind === 'extra') {
         const o = (st.extras || []).find(x => x.id === sel.id);
-        return o && (DP_WALL_TYPES.includes(o.type) || Z_BASE_EXTRAS.includes(o.type)) ? o : null;
+        return o && Z_BASE_EXTRAS.includes(o.type) ? o : null;   // 管件高度统一走绿色 Y 轴，不再用蓝色底标高箭头
       }
       if (sel.kind === 'parapet') return (st.parapets || []).find(x => x.id === sel.id) || null;
       return null;
@@ -41325,14 +41552,7 @@
         const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], L = w.L || Math.hypot(dx, dy);
         return { o, u: [dx / L, dy / L], wall: w.ref, mode: 'ab' };    // 雨棚：a/b 端点整体沿墙滑动，写回时重新投影贴墙
       }
-      if (sel.kind === 'extra') {
-        const o = (st.extras || []).find(x => x.id === sel.id);
-        if (!o || !DP_WALL_TYPES.includes(o.type)) return null;     // 其它设施走自由三轴
-        const w = nearestWall([o.x, o.y]);
-        if (!w) return null;
-        const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], L = w.L || Math.hypot(dx, dy);
-        return { o, u: [dx / L, dy / L], wall: w.ref, mode: 'xy' };    // 排水管：x/y 沿墙滑动，stickDrainpipe 负责贴墙
-      }
+      if (sel.kind === 'extra') return null;    // 给排水管件与其它设施统一走自由三轴，不再显示橙色沿墙箭头
       const arr = sel.kind === 'lamp' ? st.lamps : st[BOX_ARR[sel.kind]];
       const o = (arr || []).find(x => x.id === sel.id);
       if (!o || !o.wall) return null;                              // 吸顶 / 吊灯、无墙电箱仍走整体平移
@@ -41400,7 +41620,7 @@
       if (!showSlide && !(showSill && hasBase)) {
         slideGizmo.visible = false; sillGizmo.visible = false; slideSetHover(false); sillSetHover(false); sillTipHide(); return;
       }
-      const center = gizmoCenter(sel, floored(sel.floor));            // 统一按对象几何中心定位（拖动中 mesh 被重建也不受影响）
+      const center = slideDragging ? null : gizmoCenter(sel, floored(sel.floor));   // 沿墙滑动拖动中模型已挪动而方案未写回，改用模型包围盒中心跟随
       if (center) slideGizmo.position.copy(center);
       else {
         const box = new THREE.Box3(); selMeshes.forEach(o => box.expandByObject(o));
@@ -44107,7 +44327,9 @@
     };
     window.View3D = {
       enter, exit, relang, getAllFloors, setAllFloors, setSlabVis, setFloorVis, thumbnailBlob, sync: force => sync(force), rebuildFurn: () => buildFurn(), onFloorChanged, shot, captureFloors, groundAt, projectMM, camDirH, rotAnchorH, pick: (x, y) => pick({ clientX: x, clientY: y }), doorsRef: doors, flyToRoom: id => active && !anim && flyToRoom(id), walking: () => active && opt.mode === 'walk', applyColors, applyPrefs: () => inited && applyPrefs(),
-      setToolPrev3D, moveToolPrev3D, hideToolPrev3D, clearToolPrev3D,
+      setToolPrev3D, drawToolPreview3D, moveToolPrev3D, hideToolPrev3D, clearToolPrev3D,
+      redrawToolPreview3D, orbitToolPreview3D, zoomToolPreview3D, resetToolPreview3DView,
+      setDrawToolPrev3D, hideDrawToolPrev3D, hideDrawWallPrev3D,
       /* 打开 / 导入 / 新建 / 关闭方案时调用：若当前正在 3D，立即按新图纸包围盒居中（并结束未完成的进场动画）；2D 下无需处理，切入 3D 会按当前 2D 视口位置派生机位 */
       centerOnEnter: () => { centerOnEnter = true; },
       /* 3D → 2D：按当前 3D 机位的目标点与距离换算 2D 视口中心和比例，让 2D 延用 3D 所在位置 */
@@ -44136,7 +44358,7 @@
         const d = camera.position.distanceTo(orbit.target);
         return 2 * d * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, renderer.domElement.clientHeight) * 100;
       },
-      __dbg: { get sceneRoot() { return scene; }, get archFloor() { return archFloor; }, get lampG() { return lampG; }, get furnG() { return furnG; }, get toolPrev3D() { return toolPrev3D; }, get naAnims() { return naAnims; }, get doorHi() { return doorHiRef; }, get carEnterAnim() { return carEnterAnim; }, get carExitAnim() { return carExitAnim; }, switchCarSeat, get scene() { return archUp; }, get furnG() { return furnG; }, get lampG() { return lampG; }, get escSteps() { return escSteps; }, stairH, stairLayout, worldDatasets, escCarry, blocked, ladderAt, toggleLamp, get floorWorlds() { return floorWorlds; }, get camera() { return camera; }, get orbit() { return orbit; }, get dbgLadder() { return { fallY, ladderOn: ladderOn && ladderOn.id, keysW: !!keys.KeyW, touchWalk, mode: opt.mode }; }, liftStart, setMode, enterCar: (id, hit) => enterCar(id, hit), get driveCar() { return driveCar; }, get state() { return state; }, get fallY() { return fallY; }, setFoot(v) { fallY = v; fallV = 0; jumpY = 0; jumpV = 0; camera.position.y = eyeH + v; } }
+      __dbg: { get sceneRoot() { return scene; }, get archFloor() { return archFloor; }, get lampG() { return lampG; }, get furnG() { return furnG; }, get toolPrev3D() { return toolPrev3D; }, get drawToolPrev3D() { return drawToolPrev3D; }, get naAnims() { return naAnims; }, get doorHi() { return doorHiRef; }, get carEnterAnim() { return carEnterAnim; }, get carExitAnim() { return carExitAnim; }, switchCarSeat, get scene() { return archUp; }, get furnG() { return furnG; }, get lampG() { return lampG; }, get escSteps() { return escSteps; }, stairH, stairLayout, worldDatasets, escCarry, blocked, ladderAt, toggleLamp, get floorWorlds() { return floorWorlds; }, get camera() { return camera; }, get orbit() { return orbit; }, get dbgLadder() { return { fallY, ladderOn: ladderOn && ladderOn.id, keysW: !!keys.KeyW, touchWalk, mode: opt.mode }; }, liftStart, setMode, enterCar: (id, hit) => enterCar(id, hit), get driveCar() { return driveCar; }, get state() { return state; }, get fallY() { return fallY; }, setFoot(v) { fallY = v; fallV = 0; jumpY = 0; jumpV = 0; camera.position.y = eyeH + v; } }
     };
   </script>
 </body>
